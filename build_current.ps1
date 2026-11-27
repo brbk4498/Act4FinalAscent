@@ -21,6 +21,11 @@ try {
     & $dotnet $compiler /noconfig /nostdlib+ /target:library /langversion:preview /nullable:enable /warnaserror+ /unsafe /optimize+ '@test_build\current.rsp' *> test_build\compile.log
     if ($LASTEXITCODE -ne 0) { Get-Content test_build\compile.log; throw 'Compilation failed.' }
     Write-Host 'Compiled successfully; warnings are in test_build/compile.log.'
+    $removalSources = @('"tools\Act4Uninstall.cs"', '"tools\RemovalSafetyChecks.cs"', '"src\Act4Placeholder\Core\Act4RemovalSafety.cs"')
+    @('/out:"artifacts\Act4Uninstall.dll"') + $refs + $removalSources | Set-Content -Encoding utf8 test_build\removal.rsp
+    & $dotnet $compiler /noconfig /nostdlib+ /target:exe /langversion:preview /nullable:enable /warnaserror+ '@test_build\removal.rsp'
+    if ($LASTEXITCODE -ne 0) { throw 'Removal helper compilation failed.' }
+    '{"runtimeOptions":{"tfm":"net9.0","framework":{"name":"Microsoft.NETCore.App","version":"9.0.0","rollForward":"LatestPatch"}}}' | Set-Content artifacts\Act4Uninstall.runtimeconfig.json
     if ($RunChecks) {
         @('/out:"test_build\ModeIntegrationChecks.dll"') + $refs + @('"tests\ModeIntegrationChecks.cs"') | Set-Content -Encoding utf8 test_build\checks.rsp
         & $dotnet $compiler /noconfig /nostdlib+ /target:exe /langversion:preview /nullable:enable /warnaserror+ '@test_build\checks.rsp'
@@ -28,6 +33,8 @@ try {
         '{"runtimeOptions":{"tfm":"net9.0","framework":{"name":"Microsoft.NETCore.App","version":"9.0.0","rollForward":"LatestPatch"}}}' | Set-Content test_build\ModeIntegrationChecks.runtimeconfig.json
         & $dotnet test_build\ModeIntegrationChecks.dll $managed (Join-Path $PSScriptRoot 'artifacts\Act4FinalAscent.dll')
         if ($LASTEXITCODE -ne 0) { throw 'Integration checks failed.' }
+        & $dotnet artifacts\Act4Uninstall.dll --self-test --fixture-root (Join-Path $PSScriptRoot 'test_build\removal-fixtures')
+        if ($LASTEXITCODE -ne 0) { throw 'Removal safety checks failed.' }
     }
     if ($AssetPack) {
         if (!(Test-Path -LiteralPath $AssetPack -PathType Leaf)) { throw 'Asset PCK not found.' }
@@ -35,6 +42,9 @@ try {
         New-Item -ItemType Directory -Force $package | Out-Null
         Copy-Item artifacts\Act4FinalAscent.dll,Act4FinalAscent.json -Destination $package
         Copy-Item -LiteralPath $AssetPack -Destination (Join-Path $package 'Act4FinalAscent.pck')
+        New-Item -ItemType Directory -Force (Join-Path $package 'tools') | Out-Null
+        Copy-Item artifacts\Act4Uninstall.dll,artifacts\Act4Uninstall.runtimeconfig.json -Destination (Join-Path $package 'tools')
+        Copy-Item Uninstall-Act4FinalAscent.ps1,UNINSTALL.md -Destination $package
         $version = (Get-Content -LiteralPath Act4FinalAscent.json -Raw | ConvertFrom-Json).version
         $archivePath = Join-Path artifacts ("Act4FinalAscent-$version.zip")
         Compress-Archive -Path $package -DestinationPath $archivePath -Force

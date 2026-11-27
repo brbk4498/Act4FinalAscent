@@ -1487,11 +1487,7 @@ internal static class UnifiedSavePathPatches
 		{
 			return false;
 		}
-		string entry = modelId.Entry ?? string.Empty;
-		return entry.StartsWith("ACT4_", StringComparison.OrdinalIgnoreCase)
-			|| entry.StartsWith("ARCHITECT", StringComparison.OrdinalIgnoreCase)
-			|| entry.Contains("_ARCHITECT_", StringComparison.OrdinalIgnoreCase)
-			|| entry.Contains("THE_ARCHITECT", StringComparison.OrdinalIgnoreCase);
+		return Act4RemovalSafety.IsOwned(modelId.ToString());
 	}
 
 	private static bool RemoveWhere<T>(List<T>? list, Predicate<T> predicate)

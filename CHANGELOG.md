@@ -2,6 +2,14 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.7 — 2026-11-27
+
+- Added an offline removal utility and PowerShell wrapper with read-only preview as the default.
+- Copy and hash-verify all affected originals before cleanup; archive dependent active runs, recovery saves, and history instead of attempting unsafe conversion. Preserve unaffected runs byte-for-byte.
+- Preserve native Architect IDs, other mods, unknown progress fields, and numeric precision. Replace broad Architect substring filtering with exact mod-owned model IDs.
+- Reject existing backup destinations, escaping paths, linked mod folders, changed saves, malformed save JSON, and running game processes. Restore applied files if an operation fails.
+- Added 12 isolated removal safety checks and documented removal/restoration. Previewed the real save tree without changing it.
+
 ## 0.3.6 — 2026-11-27
 
 - Clarified credits: Mega Crit created Slay the Spire 2; kphxgames and the original contributors created the Final Ascent mod and its custom Architect boss fight.

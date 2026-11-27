@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.6 · Target game: STS2 v0.114.0 on Windows.**
+**Fork version: 0.3.7 · Target game: STS2 v0.114.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -19,7 +19,8 @@ The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4
 - Filters unsuitable Blitz rewards and provides preliminary Architect tuning.
 - Corrects event/map icons, save/history handling, reconnect parsing, and logging.
 - Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
-- Includes 128 isolated managed checks, covering 63 declared/custom Harmony targets.
+- Includes 128 isolated managed checks, covering 63 declared/custom Harmony targets, plus 12 removal safety checks.
+- Provides a backup-first [safe removal tool](UNINSTALL.md) that preserves native progress and archives mod-dependent runs.
 
 The original project supplies the custom Act 4, multi-phase Architect boss, summons, powers, reward events, Grand Library books, and original presentation. [CHANGELOG.md](CHANGELOG.md) distinguishes those foundations from fork maintenance.
 
@@ -46,6 +47,10 @@ C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\Act4FinalAsc
 ```
 
 The folder needs `Act4FinalAscent.dll`, `Act4FinalAscent.json`, and `Act4FinalAscent.pck`. Back up an existing installation before replacing it. Use one active copy and check the loader's displayed version if a Workshop copy is also installed.
+
+## Remove safely
+
+Close the game and follow [UNINSTALL.md](UNINSTALL.md) before removing the mod. The included script previews changes by default. Applying it backs up affected files, removes exact mod-owned progress entries, and archives dependent runs/history. Active custom Act 4 runs require the mod to continue; they cannot be converted into vanilla runs. Unsubscribe from the Workshop copy separately if subscribed.
 
 ## Build and validate
 
