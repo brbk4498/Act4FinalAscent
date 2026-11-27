@@ -1,9 +1,13 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4SaveStatePatches.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches RunManager.ToSave and RunState.FromSerializable to inject and restore Act 4-specific mod flags into the serialized save data.
 // ZH: 补丁修改RunManager.ToSave和RunState.FromSerializable，在序列化存档数据中注入并恢复第四幕Mod专用的运行状态标记。
 //=============================================================================
 using System;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -51,6 +55,23 @@ internal static class RunStateFromSerializableAct4Patch
 [HarmonyPatch(typeof(ProgressSaveManager), nameof(ProgressSaveManager.LoadProgress))]
 internal static class ProgressSaveManagerLoadProgressSanitizePatch
 {
+	internal static string BackupProgress(string folder, string originalJson)
+	{
+		using var document = JsonDocument.Parse(originalJson);
+		if (document.RootElement.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Progress backup must be a JSON object.");
+		Directory.CreateDirectory(folder);
+		var bytes = Encoding.UTF8.GetBytes(originalJson);
+		string path = Path.Combine(folder, Convert.ToHexString(SHA256.HashData(bytes)) + ".json");
+		if (File.Exists(path)) {
+			if (File.ReadAllText(path, Encoding.UTF8) != originalJson) throw new IOException("Existing progress backup failed integrity validation.");
+			return path;
+		}
+		using (var stream = new FileStream(path, FileMode.CreateNew, System.IO.FileAccess.Write, FileShare.None)) {
+			stream.Write(bytes);
+			stream.Flush(true);
+		}
+		return path;
+	}
 	private static void Postfix(ProgressSaveManager __instance, ReadSaveResult<SerializableProgress> __result)
 	{
 		try
@@ -59,7 +80,7 @@ internal static class ProgressSaveManagerLoadProgressSanitizePatch
 			{
 				return;
 			}
-			SerializableProgress serializableProgress = __instance.Progress?.ToSerializable();
+			SerializableProgress? serializableProgress = __instance.Progress?.ToSerializable();
 			if (serializableProgress == null)
 			{
 				return;
@@ -69,6 +90,9 @@ internal static class ProgressSaveManagerLoadProgressSanitizePatch
 			{
 				return;
 			}
+			// Preserve the pre-normalization snapshot, including IDs from temporarily missing mods.
+			// If backup fails, the outer catch skips the automatic rewrite.
+			BackupProgress(ProjectSettings.GlobalizePath("user://act4_progress_backups"), JsonSerializationUtility.ToJson(__result.SaveData));
 			__instance.SaveProgress();
 			Act4Logger.Info("Progress cleanup: rewrote progress.save after removing stale unknown IDs.");
 		}

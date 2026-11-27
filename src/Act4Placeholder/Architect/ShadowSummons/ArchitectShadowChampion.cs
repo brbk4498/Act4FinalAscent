@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectShadowChampion.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Abstract base class for dark-tinted Shadow Champion copies of player characters summoned by the Architect, with configurable HP/damage multipliers and shared buff/hex move scaffolding.
 // ZH: 建筑师召唤的「影子冠军」系列角色副本的抽象基类，提供可配置的HP/伤害倍率及共用的增益/诅咒行动框架。
@@ -74,8 +74,8 @@ public abstract class ArchitectShadowChampion : MonsterModel
 	public override async Task AfterAddedToRoom()
 	{
 		await base.AfterAddedToRoom();
-		NCombatRoom instance = NCombatRoom.Instance;
-		NCreature creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
+		NCombatRoom? instance = NCombatRoom.Instance;
+		NCreature? creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
 		creatureNode?.SetDefaultScaleTo(0.95f, 0.15f);
 		if (creatureNode?.Visuals != null)
 		{
@@ -85,13 +85,13 @@ public abstract class ArchitectShadowChampion : MonsterModel
 			((Node2D)creatureNode.Visuals).Scale = visualScale;
 			((CanvasItem)creatureNode.Visuals).Modulate = ShadowTint;
 		}
-		CanvasGroup canvasGroup = ((Node)creatureNode)?.GetNodeOrNull<CanvasGroup>(new NodePath("%CanvasGroup"));
+		CanvasGroup? canvasGroup = creatureNode?.GetNodeOrNull<CanvasGroup>(new NodePath("%CanvasGroup"));
 		if (canvasGroup != null)
 		{
 			((CanvasItem)canvasGroup).SetSelfModulate(ShadowTint);
 		}
 		creatureNode?.ScaleTo(1f, 0f);
-		Node2D body = ModSupport.TryGetCreatureBodyNode(creatureNode);
+		Node2D? body = ModSupport.TryGetCreatureBodyNode(creatureNode);
 		if (body != null && body.Scale.X > 0f)
 		{
 			body.Scale *= new Vector2(-1f, 1f);
@@ -101,7 +101,7 @@ public abstract class ArchitectShadowChampion : MonsterModel
 	public override void BeforeRemovedFromRoom()
 	{
 		base.BeforeRemovedFromRoom();
-		Act4ArchitectBoss architect = (((MonsterModel)this).CombatState?.Enemies ?? Array.Empty<Creature>()).FirstOrDefault(c => c.Monster is Act4ArchitectBoss)?.Monster as Act4ArchitectBoss;
+		Act4ArchitectBoss? architect = (((MonsterModel)this).CombatState?.Enemies ?? Array.Empty<Creature>()).FirstOrDefault(c => c.Monster is Act4ArchitectBoss)?.Monster as Act4ArchitectBoss;
 		if (architect != null)
 		{
 			TaskHelper.RunSafely(architect.SyncSummonLinkedThornsAsync());
@@ -150,16 +150,16 @@ public abstract class ArchitectShadowChampion : MonsterModel
 
 	protected virtual async Task HeavyMove(IReadOnlyList<Creature> _)
 	{
-		AttackCommand attackCommand = await DamageCmd.Attack((decimal)HeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.2f, (Creature)null)
-			.WithAttackerFx((string)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string)null)
-			.WithHitFx("vfx/vfx_giant_horizontal_slash", (string)null, (string)null)
-			.Execute((PlayerChoiceContext)null);
+		AttackCommand attackCommand = await DamageCmd.Attack((decimal)HeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.2f, (Creature?)null)
+			.WithAttackerFx((string?)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string?)null)
+			.WithHitFx("vfx/vfx_giant_horizontal_slash", (string?)null, (string?)null)
+			.Execute((PlayerChoiceContext?)null);
 		await AfterHeavyAttackAsync(attackCommand);
 	}
 
 	protected virtual async Task BuffMove(IReadOnlyList<Creature> _)
 	{
-		await PowerCompatibility.SetAmount<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, 5m, ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, 5m, ((MonsterModel)this).Creature, (CardModel?)null);
 	}
 
 	protected virtual Task MultiMove(IReadOnlyList<Creature> _)
@@ -170,18 +170,18 @@ public abstract class ArchitectShadowChampion : MonsterModel
 	private async Task MultiMoveImpl()
 	{
 		AttackCommand attackCommand = await DamageCmd.Attack((decimal)MultiDamage).WithHitCount(MultiHits).FromMonster(this)
-			.WithAttackerAnim("Attack", 0.15f, (Creature)null)
-			.WithAttackerFx((string)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_slash", (string)null)
-			.WithHitFx("vfx/vfx_scratch", (string)null, (string)null)
+			.WithAttackerAnim("Attack", 0.15f, (Creature?)null)
+			.WithAttackerFx((string?)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_slash", (string?)null)
+			.WithHitFx("vfx/vfx_scratch", (string?)null, (string?)null)
 			.OnlyPlayAnimOnce()
-			.Execute((PlayerChoiceContext)null);
+			.Execute((PlayerChoiceContext?)null);
 		await AfterMultiAttackAsync(attackCommand);
 	}
 
 	protected virtual async Task HexMove(IReadOnlyList<Creature> _)
 	{
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 
 	protected virtual Task AfterHeavyAttackAsync(AttackCommand command)
@@ -205,11 +205,11 @@ public abstract class ArchitectShadowChampion : MonsterModel
 		val3.NextState = val;
 		val4.NextState = val;
 		CreatureAnimator val6 = new CreatureAnimator(val, controller);
-		val6.AddAnyState("Idle", val, (Func<bool>)null);
-		val6.AddAnyState("Cast", val2, (Func<bool>)null);
-		val6.AddAnyState("Attack", val3, (Func<bool>)null);
-		val6.AddAnyState("Hit", val4, (Func<bool>)null);
-		val6.AddAnyState("Dead", val5, (Func<bool>)null);
+		val6.AddAnyState("Idle", val, (Func<bool>?)null);
+		val6.AddAnyState("Cast", val2, (Func<bool>?)null);
+		val6.AddAnyState("Attack", val3, (Func<bool>?)null);
+		val6.AddAnyState("Hit", val4, (Func<bool>?)null);
+		val6.AddAnyState("Dead", val5, (Func<bool>?)null);
 		return val6;
 	}
 }

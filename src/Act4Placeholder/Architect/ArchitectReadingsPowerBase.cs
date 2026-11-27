@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectReadingsPowerBase.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Abstract base for the Architect's Readings powers; tracks how many cards of a specific type players play and grants the Architect vigor when a threshold is met. The threshold equals the number of players, capped at 4 (so solo = every 1, 2p = every 2, 3p = every 3, 4p+ = every 4).
 // ZH: 建筑师「读取」系列能力的抽象基类；追踪玩家打出特定类型牌的次数，达到阈值时施加活力。阈值等于玩家数量（上限4）：单人每1张、双人每2张、三人每3张、四人及以上每4张。

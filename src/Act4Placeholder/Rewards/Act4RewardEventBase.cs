@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4RewardEventBase.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Abstract base class shared by Act4EmpyrealCache and Act4RoyalTreasury; provides async helpers for building reward offer lists and procuring potions, gold, relics, and cards.
 // ZH: 帝国宝库和皇家金库共用的抽象基类，提供异步辅助方法用于构建奖励选项列表，以及获取药水、金币、圣物和卡牌。
@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -28,18 +29,18 @@ public abstract class Act4RewardEventBase : EventModel
 {
 			protected sealed class RewardOfferDefinition
 		{
-			public string Key { get; init; }
+			public required string Key { get; init; }
 
-			public Func<Act4RewardEventBase, bool> CanOffer { get; init; }
+			public required Func<Act4RewardEventBase, bool> CanOffer { get; init; }
 
-			public Func<Act4RewardEventBase, Func<Task>, EventOption> CreateOption { get; init; }
+			public required Func<Act4RewardEventBase, Func<Task>, EventOption> CreateOption { get; init; }
 
 			// Optional: auto-grant this offer's item without showing a button (used for the extra-rewards bonus).
 			// Null means this offer type can't be auto-granted (e.g., interactive card-remove).
 			public Func<Act4RewardEventBase, Task>? AutoGrant { get; init; }
 		}
 
-	private static readonly Dictionary<string, HashSet<string>> OfferedRewardKeysByRun = new Dictionary<string, HashSet<string>>();
+	private static readonly ConditionalWeakTable<IRunState, Dictionary<string, HashSet<string>>> OfferedRewardKeysByRun = new();
 
 	private int _stageIndex; // EN: index used by flow, ZH: 流程使用的索引
 
@@ -53,11 +54,12 @@ public abstract class Act4RewardEventBase : EventModel
 		_rolledOffersByStage = new Dictionary<int, IReadOnlyList<RewardOfferDefinition>>();
 	}
 
-	private static readonly IReadOnlyList<RewardOfferDefinition> FallbackOfferPool = new RewardOfferDefinition[3]
+	private static readonly IReadOnlyList<RewardOfferDefinition> FallbackOfferPool = new RewardOfferDefinition[4]
 	{
 		CreateGoldOffer("ACT4_DYNAMIC_GOLD_777", 777),
 		CreateGoldOffer("ACT4_DYNAMIC_GOLD_300", 300),
-		CreateFairyOffer("ACT4_DYNAMIC_FAIRY")
+		CreateFairyOffer("ACT4_DYNAMIC_FAIRY"),
+		new RewardOfferDefinition { Key="ACT4_DYNAMIC_VITALITY", CanOffer=e=>e.IsBlitz, AutoGrant=e=>e.GainMaxHpAsync(3m), CreateOption=(e,next)=>CreateSimpleOption(e,async()=>{await e.GainMaxHpAsync(3m);await next();},"ACT4_DYNAMIC_VITALITY","Vitality","Gain 3 Max HP.") }
 	};
 
 	public override bool IsShared => false;
@@ -83,7 +85,7 @@ public abstract class Act4RewardEventBase : EventModel
 	{
 		get
 		{
-			Player owner = ((EventModel)this).Owner;
+			Player? owner = ((EventModel)this).Owner;
 			int? obj;
 			if (owner == null)
 			{
@@ -112,7 +114,7 @@ public abstract class Act4RewardEventBase : EventModel
 	{
 		if (((EventModel)this).Owner == null) return;
 		CardSelectorPrefs prefs = new CardSelectorPrefs(PlainText("Choose a card to Duplicate"), 1);
-		IEnumerable<CardModel> cards = await CardSelectCmd.FromDeckGeneric(((EventModel)this).Owner, prefs, (c => (int)c.Type != 6), (Func<CardModel, int>)null);
+		IEnumerable<CardModel> cards = await CardSelectCmd.FromDeckGeneric(((EventModel)this).Owner, prefs, (c => (int)c.Type != 6), (Func<CardModel, int>?)null);
 		CardModel? card = cards.FirstOrDefault();
 		if (card == null) return;
 		CardModel copy = ((ICardScope)((EventModel)this).Owner.RunState).CloneCard(card);
@@ -133,7 +135,7 @@ public abstract class Act4RewardEventBase : EventModel
 		if (((EventModel)this).Owner == null) return;
 		PotionProcureResult result = await PotionCmd.TryToProcure<FairyInABottle>(((EventModel)this).Owner);
 		if (!result.success)
-			await PlayerCmd.GainGold(90m, ((EventModel)this).Owner, false);
+			await GainGoldAsync(90m);
 	}
 
 	protected async Task GainBloodPotionAsync()
@@ -141,7 +143,7 @@ public abstract class Act4RewardEventBase : EventModel
 		if (((EventModel)this).Owner == null) return;
 		PotionProcureResult result = await PotionCmd.TryToProcure<BloodPotion>(((EventModel)this).Owner);
 		if (!result.success)
-			await PlayerCmd.GainGold(90m, ((EventModel)this).Owner, false);
+			await GainGoldAsync(90m);
 	}
 
 	protected async Task GainMaxHpAsync(decimal amount)
@@ -150,8 +152,14 @@ public abstract class Act4RewardEventBase : EventModel
 			await CreatureCmd.GainMaxHp(((EventModel)this).Owner.Creature, amount);
 	}
 
+	internal static bool IsGoldRelic(string name) => name is "TheCourier" or "OldCoin" or "GoldenPearl" or "SealOfGold" or "Glitter" or "MembershipCard" or "MawBank";
+	internal static bool IsRestSiteRelic(string name) => name is "MeatCleaver" or "Shovel" or "Girya" or "DreamCatcher" or "RegalPillow" or "EternalFeather";
+
+	protected bool IsBlitz => Owner?.RunState?.GameMode == GameMode.Blitz;
+
 	protected async Task GainGoldAsync(decimal amount)
 	{
+		if (IsBlitz) { await GainMaxHpAsync(3m); return; }
 		if (((EventModel)this).Owner != null)
 			await PlayerCmd.GainGold(amount, ((EventModel)this).Owner, false);
 	}
@@ -166,7 +174,7 @@ public abstract class Act4RewardEventBase : EventModel
 		if (((EventModel)this).Owner == null) return;
 		ModelId relicId = (ModelDb.Relic<T>()).Id;
 		if (((EventModel)this).Owner.Relics.Any(relic => relic.Id == relicId))
-			await PlayerCmd.GainGold(fallbackGold, ((EventModel)this).Owner, false);
+			await GainGoldAsync(fallbackGold);
 		else
 			await RelicCmd.Obtain<T>(((EventModel)this).Owner);
 	}
@@ -214,7 +222,7 @@ public abstract class Act4RewardEventBase : EventModel
 
 	private IReadOnlyList<RewardOfferDefinition> GetOrRollOffersForStage(int stageIndex)
 	{
-		IReadOnlyList<RewardOfferDefinition> result = default(IReadOnlyList<RewardOfferDefinition>);
+		IReadOnlyList<RewardOfferDefinition>? result = default(IReadOnlyList<RewardOfferDefinition>);
 		if (_rolledOffersByStage.TryGetValue(stageIndex, out result))
 		{
 			return result;
@@ -254,7 +262,8 @@ public abstract class Act4RewardEventBase : EventModel
 		}
 		while (val2.Count < targetCount)
 		{
-			val2.Add(CreateGoldOffer($"ACT4_DYNAMIC_GOLD_FILL_{EventPrefix}_{stageIndex}_{val2.Count}", 333));
+			if (IsBlitz && val2.Any(offer => offer.Key == FallbackOfferPool.Last().Key)) break;
+			val2.Add(IsBlitz ? FallbackOfferPool.Last() : CreateGoldOffer($"ACT4_DYNAMIC_GOLD_FILL_{EventPrefix}_{stageIndex}_{val2.Count}", 333));
 		}
 		return val2;
 	}
@@ -270,20 +279,16 @@ public abstract class Act4RewardEventBase : EventModel
 
 	private HashSet<string> GetOfferedRewardKeysForRun()
 	{
-		string runKey = GetRunKey();
-		HashSet<string> val = default(HashSet<string>);
-		if (!OfferedRewardKeysByRun.TryGetValue(runKey, out val))
-		{
-			val = new HashSet<string>();
-			OfferedRewardKeysByRun[runKey] = val;
-			// Trim to keep only the 10 most recent run keys so the static dict doesn't grow unbounded.
-			if (OfferedRewardKeysByRun.Count > 10)
-			{
-				string oldest = System.Linq.Enumerable.First(OfferedRewardKeysByRun.Keys);
-				OfferedRewardKeysByRun.Remove(oldest);
-			}
-		}
-		return val;
+		var state = Owner?.RunState;
+		return state == null ? new HashSet<string>() : OfferHistoryFor(state, GetRunKey());
+	}
+
+	internal static HashSet<string> OfferHistoryFor(IRunState state, string key)
+	{
+		// Replaying the same seed is a new run. Do not leak previous choices across run objects.
+		var history = OfferedRewardKeysByRun.GetOrCreateValue(state);
+		if (!history.TryGetValue(key, out var offers)) history[key] = offers = new HashSet<string>();
+		return offers;
 	}
 
 	private string GetRunKey()
@@ -302,7 +307,7 @@ public abstract class Act4RewardEventBase : EventModel
 
 	protected int GetOwnerPlayerSlotIndex()
 	{
-		Player owner = ((EventModel)this).Owner;
+		Player? owner = ((EventModel)this).Owner;
 		if (owner == null)
 		{
 			return 0;
@@ -366,7 +371,7 @@ public abstract class Act4RewardEventBase : EventModel
 		return new RewardOfferDefinition
 		{
 			Key = key,
-			CanOffer = (Act4RewardEventBase eventModel) => !eventModel.OwnerHasRelic<T>(),
+			CanOffer = (Act4RewardEventBase eventModel) => !eventModel.OwnerHasRelic<T>() && (!eventModel.IsBlitz || (!IsGoldRelic(typeof(T).Name) && !IsRestSiteRelic(typeof(T).Name))),
 			AutoGrant = (e) => e.ObtainUniqueRelicAsync<T>(),
 			CreateOption = delegate(Act4RewardEventBase eventModel, Func<Task> onChosen)
 			{
@@ -393,7 +398,7 @@ public abstract class Act4RewardEventBase : EventModel
 		return new RewardOfferDefinition
 		{
 			Key = key,
-			CanOffer = (Act4RewardEventBase _) => true,
+			CanOffer = (Act4RewardEventBase e) => !e.IsBlitz,
 			AutoGrant = (e) => e.GainGoldAsync((decimal)amount),
 			CreateOption = delegate(Act4RewardEventBase eventModel, Func<Task> onChosen)
 			{
@@ -438,7 +443,7 @@ public abstract class Act4RewardEventBase : EventModel
 				Task stageAdvance = onChosen();
 				await eventModel.GainBloodPotionAsync();
 				await stageAdvance;
-			}, key, "Blood Potion", "Gain a Blood Potion.")
+			}, key, "Blood Potion", "Gain a Blood Potion." + (eventModel.IsBlitz ? " If it cannot be added, gain 3 Max HP instead." : ""))
 		};
 	}
 
@@ -452,7 +457,7 @@ public abstract class Act4RewardEventBase : EventModel
 			{
 				return CreateSimpleOption(eventModel, async delegate
 				{
-					Player owner = ((EventModel)eventModel).Owner;
+					Player? owner = ((EventModel)eventModel).Owner;
 					if (owner == null)
 					{
 						return;
@@ -492,7 +497,7 @@ public abstract class Act4RewardEventBase : EventModel
 					Task stageAdvance = onChosen();
 					await eventModel.GainFairyPotionAsync();
 					await stageAdvance;
-				}, key, "Fairy in a Bottle", "Gain a Fairy in a Bottle.", new IHoverTip[1] { HoverTipFactory.FromPotion<FairyInABottle>() });
+					}, key, "Fairy in a Bottle", "Gain a Fairy in a Bottle." + (eventModel.IsBlitz ? " If it cannot be added, gain 3 Max HP instead." : ""), new IHoverTip[1] { HoverTipFactory.FromPotion<FairyInABottle>() });
 			}
 		};
 	}

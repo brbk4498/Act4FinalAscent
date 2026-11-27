@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectGuardbot.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches Guardbot.GuardMove so that Guardbots summoned in the Architect fight grant block to the Architect instead of their usual Fabricator-targeting behavior.
 // ZH: 补丁修改Guardbot.GuardMove，使在建筑师战斗中召唤的守卫机器人为建筑师提供格挡，而非原本针对制造者的逻辑。
@@ -29,10 +29,10 @@ internal static class GuardbotArchitectPatch
 	private static bool Prefix(Guardbot __instance, ref Task __result)
 	{
 		Creature guardCreature = ((MonsterModel)__instance).Creature;
-		Creature architect = guardCreature?.CombatState?.Enemies
+		Creature? architect = guardCreature?.CombatState?.Enemies
 			.FirstOrDefault(c => c.Monster is Act4ArchitectBoss && c.IsAlive);
 
-		if (architect == null)
+		if (guardCreature == null || architect == null)
 		{
 			// Not in an Architect fight - let the original Fabricator-targeting logic run.
 			return true;

@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4ArchitectBossPresentation.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Presentation, dialogue, merchant cameo, and late Phase 4 helper logic for the Architect.
 // ZH: 建筑师的表现层、对白、商人演出，以及后段四阶段辅助逻辑。
@@ -124,7 +124,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		try
 		{
-			NSpeechBubbleVfx bubble = CreateArchitectSpeechBubble(text, color, seconds, preserveArchitectAnchorWhenDead: false);
+			NSpeechBubbleVfx? bubble = CreateArchitectSpeechBubble(text, color, seconds, preserveArchitectAnchorWhenDead: false);
 			if (bubble == null)
 			{
 				LogArchitect("ShowArchitectSpeech:skipped-no-speaker");
@@ -154,7 +154,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		{
 			return NSpeechBubbleVfx.Create(text, DialogueSide.Right, architectSpeechPosition, seconds, color);
 		}
-		Creature fallbackSpeaker = ((MonsterModel)this).CombatState?.Players?.Select((Player p) => p.Creature).FirstOrDefault((Creature c) => c != null && c.IsAlive);
+		Creature? fallbackSpeaker = ((MonsterModel)this).CombatState?.Players?.Select((Player p) => p.Creature).FirstOrDefault((Creature c) => c != null && c.IsAlive);
 		if (fallbackSpeaker == null)
 		{
 			return null;
@@ -167,8 +167,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		speechPosition = Vector2.Zero;
 		try
 		{
-			NCombatRoom combatRoom = NCombatRoom.Instance;
-			NCreature creatureNode = combatRoom?.GetCreatureNode(((MonsterModel)this).Creature);
+			NCombatRoom? combatRoom = NCombatRoom.Instance;
+			NCreature? creatureNode = combatRoom?.GetCreatureNode(((MonsterModel)this).Creature);
 			if (creatureNode == null)
 			{
 				return false;
@@ -208,7 +208,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 为三/四阶段生成黑色调超光束表现。
 	private void AddBlackHyperbeamVfx(Creature target)
 	{
-		NHyperbeamVfx create = NHyperbeamVfx.Create(((MonsterModel)this).Creature, target);
+		NHyperbeamVfx? create = NHyperbeamVfx.Create(((MonsterModel)this).Creature, target);
 		ApplyBlackHyperbeamTheme(create);
 		AddCombatVfx(create);
 	}
@@ -217,7 +217,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 生成与光束匹配的黑色落点特效。
 	private void AddBlackHyperbeamImpactVfx(Creature target)
 	{
-		NHyperbeamImpactVfx create = NHyperbeamImpactVfx.Create(((MonsterModel)this).Creature, target);
+		NHyperbeamImpactVfx? create = NHyperbeamImpactVfx.Create(((MonsterModel)this).Creature, target);
 		ApplyBlackHyperbeamTheme(create);
 		AddCombatVfx(create);
 	}
@@ -226,7 +226,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 为二阶段生成洋红色超光束表现。
 	private void AddMagentaHyperbeamVfx(Creature target)
 	{
-		NHyperbeamVfx create = NHyperbeamVfx.Create(((MonsterModel)this).Creature, target);
+		NHyperbeamVfx? create = NHyperbeamVfx.Create(((MonsterModel)this).Creature, target);
 		ApplyMagentaHyperbeamTheme(create);
 		AddCombatVfx(create);
 	}
@@ -235,7 +235,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 生成与二阶段光束匹配的洋红色落点特效。
 	private void AddMagentaHyperbeamImpactVfx(Creature target)
 	{
-		NHyperbeamImpactVfx create = NHyperbeamImpactVfx.Create(((MonsterModel)this).Creature, target);
+		NHyperbeamImpactVfx? create = NHyperbeamImpactVfx.Create(((MonsterModel)this).Creature, target);
 		ApplyMagentaHyperbeamTheme(create);
 		AddCombatVfx(create);
 	}
@@ -266,7 +266,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 为四阶段 OBLIVION 生成红黑色超光束。
 	private void AddOblivionHyperbeamVfx(Creature target)
 	{
-		NHyperbeamVfx create = NHyperbeamVfx.Create(((MonsterModel)this).Creature, target);
+		NHyperbeamVfx? create = NHyperbeamVfx.Create(((MonsterModel)this).Creature, target);
 		ApplyOblivionHyperbeamTheme(create);
 		AddCombatVfx(create);
 	}
@@ -275,7 +275,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 生成 OBLIVION 落点特效，采用红黑色调。
 	private void AddOblivionHyperbeamImpactVfx(Creature target)
 	{
-		NHyperbeamImpactVfx create = NHyperbeamImpactVfx.Create(((MonsterModel)this).Creature, target);
+		NHyperbeamImpactVfx? create = NHyperbeamImpactVfx.Create(((MonsterModel)this).Creature, target);
 		ApplyOblivionHyperbeamTheme(create);
 		AddCombatVfx(create);
 	}
@@ -433,8 +433,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		RemovePhaseFourMushroomVfx();
 		PackedScene scene = GD.Load<PackedScene>(MushroomVfxScenePath);
 		if (scene == null) return;
-		NCombatRoom combatRoom = NCombatRoom.Instance;
-		NCreature creatureNode = combatRoom?.GetCreatureNode(((MonsterModel)this).Creature);
+		NCombatRoom? combatRoom = NCombatRoom.Instance;
+		NCreature? creatureNode = combatRoom?.GetCreatureNode(((MonsterModel)this).Creature);
 		if (creatureNode?.Visuals == null) return;
 		Node2D vfxNode = scene.Instantiate<Node2D>(PackedScene.GenEditState.Disabled);
 		vfxNode.ZIndex = 2;
@@ -535,7 +535,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// Attach to the local player's creature so it appears on co-op player's side.
 		Creature? playerCreature = LocalContext.GetMe(combatState)?.Creature;
 		if (playerCreature == null) return;
-		NCreature playerNode = NCombatRoom.Instance?.GetCreatureNode(playerCreature);
+		NCreature? playerNode = NCombatRoom.Instance?.GetCreatureNode(playerCreature);
 		if (playerNode?.Visuals == null) return;
 		Node2D vfxNode = scene.Instantiate<Node2D>(PackedScene.GenEditState.Disabled);
 		vfxNode.ZIndex = 2;
@@ -571,8 +571,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		{
 			return;
 		}
-		NCombatRoom instance = NCombatRoom.Instance;
-		NCreature creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
+		NCombatRoom? instance = NCombatRoom.Instance;
+		NCreature? creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
 		if (creatureNode == null)
 		{
 			return;
@@ -791,7 +791,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		{
 			foreach (Player player in ((MonsterModel)this).CombatState?.Players ?? Enumerable.Empty<Player>())
 			{
-				Creature? creature = player?.Creature;
+				if (player == null) continue;
+			Creature? creature = player.Creature;
 				if (creature == null) continue;
 
 				// Potion-throw VFX: fly from merchant position to the player's creature node.
@@ -815,7 +816,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 						var combatCards = new List<CardModel>();
 						foreach (var deckCard in deckCards)
 						{
-							var combatCard = ((MonsterModel)this).CombatState.CloneCard(deckCard);
+							var combatCard = (((MonsterModel)this).CombatState ?? throw new InvalidOperationException("Cannot restore combat cards outside combat.")).CloneCard(deckCard);
 							combatCard.DeckVersion = deckCard;
 							combatCards.Add(combatCard);
 						}
@@ -823,8 +824,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 					}
 					try
 					{
-						await CardPileCmd.Shuffle(null, player);
-						await CardPileCmd.Draw(null, 5m, player, fromHandDraw: false);
+						await CardPileCmd.Shuffle(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player);
+						await CardPileCmd.Draw(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), 5m, player, fromHandDraw: false);
 					}
 					catch (Exception ex)
 					{

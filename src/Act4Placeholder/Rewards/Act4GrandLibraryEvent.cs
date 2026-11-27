@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4GrandLibraryEvent.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Act 4 pre-boss voting event, "The Architect's Grand Library". Players vote to steal
 //     one of four ancient books, each sealing one Architect mechanic and granting a player
@@ -50,12 +50,13 @@ public sealed class Act4GrandLibraryEvent : EventModel
 	{
 		try
 		{
-			if (NEventRoom.Instance != null)
+			var layout = NEventRoom.Instance?.Layout;
+			if (layout != null)
 			{
 				// Replace the auto-loaded portrait with the wide trial_started.png background.
 				var portrait = PreloadManager.Cache.GetTexture2D(TrialStartedPath);
 				if (portrait != null)
-					NEventRoom.Instance.Layout.SetPortrait(portrait);
+					layout.SetPortrait(portrait);
 
 				// Animated atmosphere VFX (light beam, dust particles).
 				var vfxScene = PreloadManager.Cache.GetScene(TrialVfxPath);
@@ -63,7 +64,7 @@ public sealed class Act4GrandLibraryEvent : EventModel
 				{
 					var vfx = vfxScene.Instantiate<Node2D>(PackedScene.GenEditState.Disabled);
 					vfx.Position = new Vector2(1280f, 600f);
-					NEventRoom.Instance.Layout.AddVfxAnchoredToPortrait(vfx);
+					layout.AddVfxAnchoredToPortrait(vfx);
 				}
 
 				// Books sprite: right +50% of image width (482px→+241), up 100% of image height (251px→-251), scale up 50% (0.63→0.945).
@@ -74,7 +75,7 @@ public sealed class Act4GrandLibraryEvent : EventModel
 					books.Texture = booksTexture;
 					books.Position = new Vector2(901f, 714f);
 					books.Scale = new Vector2(0.945f, 0.945f);
-					NEventRoom.Instance.Layout.AddVfxAnchoredToPortrait(books);
+					layout.AddVfxAnchoredToPortrait(books);
 				}
 			}
 		}

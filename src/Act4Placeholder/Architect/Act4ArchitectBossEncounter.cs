@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4ArchitectBossEncounter.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Defines the Architect boss encounter entry: sets it as a boss-room type with a custom map icon and BGM, and registers Act4ArchitectBoss as the sole monster.
 // ZH: 定义建筑师Boss遭遇配置：设为Boss房类型，指定自定义地图图标和背景音乐，并注册Act4ArchitectBoss为唯一敌人。
@@ -37,9 +37,9 @@ public sealed class Act4ArchitectBossEncounter : EncounterModel
 
 	protected override IReadOnlyList<ValueTuple<MonsterModel, string?>> GenerateMonsters()
 	{
-		return new ValueTuple<MonsterModel, string>[1]
+		return new ValueTuple<MonsterModel, string?>[1]
 		{
-			new ValueTuple<MonsterModel, string>(((MonsterModel)ModelDb.Monster<Act4ArchitectBoss>()).ToMutable(), (string)null)
+			new ValueTuple<MonsterModel, string?>(((MonsterModel)ModelDb.Monster<Act4ArchitectBoss>()).ToMutable(), (string?)null)
 		};
 	}
 }

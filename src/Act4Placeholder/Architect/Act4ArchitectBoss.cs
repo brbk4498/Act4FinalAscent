@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4ArchitectBoss.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Defines the multi-phase Architect boss monster model with three distinct skeleton animations and color tints per phase, plus SFX constants for its attacks.
 // ZH: 定义多阶段建筑师Boss怪物模型，包含三组骨骼动画与各阶段色调，以及攻击音效常量。
@@ -67,7 +67,6 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private bool _phaseTwoAllOrNothingShouldStun;
 
-	private bool _phaseThreeJudgmentWasAttackedByCard;
 
 	private bool _phaseThreeJudgmentTriggered;
 
@@ -249,7 +248,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		try
 		{
-			RunState val = RunManager.Instance?.DebugOnlyGetState();
+			RunState? val = RunManager.Instance?.DebugOnlyGetState();
 			if (val != null)
 			{
 				return Math.Max(1, val.Players.Count);
@@ -260,7 +259,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		try
 		{
-			ICombatState combatState = ((MonsterModel)this).Creature?.CombatState;
+			ICombatState? combatState = ((MonsterModel)this).Creature?.CombatState;
 			if (combatState != null)
 			{
 				return Math.Max(1, combatState.PlayerCreatures.Count);
@@ -347,12 +346,12 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		PhaseOneMaxHpSnapshot = ((MonsterModel)this).Creature.MaxHp;
 		ExternalStunUsedThisPhase = false;
-		await PowerCmd.Apply<Act4ArchitectRevivalPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<Act4ArchitectRevivalPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		LogArchitect($"AfterAddedToRoom:revival-applied phaseOneMaxHp={PhaseOneMaxHpSnapshot}");
 		ApplyArchitectVisuals(ArchitectBaseTint, 1.05f);
 		await SyncAdaptiveResistancePowerAsync();
-		NCombatRoom instance = NCombatRoom.Instance;
-		NCreature creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
+		NCombatRoom? instance = NCombatRoom.Instance;
+		NCreature? creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
 		if (creatureNode != null)
 		{
 			if (creatureNode.Visuals?.IntentPosition != null)
@@ -365,7 +364,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				creatureNode.Visuals.TalkPosition.Position += new Vector2(200f, 20f);
 			}
 			ApplyArchitectBounds(creatureNode);
-			Node2D intentPosition = creatureNode.Visuals?.IntentPosition;
+			Node2D? intentPosition = creatureNode.Visuals?.IntentPosition;
 			LogArchitect($"AfterAddedToRoom:node-ready pos={((Control)creatureNode).Position} intentPos={(intentPosition != null ? intentPosition.Position.ToString() : "null")}");
 		}
 		else
@@ -375,7 +374,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_phaseTurnCount = 0;
 		_phaseFourOpeningOblivionPending = false;
 		await SyncRetaliationCounterAsync();
-		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		// EN: Weakest-player Str/Dex buff is now applied universally via CombatManagerAfterCreatureAddedPatch
 		//     for ALL Act 4 battles (not just the Architect). See ModSupport.ApplyAct4WeakestPlayerBuffAsync.
 		// ZH: 最弱玩家的力量/敏捷增益现通过CombatManagerAfterCreatureAddedPatch在第四幕所有战斗中生效，
@@ -477,11 +476,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				}
 				if (_hasTemporaryPhaseThreeThorns)
 				{
-					ThornsPower thornsPower = ((MonsterModel)this).Creature.GetPower<ThornsPower>();
+					ThornsPower? thornsPower = ((MonsterModel)this).Creature.GetPower<ThornsPower>();
 					int remaining = Math.Max(0, (thornsPower != null) ? (((PowerModel)thornsPower).Amount - 10) : 0);
 					if (remaining > 0)
 					{
-						await PowerCompatibility.SetAmount<ThornsPower>(((MonsterModel)this).Creature, (decimal)remaining, ((MonsterModel)this).Creature, (CardModel)null);
+						await PowerCompatibility.SetAmount<ThornsPower>(((MonsterModel)this).Creature, (decimal)remaining, ((MonsterModel)this).Creature, (CardModel?)null);
 					}
 					else
 					{

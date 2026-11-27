@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // EventModelSetEventStatePatch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches EventModel.SetEventState on TheArchitect event to inject Normal and Brutal Act 4 difficulty-selection options when the event fires during Act 3.
 // ZH: 补丁修改EventModel.SetEventState，在第三幕触发建筑师事件时注入「普通第四幕」和「残酷第四幕」两个难度选择选项。
@@ -56,7 +56,7 @@ internal static class EventModelSetEventStatePatch
 	{
 		try
 		{
-			TheArchitect architect = __instance as TheArchitect;
+			TheArchitect? architect = __instance as TheArchitect;
 			if (architect == null)
 			{
 				return;
@@ -130,7 +130,7 @@ internal static class EventModelSetEventStatePatch
 		{
 			return;
 		}
-		RunState runState = ((EventModel)architect).Owner.RunState as RunState;
+		RunState? runState = ((EventModel)architect).Owner.RunState as RunState;
 		if (runState == null || RunManager.Instance == null)
 		{
 			return;
@@ -149,7 +149,7 @@ internal static class EventModelSetEventStatePatch
 		await ModSupport.ProceedToAct4Async(runState, brutal);
 		if (((IReadOnlyCollection<Player>)runState.Players).Count > 1)
 		{
-			NCombatRoom instance = NCombatRoom.Instance;
+			NCombatRoom? instance = NCombatRoom.Instance;
 			if (instance != null)
 			{
 				instance.SetWaitingForOtherPlayersOverlayVisible(true);
@@ -160,12 +160,12 @@ internal static class EventModelSetEventStatePatch
 
 	private static async Task ShowProceedSpeechAsync()
 	{
-		Creature speaker = NCombatRoom.Instance?.CreatureNodes?.FirstOrDefault((NCreature node) => node?.Entity?.Side == CombatSide.Enemy)?.Entity;
+		Creature? speaker = NCombatRoom.Instance?.CreatureNodes?.FirstOrDefault((NCreature node) => node?.Entity?.Side == CombatSide.Enemy)?.Entity;
 		if (speaker == null)
 		{
 			return;
 		}
-		NSpeechBubbleVfx bubble = NSpeechBubbleVfx.Create(ProceedSpeechText, speaker, 5.0, VfxColor.Blue);
+		NSpeechBubbleVfx? bubble = NSpeechBubbleVfx.Create(ProceedSpeechText, speaker, 5.0, VfxColor.Blue);
 		if (bubble != null)
 		{
 			NCombatRoom.Instance?.CombatVfxContainer?.AddChild(bubble);

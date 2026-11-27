@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectSummonedFogmog.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Defines the Fogmog minion summoned by the Architect; alternates between a
 //     two-hit Spore Flurry and a single-hit Spore Slam. On death it heals the
@@ -110,7 +110,7 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 		{
 			return;
 		}
-		Creature architect = FindLivingArchitect();
+		Creature? architect = FindLivingArchitect();
 		if (architect == null || !architect.IsAlive)
 		{
 			return;
@@ -150,7 +150,7 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 		Creature? healer = ResolvePlayerHealer(choiceContext, null, null) ?? ResolveEligibleKillerFromHistory() ?? _lastEligibleKiller;
 		if (healer == null)
 		{
-			healer = base.CombatState?.Players?.Select((Player p) => p?.Creature).FirstOrDefault((Creature c) => c != null && c.IsAlive);
+			healer = base.CombatState?.Players?.Select((Player p) => p?.Creature).FirstOrDefault((Creature? c) => c != null && c.IsAlive);
 		}
 		if (healer == null || !healer.IsPlayer || !healer.IsAlive)
 		{
@@ -172,8 +172,8 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 		{
 			return cardOwner;
 		}
-		CardModel contextCard = choiceContext?.LastInvolvedModel as CardModel;
-		Creature contextOwner = contextCard?.Owner?.Creature;
+		CardModel? contextCard = choiceContext?.LastInvolvedModel as CardModel;
+		Creature? contextOwner = contextCard?.Owner?.Creature;
 		if (contextOwner != null && contextOwner.IsPlayer)
 		{
 			return contextOwner;
@@ -188,7 +188,7 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 
 	private Creature? FindLivingArchitect()
 	{
-		return base.CombatState?.Enemies.FirstOrDefault((Creature c) => c != null && c.IsAlive && c.Monster is Act4ArchitectBoss);
+		return base.CombatState?.Enemies.FirstOrDefault((Creature? c) => c != null && c.IsAlive && c.Monster is Act4ArchitectBoss);
 	}
 
 	private bool ShouldTriggerDeathHeal()

@@ -31,9 +31,7 @@ internal static class NBossMapPointReadyPatch
 		{
 			return;
 		}
-		if (placeholderImage.Texture != null && placeholderImage.Texture.ResourcePath.Contains("act4_architect_icon.png"))
-		{
-			spriteContainer.Position += new Vector2(8f, 10f);
-		}
+		placeholderImage.Texture = ArchitectMapPortrait.Texture;
+		placeholderOutline.Texture = null;
 	}
 }

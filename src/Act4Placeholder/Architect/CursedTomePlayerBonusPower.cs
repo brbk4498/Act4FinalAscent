@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // CursedTomePlayerBonusPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Applied once to each player at combat start when the Cursed Tome is chosen.
 //     Permanently grants +2 max Energy and +2 card draw each turn for the player

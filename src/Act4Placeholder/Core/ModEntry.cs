@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ModEntry.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Main mod entry point; registers every Harmony patch on initialization and reports success/failure counts at startup.
 // ZH: Mod主入口；在初始化时注册所有Harmony补丁，并在启动时报告成功/失败数量。
@@ -65,8 +65,8 @@ public static class ModEntry
 			bool bossDefeated = ModSupport.WasAct4BossActuallyDefeated(value) || ModSupport.ShouldTreatCurrentAct4BossRoomAsVictory(value);
 			if (!bossDefeated)
 			{
-				AbstractRoom currentRoom = value.CurrentRoom;
-				CombatRoom val = currentRoom as CombatRoom;
+				AbstractRoom? currentRoom = value.CurrentRoom;
+				CombatRoom? val = currentRoom as CombatRoom;
 				ModelId killedByEncounter = ((val != null) ? ((AbstractModel)val.Encounter).Id : value2.KilledByEncounter);
 				RunHistory value3 = new RunHistory
 				{
@@ -142,7 +142,7 @@ public static class ModEntry
 			MegaRichTextLabel victoryDamageLabel = Traverse.Create((object)__instance).Field<MegaRichTextLabel>("_victoryDamageLabel").Value;
 			MegaRichTextLabel deathQuote = Traverse.Create((object)__instance).Field<MegaRichTextLabel>("_deathQuote").Value;
 			object banner = Traverse.Create((object)__instance).Field("_banner").GetValue();
-			MegaLabel bannerLabel = ((banner != null) ? Traverse.Create(banner).Field<MegaLabel>("label").Value : null);
+			MegaLabel? bannerLabel = ((banner != null) ? Traverse.Create(banner).Field<MegaLabel>("label").Value : null);
 			if (bannerLabel != null)
 			{
 				bannerLabel.SetTextAutoSize(ModLoc.T("Victory",
@@ -194,7 +194,7 @@ public static class ModEntry
 				return true;
 			}
 			NHoverTipSet.Remove(__instance);
-			NHoverTipSet nHoverTipSet = NHoverTipSet.CreateAndShow(__instance, __instance.Model.HoverTips, HoverTipAlignment.Right);
+			NHoverTipSet? nHoverTipSet = NHoverTipSet.CreateAndShow(__instance, __instance.Model.HoverTips, HoverTipAlignment.Right);
 			if (nHoverTipSet == null)
 			{
 				return true;
@@ -244,7 +244,7 @@ public static class ModEntry
 	/// Applies all Harmony patches from a single type, wrapped in error handling.
 	/// Returns true on success, false on failure.
 	/// </summary>
-	private static bool TryPatch(Harmony harmony, Type patchType, string label)
+	private static bool TryPatch(Harmony harmony, Type? patchType, string label)
 	{
 		if (patchType == null)
 		{
@@ -346,6 +346,7 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconPathPatch), "Icons - ImageHelper.GetRoomIconPath")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconOutlinePathPatch), "Icons - ImageHelper.GetRoomIconOutlinePath")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NBossMapPointReadyPatch), "Icons - NBossMapPoint._Ready")) success++; else fail++;
+        if (TryPatch(harmony, typeof(BlitzAscentIconsPatch), "Icons - Blitz top bar events and Architect")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NMapScreenOpenPatch), "Map - NMapScreen.Open")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NMapScreenReadyPatch), "Map - NMapScreen._Ready")) success++; else fail++;
 

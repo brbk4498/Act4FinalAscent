@@ -8,6 +8,7 @@
 //     使重连客户端能接收主机权威的第四幕状态，避免在读取仅主机拥有的本地文件时产生分歧。
 //=============================================================================
 using System.Collections.Generic;
+using System.IO;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Multiplayer.Messages.Lobby;
@@ -69,29 +70,40 @@ internal static class ClientLoadJoinResponseMessageSerializePatch
 [HarmonyPatch(typeof(ClientLoadJoinResponseMessage), nameof(ClientLoadJoinResponseMessage.Deserialize))]
 internal static class ClientLoadJoinResponseMessageDeserializePatch
 {
+	internal static bool HasAct4Trailer(PacketReader reader)
+	{
+		if (reader.Buffer == null || reader.Buffer.Length * 8 - reader.BitPosition < 16) return false;
+		uint marker = 0;
+		for (int i = 0; i < 16; i++) {
+			int bit = reader.BitPosition + i;
+			marker |= (uint)((reader.Buffer[bit / 8] >> (bit % 8)) & 1) << i;
+		}
+		return marker == 0xA4C4;
+	}
+	private static void RequireBits(PacketReader reader, int count)
+	{
+		if (count < 0 || reader.Buffer.Length * 8 - reader.BitPosition < count)
+			throw new InvalidDataException("Truncated Act4 reconnect state.");
+	}
 	private static void Postfix(ref ClientLoadJoinResponseMessage __instance, PacketReader reader)
 	{
 		try
 		{
-			int bitsRemaining = reader.Buffer.Length * 8 - reader.BitPosition;
-			if (bitsRemaining < 16)
-			{
-				return;
-			}
-			ushort magic = reader.ReadUShort();
-			if (magic != 0xA4C4)
-			{
-				return;
-			}
+			// Do not consume another mod's trailer when our marker is absent.
+			if (!HasAct4Trailer(reader)) return;
+			RequireBits(reader, 25);
+			reader.ReadUShort();
 			bool isBrutal = reader.ReadBool();
 			int count = reader.ReadInt(8);
+			if (count < 0) throw new InvalidDataException("Invalid weakest-player count.");
+			RequireBits(reader, count * 64);
 			var ids = new List<ulong>(count);
 			for (int i = 0; i < count; i++)
 			{
 				ids.Add(reader.ReadULong());
 			}
 			int? bookChoiceBitmask = null;
-			bitsRemaining = reader.Buffer.Length * 8 - reader.BitPosition;
+			int bitsRemaining = reader.Buffer.Length * 8 - reader.BitPosition;
 			if (bitsRemaining >= 8)
 			{
 				bookChoiceBitmask = reader.ReadInt(8);
@@ -104,6 +116,8 @@ internal static class ClientLoadJoinResponseMessageDeserializePatch
 			if (bitsRemaining >= 8)
 			{
 				int damagePlayerCount = reader.ReadInt(8);
+				if (damagePlayerCount < 0) throw new InvalidDataException("Invalid damage-player count.");
+				RequireBits(reader, damagePlayerCount * 128);
 				if (damagePlayerCount > 0)
 				{
 					damageContributions = new Dictionary<ulong, long>(damagePlayerCount);

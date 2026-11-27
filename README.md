@@ -1,257 +1,108 @@
-# Act 4: Final Ascent
+# Act 4: Final Ascent — Compatibility Fork
 
-**Experimental STS2 0.114 + integrated Blitz fork.** See [compatibility, build instructions, and test limits](COMPATIBILITY.md). Standard retains its branching route; Blitz Ascent uses a linear supply route with two shops; normal Blitz acts are unchanged.
+> **This is a fork of [Act4FinalAscent by kphxgames](https://github.com/kphxgames/Act4FinalAscent). All credit for the original mod, its design, Architect encounter, events, assets, and foundational code belongs to kphxgames and the original contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
+**Fork version: 0.3.6 · Target game: STS2 v0.114.0 on Windows.**
 
-<p align="center">
-  <img src="docs/images/modimg_1.png" alt="Act 4 Final Ascent preview" width="960" />
-</p>
+The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
-<p align="center">
-  <strong>An unofficial Slay the Spire 2 fan mod that adds a full custom Act 4 route, reward events, map flow, multiplayer support work, and the Architect boss encounter.</strong>
-</p>
+[Full changelog](CHANGELOG.md) · [Compatibility and testing](COMPATIBILITY.md) · [Original project](https://github.com/kphxgames/Act4FinalAscent) · [Original NexusMods page](https://www.nexusmods.com/slaythespire2/mods/37)
 
-<p align="center">
-  Open source source pack for modders who want to study it, build it, tune it, or branch it.
-</p>
+![Original Final Ascent preview](docs/images/modimg_1.png)
 
-<p align="center">
-  <a href="https://www.nexusmods.com/slaythespire2/mods/37">NexusMods Page</a>
-</p>
+## What this fork changes
 
----
+- Supports the installed STS2 0.114 APIs and integrates Standard and Blitz into one mod.
+- Adds a native Blitz Act 4 route with supply events and two shops before the elite.
+- Filters unsuitable Blitz rewards and provides preliminary Architect tuning.
+- Corrects event/map icons, save/history handling, reconnect parsing, and logging.
+- Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
+- Includes 128 isolated managed checks, covering 63 declared/custom Harmony targets.
 
-## Highlights
+The original project supplies the custom Act 4, multi-phase Architect boss, summons, powers, reward events, Grand Library books, and original presentation. [CHANGELOG.md](CHANGELOG.md) distinguishes those foundations from fork maintenance.
 
-- Custom Act 4 flow built around a short endgame route
-- New reward events including the Grand Library and tome choice system
-- Large custom Architect boss fight with multi-phase behavior, summons, powers, and VFX
-- Harmony-based runtime hooks plus regular gameplay systems in C#
-- Public source pack for learning, modding, and iteration
+## Routes and balance
 
-## Project Snapshot
+Only Final Ascent's fourth act uses this Blitz route:
 
-| Item | Details |
+**Ancient → Empyreal Cache → fight → fight → shop → shop → elite → Royal Treasury → rest → Grand Library → Architect.**
+
+Blitz Acts 1–3 retain their native behavior. Standard retains its branching route and original boss values. Shops use native Blitz merchants; combat rewards retain native Blitz rarity rules.
+
+Blitz supply choices exclude gold-dependent and rest-site relics. Direct combat gold rewards are removed in Blitz Act 4. Previously gold-based supply fallbacks grant 3 Max HP; potion choices explain this fallback when a potion cannot be added.
+
+Solo level-zero, non-Brutal Blitz Architect phase HP targets are **240 / 336 / 384 / 600**. Powered boss-encounter attack damage receives a 0.80 factor before existing reductions. These are preliminary tuning targets, not a measured win-rate guarantee.
+
+Existing saves keep their saved route. Older Blitz layouts resolve supply events from saved node order. Generate a new Act 4 to receive the latest layout.
+
+## Install
+
+Close STS2, extract the built `Act4FinalAscent` folder into the game's `mods` directory, then enable **Act 4: Final Ascent** in Installed Mods.
+
+```text
+C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\Act4FinalAscent
+```
+
+The folder needs `Act4FinalAscent.dll`, `Act4FinalAscent.json`, and `Act4FinalAscent.pck`. Back up an existing installation before replacing it. Use one active copy and check the loader's displayed version if a Workshop copy is also installed.
+
+## Build and validate
+
+Requirements: Windows, PowerShell, a .NET SDK, the .NET 9 runtime, and an installed game. The current script supports the .NET 8 SDK compiler using the game's .NET 9 reference assemblies. The IDE project targets .NET 9.
+
+```powershell
+.\build_current.ps1 -RunChecks
+```
+
+Use `-GameDir` for another game installation. To package with an existing Final Ascent asset pack:
+
+```powershell
+.\build_current.ps1 -RunChecks -AssetPack 'C:\path\to\Act4FinalAscent.pck'
+```
+
+The versioned ZIP is written under `artifacts/`. This script does not install the mod or alter saves. Game DLLs are local references and are not packaged. The original asset-building workflow remains in `build_mod.ps1` and requires Godot 4.5 Mono.
+
+## Test shortcuts
+
+Use a disposable singleplayer run and open the console with backtick.
+
+| Command | Effect |
 | --- | --- |
-| Engine | `Godot 4.5 Mono` |
-| Language | `C#` + Godot pack assets |
-| Platform | Windows |
-| Build Script | `build_mod.ps1` |
-| Main Source | `src/Act4Placeholder/` |
-| Main Assets | `pack/` |
-| Outputs | `dll`, `pck`, `zip` |
+| `ascent route` | Rebuild Act 4 and enter its Ancient |
+| `ascent cache` | Enter the Empyreal Cache |
+| `ascent treasury` | Enter the Royal Treasury |
+| `ascent library` | Enter the Grand Library |
+| `ascent shop` | Enter a merchant room |
+| `ascent boss` | Enter a fresh Architect fight with the current deck/items |
+| `ascent admin` | Enable the original mod's administrator test boosts |
 
-> [!NOTE]
-> The internal source folder still uses the name `Act4Placeholder` for compatibility with the existing mod structure.
+Commands modify the active run, mark it custom, and reject combat, transitions, and multiplayer. Repeating supply commands can grant repeated rewards. Only `ascent admin` grants cheat boosts: at least 6 energy, +50 max/current HP, combat powers, and test cards. Repeated administrator activation does not stack its initial bonus.
 
-## Asset Notice
+## Validation limits
 
-- Slay the Spire 2 and its original game assets remain the property of Mega Crit.
-- This repository is an unofficial fan mod project and is not affiliated with or endorsed by Mega Crit.
-- The MIT license in this repository applies to this mod's source code and original mod-created content only.
-- Any bundled game-derived assets, trademarks, logos, or other Slay the Spire 2 property remain under their original ownership and are not re-licensed by this repository.
+Version 0.3.6 compiles with **zero warnings and zero errors**, with warnings treated as errors. Its 128 checks cover hook targets, route/save topology, event identity, mode/ascension scope, reconnect parsing, progress backups, concurrent logging, and selected missing-data cases.
 
-## AI Assistance Disclaimer
+Complete boss combat, victory/save-resume, live multiplayer, controller navigation, and Steam Link layout still require gameplay testing. Passing these checks does not establish that every runtime path is correct.
 
-> Disclaimer: This mod was developed in about 3 weeks and contains roughly 17,225 lines of C# source code. In order for this to be feasible, GitHub Copilot AI helped speed up codebase navigation by identifying useful Godot and Slay the Spire 2 APIs, and greatly assisted with repetitive snippets such as localization setup.
-
----
-
-## English
-
-### What This Repo Contains
-
-This repository is the public source pack for `Act 4: Final Ascent`.
-It includes:
-
-- gameplay code
-- Harmony patches
-- Godot-side assets and pack content
-- localization files
-- build scripts for generating the mod package
-
-### Requirements
-
-- Windows
-- PowerShell
-- `.NET SDK` installed and available on `PATH`
-- `Godot 4.5 Mono` installed
-- `Slay the Spire 2` installed locally
-
-### Repository Layout
+## Source layout
 
 | Path | Purpose |
 | --- | --- |
-| `src/Act4Placeholder/` | C# source |
-| `pack/` | Godot project, assets, localization, pack data |
-| `build_mod.ps1` | Main build script |
-| `artifacts/` | Build output |
+| `src/Act4Placeholder/Architect/` | Boss phases, summons, powers |
+| `src/Act4Placeholder/Rewards/` | Supply events and book choices |
+| `src/Act4Placeholder/Patches/` | Runtime and compatibility hooks |
+| `src/Act4Placeholder/UI/` | Menus and save tools |
+| `src/Act4Placeholder/Map/` | Standard and Blitz routes |
+| `pack/` | Assets and localization |
+| `tests/` | Managed regression checks |
 
-### Build
+The internal `Act4Placeholder` name is retained for compatibility.
 
-Run this from the repo root:
+## Credits and license
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build_mod.ps1
-```
+- **Original mod:** [kphxgames and the Act 4: Final Ascent contributors](https://github.com/kphxgames/Act4FinalAscent).
+- **Fork maintenance:** compatibility, Blitz integration, and fixes in [CHANGELOG.md](CHANGELOG.md).
+- **Game:** Slay the Spire 2 by Mega Crit. Its assets, trademarks, and logos remain their owners' property.
+- The upstream [MIT license and copyright notices](LICENSE) are preserved. Game-derived content is not re-licensed by this fork.
+- This is an unofficial fan project, not affiliated with or endorsed by Mega Crit or the upstream maintainers.
 
-### Custom Game Path
-
-If the game is not in a standard location, set `STS2_GAME_DIR` to the game's `data_sts2_windows_x86_64` folder first.
-
-```powershell
-$env:STS2_GAME_DIR = "C:\Path\To\Slay the Spire 2\data_sts2_windows_x86_64"
-powershell -ExecutionPolicy Bypass -File .\build_mod.ps1
-```
-
-Optional fallback override:
-
-```powershell
-$env:STS2_ASSET_ROOT = "C:\Path\To\Extracted\Slay the Spire 2"
-powershell -ExecutionPolicy Bypass -File .\build_mod.ps1
-```
-
-### Build Output
-
-- `artifacts/Act4FinalAscent.dll`
-- `artifacts/Act4FinalAscent.pck`
-- `artifacts/Act4FinalAscent.zip`
-
-### Where To Edit
-
-- Boss logic: `src/Act4Placeholder/Architect/`
-- Rewards and events: `src/Act4Placeholder/Rewards/`
-- Patches, UI, and map flow: `src/Act4Placeholder/Patches/`, `src/Act4Placeholder/UI/`, `src/Act4Placeholder/Map/`
-- Localization: `pack/Act4Placeholder/localization/`
-- Images and assets: `pack/images/` and `pack/Act4Placeholder/`
-
-### How The Mod Is Put Together
-
-- `Harmony patches` hook Slay the Spire 2 runtime behavior.
-- The main Harmony entry point is `src/Act4Placeholder/Core/ModEntry.cs`.
-- Most gameplay hooks live in `src/Act4Placeholder/Patches/`.
-- Larger gameplay systems are regular C# classes, not just Harmony patches:
-  - `Architect/` for the boss, summons, and powers
-  - `Rewards/` for Act 4 events and reward flows
-  - `UI/` for menu, save-sync, and custom screens
-  - `Map/` for Act 4 route generation
-- Godot-side content lives in `pack/`:
-  - textures, atlases, audio, VFX scenes, localization, and pack metadata
-
-### Suggested Reading Order
-
-1. `src/Act4Placeholder/Core/ModEntry.cs`
-2. `src/Act4Placeholder/Patches/`
-3. `src/Act4Placeholder/Architect/Act4ArchitectBoss.cs`
-4. `src/Act4Placeholder/Architect/Act4ArchitectBossStateMachine.cs`
-
-### Notes
-
-- Godot version matters, use `Godot 4.5 Mono`.
-- The repo is meant to be practical to mod, not overly abstract, so some systems stay close to the game flow on purpose.
-
----
-
-## 中文
-
-### 项目简介
-
-这个仓库是 `Act 4: Final Ascent` 的公开源码包。
-其中包含：
-
-- 游戏逻辑代码
-- Harmony 补丁
-- Godot 侧资源与打包内容
-- 本地化文件
-- 用于生成模组包的构建脚本
-
-### AI 辅助声明
-
-> 免责声明：本模组大约在 3 周内完成开发，目前包含约 17,225 行 C# 源代码。为了让这样的开发周期成为可能，GitHub Copilot AI 帮助加快了代码库导航，协助识别有用的 Godot 与 Slay the Spire 2 API，并在本地化这类重复性代码片段上提供了很大帮助。
-
-### 环境需求
-
-- Windows
-- PowerShell
-- 已安装并可在 `PATH` 中使用的 `.NET SDK`
-- `Godot 4.5 Mono`
-- 本地已安装 `Slay the Spire 2`
-
-### 仓库结构
-
-| 路径 | 作用 |
-| --- | --- |
-| `src/Act4Placeholder/` | C# 源码 |
-| `pack/` | Godot 工程、资源、本地化、打包数据 |
-| `build_mod.ps1` | 主构建脚本 |
-| `artifacts/` | 构建产物 |
-
-### 构建方法
-
-在仓库根目录运行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build_mod.ps1
-```
-
-### 自定义游戏路径
-
-如果游戏不在默认位置，先把 `STS2_GAME_DIR` 设为游戏的 `data_sts2_windows_x86_64` 目录。
-
-```powershell
-$env:STS2_GAME_DIR = "C:\Path\To\Slay the Spire 2\data_sts2_windows_x86_64"
-powershell -ExecutionPolicy Bypass -File .\build_mod.ps1
-```
-
-可选的兜底覆盖：
-
-```powershell
-$env:STS2_ASSET_ROOT = "C:\Path\To\Extracted\Slay the Spire 2"
-powershell -ExecutionPolicy Bypass -File .\build_mod.ps1
-```
-
-### 构建产物
-
-- `artifacts/Act4FinalAscent.dll`
-- `artifacts/Act4FinalAscent.pck`
-- `artifacts/Act4FinalAscent.zip`
-
-### 常见修改位置
-
-- Boss 逻辑：`src/Act4Placeholder/Architect/`
-- 奖励与事件：`src/Act4Placeholder/Rewards/`
-- Patch、UI、地图流程：`src/Act4Placeholder/Patches/`、`src/Act4Placeholder/UI/`、`src/Act4Placeholder/Map/`
-- 本地化：`pack/Act4Placeholder/localization/`
-- 图片与资源：`pack/images/` 与 `pack/Act4Placeholder/`
-
-### 这个模组大致是怎么做的
-
-- 主要通过 `Harmony 补丁` 挂接 Slay the Spire 2 的运行时逻辑。
-- Harmony 的主入口在 `src/Act4Placeholder/Core/ModEntry.cs`。
-- 大部分和游戏本体交互的挂钩逻辑都在 `src/Act4Placeholder/Patches/`。
-- 体量较大的自定义系统不是只有 Harmony 补丁，还包括普通 C# 类：
-  - `Architect/`：建筑师 Boss、本体机制、召唤物、能力
-  - `Rewards/`：第四幕事件与奖励流程
-  - `UI/`：菜单、存档同步、自定义界面
-  - `Map/`：第四幕地图与路线生成
-- Godot 侧内容放在 `pack/`：
-  - 图片、图集、音频、特效场景、本地化、打包元数据
-
-### 建议阅读顺序
-
-1. `src/Act4Placeholder/Core/ModEntry.cs`
-2. `src/Act4Placeholder/Patches/`
-3. `src/Act4Placeholder/Architect/Act4ArchitectBoss.cs`
-4. `src/Act4Placeholder/Architect/Act4ArchitectBossStateMachine.cs`
-
-### 说明
-
-- Godot 版本要对，建议直接用 `Godot 4.5 Mono`。
-- 仓库尽量保持实用和易改，所以有些系统会刻意贴近游戏实际流程，而不是为了形式上“更抽象”去过度包装。
-- 内部源码目录仍保留 `Act4Placeholder` 名称，这是兼容性需要。
-
----
-
-## Links
-
-- NexusMods: https://www.nexusmods.com/slaythespire2/mods/37
+Upstream documents GitHub Copilot assistance in developing the original mod. This fork also uses AI-assisted coding and review; the validation limits above apply to those changes.

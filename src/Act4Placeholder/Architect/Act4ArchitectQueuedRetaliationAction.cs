@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
@@ -26,12 +26,12 @@ public sealed class Act4ArchitectQueuedRetaliationAction : GameAction
 
 	protected override async Task ExecuteAction()
 	{
-		ICombatState combatState = CombatManager.Instance.DebugOnlyGetState();
+		ICombatState? combatState = CombatManager.Instance.DebugOnlyGetState();
 		if (combatState == null || combatState.CurrentSide != CombatSide.Player || !CombatManager.Instance.IsInProgress)
 		{
 			return;
 		}
-		Act4ArchitectBoss architect = combatState.Enemies.Select(enemy => enemy?.Monster).OfType<Act4ArchitectBoss>().FirstOrDefault();
+		Act4ArchitectBoss? architect = combatState.Enemies.Select(enemy => enemy?.Monster).OfType<Act4ArchitectBoss>().FirstOrDefault();
 		if (architect == null || architect.IsAwaitingPhaseTransition)
 		{
 			return;

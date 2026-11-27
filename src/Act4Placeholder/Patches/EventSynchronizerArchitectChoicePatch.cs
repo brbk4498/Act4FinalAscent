@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // EventSynchronizerArchitectChoicePatch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches EventSynchronizer.ChooseSharedEventOption to correctly detect and handle the Act 4 difficulty-selection options on the Architect event in multiplayer co-op.
 // ZH: 补丁修改EventSynchronizer.ChooseSharedEventOption，在多人联机中正确检测并处理建筑师事件上的第四幕难度选择选项。
@@ -34,7 +34,7 @@ internal static class EventSynchronizerArchitectChoicePatch
 
 		// Use RunManager state directly - the canonical EventModel never has BeginEvent()
 		// called, so Owner is always null and CurrentOptions lacks our injected Act 4 options.
-		RunState runState = RunManager.Instance?.DebugOnlyGetState();
+		RunState? runState = RunManager.Instance?.DebugOnlyGetState();
 		if (runState == null || runState.CurrentActIndex != 2
 			|| ((IReadOnlyCollection<ActModel>)runState.Acts).Count > 3)
 		{
@@ -58,7 +58,7 @@ internal static class EventSynchronizerArchitectChoicePatch
 		{
 			return true;
 		}
-		Player hostPlayer = playerCollection.GetPlayer(localPlayerId);
+		Player? hostPlayer = playerCollection.GetPlayer(localPlayerId);
 		if (hostPlayer == null)
 		{
 			return true;
@@ -93,7 +93,7 @@ internal static class EventSynchronizerArchitectChoiceResolutionPatch
 			return;
 		}
 
-		RunState runState = RunManager.Instance?.DebugOnlyGetState();
+		RunState? runState = RunManager.Instance?.DebugOnlyGetState();
 		if (runState == null)
 		{
 			return;

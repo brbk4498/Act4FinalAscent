@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4EmpyrealCache.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Act 4 Empyreal Cache reward event offering a curated pool of 14 relic/gold/potion choices followed by a final bonus-bundle selection from themed preset packages.
 // ZH: 第四幕「帝国宝库」奖励事件，提供14种圣物/金币/药水选项，结束时从预设主题礼包中再选一个额外奖励包。
@@ -182,9 +182,10 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 
 			var buffOptions = new System.Collections.Generic.List<EventOption>
 			{
-				Act4RewardEventBase.CreateSimpleOption(this, async () =>
+				Act4RewardEventBase.CreateSimpleOption(this, () =>
 				{
 					SetEventFinished(L10NLookup(EventPrefix + ".pages.FINISH.description"));
+					return Task.CompletedTask;
 				}, buffKey, buffTitle, buffDesc)
 			};
 			SetEventState(Act4RewardEventBase.PlainText(bodyText), buffOptions);
@@ -295,6 +296,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 			EmpyrealFinishBundle.SealOfGoldAndGold,
 			EmpyrealFinishBundle.Glitter
 		};
+		if (IsBlitz) all.RemoveAll(b => b == EmpyrealFinishBundle.SealOfGoldAndGold || b == EmpyrealFinishBundle.Glitter);
 		Rng rng = GetPerPlayerBundleRng();
 		for (int i = all.Count - 1; i > 0; i--)
 		{
@@ -337,6 +339,9 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 
 	private string BuildBundleDescription(EmpyrealFinishBundle bundle)
 	{
+		if (IsBlitz) return bundle == EmpyrealFinishBundle.PotionBeltAndFairy
+			? (OwnerHasRelic<PotionBelt>() ? "+3 Max HP + Fairy in a Bottle" : "Potion Belt + Fairy in a Bottle")
+			: (OwnerHasRelic<WhiteStar>() ? "+3 Max HP" : "White Star");
 		List<string> val = new List<string>();
 		switch (bundle)
 		{

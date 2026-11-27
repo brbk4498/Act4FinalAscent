@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // RunManagerEnterNextActPatch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches RunManager.EnterNextAct to force-append Act 4 if a pending transition was not yet completed, and redirects post-Act-4-boss run endings to a custom victory handler.
 // ZH: 补丁修改RunManager.EnterNextAct，若第四幕过渡未完成则强制补全，并将击败建筑师Boss后的跑图结束重定向至自定义胜利处理器。
@@ -17,7 +17,7 @@ internal static class RunManagerEnterNextActPatch
 {
 	private static bool Prefix(RunManager __instance, ref Task __result)
 	{
-		RunState state = __instance.DebugOnlyGetState();
+		RunState? state = __instance.DebugOnlyGetState();
 
 		// Safety net: if an Act 4 transition is in progress but AppendAct4Placeholder
 		// hasn't completed yet (race with stale _readyPlayers triggering MoveToNextAct

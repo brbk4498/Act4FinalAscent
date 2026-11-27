@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ShadowDefect.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Shadow Champion variant of the Defect: applies Vulnerable to all players on its buff move, and applies Frail plus gains Strength on its hex move.
 // ZH: 赤焰机的「影子冠军」变体：增益行动对所有玩家施加易伤，诅咒行动施加虚弱并为自身获得力量。
@@ -38,7 +38,7 @@ public sealed class ShadowDefect : ArchitectShadowChampion
 	protected override async Task BuffMove(IReadOnlyList<Creature> _)
 	{
 		await base.BuffMove(_);
-		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 
 	protected override async Task HexMove(IReadOnlyList<Creature> targets)
@@ -48,7 +48,7 @@ public sealed class ShadowDefect : ArchitectShadowChampion
 			await HeavyMove(targets);
 			return;
 		}
-		await PowerCmd.Apply<FrailPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<FrailPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 }

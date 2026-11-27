@@ -418,7 +418,7 @@ internal static class Act4Logger
 				{
 					for (int i = 0; i < ser.CurrentActIndex && ser.Acts != null && i < ser.Acts.Count; i++)
 					{
-						ActModel? actModel = ModelDb.GetById<ActModel>(ser.Acts[i].Id);
+						ActModel? actModel = ser.Acts[i].Id is ModelId modelIdactModel ? ModelDb.GetById<ActModel>(modelIdactModel) : null;
 						if (actModel != null)
 							floor += actModel.GetNumberOfFloors(ser.Players?.Count > 1);
 					}
@@ -449,9 +449,10 @@ internal static class Act4Logger
 		if (_logPath == null) return;
 		try
 		{
-			string content;
+			// Keep the whole read/modify/write atomic with Append and log backfill.
 			lock (_lock)
-				content = File.ReadAllText(_logPath, Encoding.UTF8);
+			{
+			string content = File.ReadAllText(_logPath, Encoding.UTF8);
 
 			// Find and replace the "  Run: ..." line near the top.
 			const string runPrefix = "  Run: ";
@@ -466,8 +467,8 @@ internal static class Act4Logger
 			string newLine = $"{runPrefix}{runLine}";
 			string updated = content.Substring(0, idx) + newLine + content.Substring(replaceEnd);
 
-			lock (_lock)
-				File.WriteAllText(_logPath, updated, Encoding.UTF8);
+			File.WriteAllText(_logPath, updated, Encoding.UTF8);
+			}
 		}
 		catch { /* never crash on header update */ }
 	}
@@ -490,7 +491,8 @@ internal static class Act4Logger
 			{
 				newOffset = fs.Length;
 				long current = GodotLogOffset;
-				if (newOffset <= current) return;
+				if (newOffset < current) current = 0; // Engine rotated or truncated its log.
+				if (newOffset == current) return;
 				fs.Seek(current, SeekOrigin.Begin);
 				using var reader = new StreamReader(fs, Encoding.UTF8);
 				var sb = new StringBuilder();
@@ -545,7 +547,8 @@ internal static class Act4Logger
 			tickCount++;
 			if (tickCount % 10 == 0)
 			{
-				UpdateRunInfo();
+				// Game state and Godot nodes must be read on the game thread.
+				Callable.From(UpdateRunInfo).CallDeferred();
 			}
 		}
 	}

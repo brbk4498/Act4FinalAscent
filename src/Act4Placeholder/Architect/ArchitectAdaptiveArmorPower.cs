@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectAdaptiveArmorPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Perpetual buff on the Architect in Phases 3 and 4, caps each incoming
 //     hit at 999 damage and prevents the Architect's own block from clearing

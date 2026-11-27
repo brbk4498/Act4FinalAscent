@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // DynamicMultiAttackIntent.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Custom AttackIntent whose damage and repeat count are evaluated lazily via delegates at display time, enabling accurate tooltips for dynamically-scaling multi-attack moves.
 // ZH: 自定义AttackIntent，通过委托在显示时动态计算伤害与攻击次数，确保运行时可变的多段攻击意图提示框显示准确数值。

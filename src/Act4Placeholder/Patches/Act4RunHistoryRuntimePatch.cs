@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4RunHistoryRuntimePatch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches NRun.ShowGameOverScreen to correct RunTime and WinTime on Act 4 runs by recalculating elapsed time from the run's start timestamp when stored values are stale.
 // ZH: 补丁修改NRun.ShowGameOverScreen，从跑图开始时间戳重新计算已用时间，修正第四幕跑图结束界面中RunTime和WinTime的过期值。
@@ -15,7 +15,7 @@ internal static class Act4RunHistoryRuntimePatch
 {
 	private static void Prefix(MegaCrit.Sts2.Core.Entities.Save.PostRunProgressUpdateResult result)
 	{
-		SerializableRun serializableRun = result.run;
+		SerializableRun? serializableRun = result.run;
 		if (serializableRun == null || serializableRun.Acts == null || serializableRun.Acts.Count <= 3 || serializableRun.StartTime <= 0)
 		{
 			return;

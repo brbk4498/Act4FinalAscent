@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // LinkedShadowSilent.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Phase 4 Linked Shadow, Silent variant. 4-hit assassin.
 //     Applies 1 Poison to all players after each Heavy or Multi attack (nerfed vs Phase 3).
@@ -29,12 +29,12 @@ public sealed class LinkedShadowSilent : Phase4LinkedShadow
 	// 1 Poison to all players after heavy.
 	protected override async Task AfterHeavyAttackAsync(AttackCommand _)
 	{
-		await PowerCmd.Apply<PoisonPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<PoisonPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 
 	// 1 Poison to all players after multi.
 	protected override async Task AfterMultiAttackAsync(AttackCommand _)
 	{
-		await PowerCmd.Apply<PoisonPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<PoisonPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 }

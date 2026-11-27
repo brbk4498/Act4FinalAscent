@@ -18,12 +18,12 @@ try {
     } | ForEach-Object { '/r:"' + $_.FullName + '"' }
     $sources = Get-ChildItem src -Recurse -Filter '*.cs' | ForEach-Object { '"' + $_.FullName + '"' }
     @('/out:"artifacts\Act4FinalAscent.dll"') + $refs + $sources | Set-Content -Encoding utf8 test_build\current.rsp
-    & $dotnet $compiler /noconfig /nostdlib+ /target:library /langversion:preview /nullable:enable /unsafe /optimize+ '@test_build\current.rsp' *> test_build\compile.log
+    & $dotnet $compiler /noconfig /nostdlib+ /target:library /langversion:preview /nullable:enable /warnaserror+ /unsafe /optimize+ '@test_build\current.rsp' *> test_build\compile.log
     if ($LASTEXITCODE -ne 0) { Get-Content test_build\compile.log; throw 'Compilation failed.' }
     Write-Host 'Compiled successfully; warnings are in test_build/compile.log.'
     if ($RunChecks) {
         @('/out:"test_build\ModeIntegrationChecks.dll"') + $refs + @('"tests\ModeIntegrationChecks.cs"') | Set-Content -Encoding utf8 test_build\checks.rsp
-        & $dotnet $compiler /noconfig /nostdlib+ /target:exe /langversion:preview /nullable:enable '@test_build\checks.rsp'
+        & $dotnet $compiler /noconfig /nostdlib+ /target:exe /langversion:preview /nullable:enable /warnaserror+ '@test_build\checks.rsp'
         if ($LASTEXITCODE -ne 0) { throw 'Check compilation failed.' }
         '{"runtimeOptions":{"tfm":"net9.0","framework":{"name":"Microsoft.NETCore.App","version":"9.0.0","rollForward":"LatestPatch"}}}' | Set-Content test_build\ModeIntegrationChecks.runtimeconfig.json
         & $dotnet test_build\ModeIntegrationChecks.dll $managed (Join-Path $PSScriptRoot 'artifacts\Act4FinalAscent.dll')
@@ -35,7 +35,9 @@ try {
         New-Item -ItemType Directory -Force $package | Out-Null
         Copy-Item artifacts\Act4FinalAscent.dll,Act4FinalAscent.json -Destination $package
         Copy-Item -LiteralPath $AssetPack -Destination (Join-Path $package 'Act4FinalAscent.pck')
-        Compress-Archive -Path $package -DestinationPath artifacts\Act4FinalAscent-0.3.2.zip -Force
-        Write-Host 'Package: artifacts/Act4FinalAscent-0.3.2.zip'
+        $version = (Get-Content -LiteralPath Act4FinalAscent.json -Raw | ConvertFrom-Json).version
+        $archivePath = Join-Path artifacts ("Act4FinalAscent-$version.zip")
+        Compress-Archive -Path $package -DestinationPath $archivePath -Force
+        Write-Host "Package: $archivePath"
     }
 } finally { Pop-Location }

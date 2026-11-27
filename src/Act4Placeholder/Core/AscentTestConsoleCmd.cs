@@ -49,7 +49,7 @@ public sealed class AscentTestConsoleCmd : AbstractConsoleCmd
     // A route test starts a fresh Act 4 map; it does not duplicate existing supply rewards silently.
     state.ClearVisitedMapCoordsDebug();
     await manager.GenerateMap();
-    await manager.EnterMapCoord(new MapCoord(3, 1));
+    await manager.EnterMapCoord(state.Map.StartingMapPoint.coord);
     return;
    }
    AbstractModel? model = target switch {

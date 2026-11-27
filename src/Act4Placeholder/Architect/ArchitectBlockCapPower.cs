@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectBlockCapPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Buff that caps each incoming hit to the Architect at its current block value while it has block, causing excess damage to be absorbed rather than passed through.
 // ZH: Buff能力，在建筑师拥有格挡时将每次受击伤害上限限制为当前格挡值，使超额伤害被格挡吸收而非穿透。

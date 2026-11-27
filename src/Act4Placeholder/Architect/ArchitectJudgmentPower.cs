@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectJudgmentPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Phase 3 Judgment threshold marker on the Architect. Starts at 20 stacks
 //     (= 20% HP threshold); counts down as damage is dealt. When total damage

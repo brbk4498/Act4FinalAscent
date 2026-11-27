@@ -1,11 +1,11 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4PlaceholderMapTemplate.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: ActModel defining the Act 4 map template: delegates visuals and audio to the Glory act, restricts the boss slot to the Architect encounter, and sets the base room count to 9 (matching ShortAct4Map rows 1-8 plus the starting node).
 // ZH: 第四幕地图模板的ActModel：将视觉和音频委托给荣耀幕，Boss位限制为建筑师遭遇，基础房间数为9（与ShortAct4Map的8行加起始节点对应）。
 //=============================================================================
 using System.Collections.Generic;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Helpers;
@@ -78,7 +78,7 @@ public sealed class Act4PlaceholderMapTemplate : ActModel
 
 	private static MapPointTypeCounts CreateMapPointTypeCounts(int elites, int shops, int unknowns, int rests)
 	{
-		MapPointTypeCounts counts = (MapPointTypeCounts)FormatterServices.GetUninitializedObject(typeof(MapPointTypeCounts));
+		MapPointTypeCounts counts = (MapPointTypeCounts)RuntimeHelpers.GetUninitializedObject(typeof(MapPointTypeCounts));
 		TrySetMember(counts, nameof(MapPointTypeCounts.PointTypesThatIgnoreRules), new HashSet<MapPointType>());
 		TrySetMember(counts, nameof(MapPointTypeCounts.NumOfElites), elites);
 		TrySetMember(counts, nameof(MapPointTypeCounts.NumOfShops), shops);

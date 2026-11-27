@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4ArchitectBossStateMachine.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Move-state generation, phase entry flow, and move execution helpers for the Architect.
 // ZH: 建筑师的招式状态机构建、阶段入口流程与招式执行逻辑。
@@ -402,7 +402,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			return;
 		}
 		_phaseTurnCount++;
-		StrengthPower power = ((MonsterModel)this).Creature.GetPower<StrengthPower>();
+		StrengthPower? power = ((MonsterModel)this).Creature.GetPower<StrengthPower>();
 		int currentStrength = (power != null) ? ((PowerModel)power).Amount : 0;
 		int strengthCap = GetCurrentStrengthCap();
 		int strengthGain = 0;
@@ -411,13 +411,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		if (_phaseTurnCount >= 2 && currentStrength < strengthCap && (underCapCadence <= 1 || (_phaseTurnCount - 2) % underCapCadence == 0))
 		{
 			strengthGain = Math.Min(GetPassiveStrengthGainPerTrigger(), strengthCap - currentStrength);
-			await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, (decimal)strengthGain, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, (decimal)strengthGain, ((MonsterModel)this).Creature, (CardModel?)null, false);
 			currentStrength += strengthGain;
 		}
 		else if (_phaseTurnCount >= 2 && currentStrength >= strengthCap && (_phaseTurnCount - 2) % GetOverCapStrengthCadence() == 0)
 		{
 			strengthGain = 1;
-			await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 			currentStrength += 1;
 		}
 		LogArchitect($"AfterTurnEnd:strength current={currentStrength} cap={strengthCap} gain={strengthGain}");
@@ -484,7 +484,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 进入二阶段，并重建对应状态、增益与开场动作。
 	public async Task EnterPhaseTwoAsync()
 	{
-		int phaseTwoMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * Act4Config.ArchitectP2HpMultiplier));
+		int phaseTwoMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * AscentBalance.PhaseHpMultiplier(GetRunState(), 2, Act4Config.ArchitectP2HpMultiplier)));
 		LogArchitect($"EnterPhaseTwo:start hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} targetMaxHp={phaseTwoMaxHp}");
 		PendingPhaseNumber = 0;
 		PhaseNumber = 2;
@@ -499,7 +499,6 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_armPhaseTwoAllOrNothingOnEnemyTurnStart = false;
 		_armPhaseThreeJudgmentOnEnemyTurnStart = false;
 		_phaseFourOpeningOblivionPending = false;
-		_phaseThreeJudgmentWasAttackedByCard = false;
 		_phaseThreeJudgmentTriggeredAttackers.Clear();
 		_currentPlayerRoundDamageTaken = 0;
 		_lastCompletedPlayerRoundDamagePercent = 20;
@@ -557,7 +556,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 进入三阶段，并配置召唤、荆棘与审判相关状态。
 	public async Task EnterPhaseThreeAsync()
 	{
-		int phaseThreeMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * Act4Config.ArchitectP3HpMultiplier));
+		int phaseThreeMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * AscentBalance.PhaseHpMultiplier(GetRunState(), 3, Act4Config.ArchitectP3HpMultiplier)));
 		int liveStrength = ((MonsterModel)this).Creature.GetPower<StrengthPower>()?.Amount ?? 0;
 		// Prefer the snapshot taken at the moment of phase transition (BeginAwaitingPhaseTransition),
 		// because by the time EnterPhaseThreeAsync runs the boss HP is 0 and live powers may differ.
@@ -582,7 +581,6 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_armPhaseTwoAllOrNothingOnEnemyTurnStart = false;
 		_armPhaseThreeJudgmentOnEnemyTurnStart = false;
 		_phaseFourOpeningOblivionPending = false;
-		_phaseThreeJudgmentWasAttackedByCard = false;
 		_phaseThreeJudgmentTriggeredAttackers.Clear();
 		_pendingPhaseThreeCarriedStrength = 0;
 		ExternalStunUsedThisPhase = false;
@@ -612,13 +610,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		LogArchitect("EnterPhaseThree:aura-ready");
 		await SyncAdaptiveResistancePowerAsync();
 		// Phase 3: Perpetual Adaptive Armor  -  caps all incoming hits at 999 and retains block between turns.
-		await PowerCompatibility.SetAmount<ArchitectAdaptiveArmorPower>(((MonsterModel)this).Creature, 999m, ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArchitectAdaptiveArmorPower>(((MonsterModel)this).Creature, 999m, ((MonsterModel)this).Creature, (CardModel?)null);
 		await SyncRetaliationCounterAsync();
 		await SetStrengthAmountAsync(carriedStrength);
 		// Cursed Tome: Architect does not gain Block Piercer.
 		if (!IsCursedBookChosen())
 		{
-			await PowerCompatibility.SetAmount<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, (decimal)Act4Config.ArchitectP3BlockPiercerStacks, ((MonsterModel)this).Creature, (CardModel)null);
+			await PowerCompatibility.SetAmount<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, (decimal)Act4Config.ArchitectP3BlockPiercerStacks, ((MonsterModel)this).Creature, (CardModel?)null);
 		}
 		int phaseThreeProtectionStacks = GetProtectionStacksForPlayers(4);
 		if (!IsHolyBookChosen())
@@ -655,7 +653,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 进入最终阶段，复活玩家，并切换到“湮灭”规则。
 	public async Task EnterPhaseFourAsync()
 	{
-		int phaseFourMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * Act4Config.ArchitectP4HpMultiplier));
+		int phaseFourMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * AscentBalance.PhaseHpMultiplier(GetRunState(), 4, Act4Config.ArchitectP4HpMultiplier)));
 		LogArchitect($"EnterPhaseFour:start hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} targetMaxHp={phaseFourMaxHp}");
 		PendingPhaseNumber = 0;
 		PhaseNumber = 4;
@@ -676,7 +674,6 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_phaseThreeJudgmentTriggeredAttackers.Clear();
 		_armPhaseTwoAllOrNothingOnEnemyTurnStart = false;
 		_armPhaseThreeJudgmentOnEnemyTurnStart = false;
-		_phaseThreeJudgmentWasAttackedByCard = false;
 		ExternalStunUsedThisPhase = false;
 		if (((MonsterModel)this).Creature.GetPower<ArchitectAllOrNothingPower>() != null)
 		{
@@ -706,8 +703,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		await RemoveArchitectPositivePowersForPhaseFourAsync();
 		await SyncAdaptiveResistancePowerAsync();
 		// Phase 4: Ensure Adaptive Armor amount is correct (persists from Phase 3).
-		await PowerCompatibility.SetAmount<ArchitectAdaptiveArmorPower>(((MonsterModel)this).Creature, 999m, ((MonsterModel)this).Creature, (CardModel)null);
-		await PowerCompatibility.SetAmount<ArchitectOblivionPower>(((MonsterModel)this).Creature, (decimal)GetPhaseFourStartingOblivionStacks(), ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArchitectAdaptiveArmorPower>(((MonsterModel)this).Creature, 999m, ((MonsterModel)this).Creature, (CardModel?)null);
+		await PowerCompatibility.SetAmount<ArchitectOblivionPower>(((MonsterModel)this).Creature, (decimal)GetPhaseFourStartingOblivionStacks(), ((MonsterModel)this).Creature, (CardModel?)null);
 		UpdatePhaseFourBackgroundOverlayOpacity();
 		await CreatureCmd.LoseBlock(new BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, ((MonsterModel)this).Creature.Block, null);
 		await SyncArchitectBarricadeAsync();
@@ -727,11 +724,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// Surrounded: Architect gets → arrow (right side), players get the flanked debuff.
 		// The 5 shadows get ← arrows in Phase4LinkedShadow.AfterAddedToRoom.
 		if (!((MonsterModel)this).Creature.HasPower<BackAttackRightPower>())
-			await PowerCmd.Apply<BackAttackRightPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<BackAttackRightPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		foreach (Player p4player in CombatState.Players)
 		{
 			if (p4player?.Creature != null && !p4player.Creature.HasPower<SurroundedPower>())
-				await PowerCmd.Apply<SurroundedPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), p4player.Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+				await PowerCmd.Apply<SurroundedPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), p4player.Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		}
 		// Entry speech first  -  the Architect's defiant reaction to being forced into Phase 4.
 		ShowArchitectSpeech(GetPhaseFourEntrySpeech(), VfxColor.Black, 3.2);
@@ -763,21 +760,21 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	private async Task PhaseOneHeavyMove(IReadOnlyList<Creature> _)
 	{
 		NGame.Instance?.ScreenShake(ShakeStrength.Medium, ShakeDuration.Short, 180f);
-		await DamageCmd.Attack((decimal)PhaseOneHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature)null)
-			.WithAttackerFx((string)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string)null)
-			.WithHitFx("vfx/vfx_attack_lightning", (string)null, (string)null)
-			.Execute((PlayerChoiceContext)null);
+		await DamageCmd.Attack((decimal)PhaseOneHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+			.WithAttackerFx((string?)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string?)null)
+			.WithHitFx("vfx/vfx_attack_lightning", (string?)null, (string?)null)
+			.Execute((PlayerChoiceContext?)null);
 	}
 
 	private async Task PhaseOneMultiMove(IReadOnlyList<Creature> _)
 	{
 		NGame.Instance?.ScreenShake(ShakeStrength.Medium, ShakeDuration.Short, 180f);
 		await DamageCmd.Attack((decimal)PhaseOneMultiDamage).WithHitCount(PhaseOneMultiHits).FromMonster(this)
-			.WithAttackerAnim("Attack", 0.35f, (Creature)null)
+			.WithAttackerAnim("Attack", 0.35f, (Creature?)null)
 			.WithWaitBeforeHit(0.12f, 0.16f)
-			.WithHitFx("vfx/vfx_attack_lightning", MultiAttackSfx, (string)null)
+			.WithHitFx("vfx/vfx_attack_lightning", MultiAttackSfx, (string?)null)
 			.OnlyPlayAnimOnce()
-			.Execute((PlayerChoiceContext)null);
+			.Execute((PlayerChoiceContext?)null);
 	}
 
 	private async Task PhaseOneBuffMove(IReadOnlyList<Creature> _)
@@ -790,8 +787,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			// converge to the same value (Apply fires once per client = N× stacks).
 			int curArtifact = ((MonsterModel)this).Creature.GetPower<ArtifactPower>()?.Amount ?? 0;
 			int curSlippery = ((MonsterModel)this).Creature.GetPower<SlipperyPower>()?.Amount ?? 0;
-			await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(protectionStacks)), ((MonsterModel)this).Creature, (CardModel)null);
-			await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + protectionStacks), ((MonsterModel)this).Creature, (CardModel)null);
+			await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(protectionStacks)), ((MonsterModel)this).Creature, (CardModel?)null);
+			await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + protectionStacks), ((MonsterModel)this).Creature, (CardModel?)null);
 		}
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
@@ -802,14 +799,14 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		if (IsCursedBookChosen())
 		{
 			await DamageCmd.Attack((decimal)PhaseOneHeavyDamage).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.5f, (Creature)null)
-				.WithAttackerFx((string)null, HeavyAttackSfx, (string)null)
-				.WithHitFx("vfx/vfx_starry_impact", (string)null, (string)null)
-				.Execute((PlayerChoiceContext)null);
+				.WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+				.WithAttackerFx((string?)null, HeavyAttackSfx, (string?)null)
+				.WithHitFx("vfx/vfx_starry_impact", (string?)null, (string?)null)
+				.Execute((PlayerChoiceContext?)null);
 			return;
 		}
-		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		// EN: Dexterity debuff disabled  -  too punishing; kept for easy re-enable.
 		// ZH: 敏捷减益已禁用——惩罚过重；保留代码便于恢复。
 		// await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), -1m, ((MonsterModel)this).Creature, (CardModel)null, false);
@@ -818,10 +815,10 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	private async Task PhaseTwoHeavyMove(IReadOnlyList<Creature> _)
 	{
 		NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal, 180f);
-		await DamageCmd.Attack((decimal)PhaseTwoHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature)null)
-			.WithAttackerFx((string)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string)null)
-			.WithHitFx("vfx/vfx_starry_impact", (string)null, (string)null)
-			.Execute((PlayerChoiceContext)null);
+		await DamageCmd.Attack((decimal)PhaseTwoHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+			.WithAttackerFx((string?)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string?)null)
+			.WithHitFx("vfx/vfx_starry_impact", (string?)null, (string?)null)
+			.Execute((PlayerChoiceContext?)null);
 		NGame.Instance?.DoHitStop(ShakeStrength.Weak, ShakeDuration.Short);
 	}
 
@@ -849,11 +846,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				}
 			}
 			await DamageCmd.Attack((decimal)PhaseTwoMultiDamage).WithHitCount(PhaseTwoMultiHits).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.35f, (Creature)null)
+				.WithAttackerAnim("Attack", 0.35f, (Creature?)null)
 				.WithWaitBeforeHit(0.06f, 0.12f)
 				.WithHitFx("vfx/vfx_attack_lightning", "event:/sfx/characters/defect/defect_lightning_evoke", MultiAttackSfx)
 				.OnlyPlayAnimOnce()
-				.Execute((PlayerChoiceContext)null);
+				.Execute((PlayerChoiceContext?)null);
 		}
 		finally
 		{
@@ -885,11 +882,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				}
 			}
 			await DamageCmd.Attack((decimal)PhaseTwoMultiDamage).WithHitCount(Act4Config.ArchitectP2RetaliationHits).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.35f, (Creature)null)
+				.WithAttackerAnim("Attack", 0.35f, (Creature?)null)
 				.WithWaitBeforeHit(0.06f, 0.14f)
 				.WithHitFx("vfx/vfx_attack_lightning", "event:/sfx/characters/defect/defect_lightning_evoke", MultiAttackSfx)
 				.OnlyPlayAnimOnce()
-				.Execute((PlayerChoiceContext)null);
+				.Execute((PlayerChoiceContext?)null);
 		}
 		finally
 		{
@@ -920,15 +917,15 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		{
 			// Cursed Book: forbidden knowledge converts debuffs into raw aggression.
 			await DamageCmd.Attack((decimal)PhaseTwoHeavyDamage).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.5f, (Creature)null)
-				.WithAttackerFx((string)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string)null)
-				.WithHitFx("vfx/vfx_starry_impact", (string)null, (string)null)
-				.Execute((PlayerChoiceContext)null);
+				.WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+				.WithAttackerFx((string?)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string?)null)
+				.WithHitFx("vfx/vfx_starry_impact", (string?)null, (string?)null)
+				.Execute((PlayerChoiceContext?)null);
 			return;
 		}
-		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 
 	private async Task PhaseThreeDebuffMove(IReadOnlyList<Creature> _)
@@ -937,15 +934,15 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		if (IsCursedBookChosen())
 		{
 			await DamageCmd.Attack((decimal)PhaseThreeHeavyDamage).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.5f, (Creature)null)
-				.WithAttackerFx((string)null, HeavyAttackSfx, (string)null)
-				.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string)null, (string)null)
-				.Execute((PlayerChoiceContext)null);
+				.WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+				.WithAttackerFx((string?)null, HeavyAttackSfx, (string?)null)
+				.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string?)null, (string?)null)
+				.Execute((PlayerChoiceContext?)null);
 			return;
 		}
-		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 
 	private async Task PhaseTwoBuffMove(IReadOnlyList<Creature> _)
@@ -956,13 +953,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			int protectionStacks = GetProtectionStacksForPlayers(1);
 			int curArtifact = ((MonsterModel)this).Creature.GetPower<ArtifactPower>()?.Amount ?? 0;
 			int curSlippery = ((MonsterModel)this).Creature.GetPower<SlipperyPower>()?.Amount ?? 0;
-			await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(protectionStacks)), ((MonsterModel)this).Creature, (CardModel)null);
-			await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + protectionStacks), ((MonsterModel)this).Creature, (CardModel)null);
+			await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(protectionStacks)), ((MonsterModel)this).Creature, (CardModel?)null);
+			await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + protectionStacks), ((MonsterModel)this).Creature, (CardModel?)null);
 		}
 		await GainArchitectBlockCappedAsync((decimal)Math.Max(6, (int)Math.Ceiling((decimal)((MonsterModel)this).Creature.MaxHp / 24m)));
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<ShrinkPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), -1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<ShrinkPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), -1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
 
@@ -986,10 +983,10 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	private async Task PhaseThreeHeavyMove(IReadOnlyList<Creature> _)
 	{
 		NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal, 180f);
-		await DamageCmd.Attack((decimal)PhaseThreeHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature)null)
-			.WithAttackerFx((string)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string)null)
-			.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string)null, (string)null)
-			.Execute((PlayerChoiceContext)null);
+		await DamageCmd.Attack((decimal)PhaseThreeHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+			.WithAttackerFx((string?)null, "event:/sfx/enemy/enemy_attacks/test_subject/test_subject_bite", (string?)null)
+			.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string?)null, (string?)null)
+			.Execute((PlayerChoiceContext?)null);
 		NGame.Instance?.DoHitStop(ShakeStrength.Weak, ShakeDuration.Short);
 	}
 
@@ -1017,11 +1014,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				}
 			}
 			await DamageCmd.Attack((decimal)PhaseThreeMultiDamage).WithHitCount(PhaseThreeMultiHits).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.35f, (Creature)null)
+				.WithAttackerAnim("Attack", 0.35f, (Creature?)null)
 				.WithWaitBeforeHit(0.06f, 0.1f)
 				.WithHitFx("vfx/vfx_starry_impact", "event:/sfx/characters/defect/defect_lightning_evoke", "heavy_attack.mp3")
 				.OnlyPlayAnimOnce()
-				.Execute((PlayerChoiceContext)null);
+				.Execute((PlayerChoiceContext?)null);
 		}
 		finally
 		{
@@ -1044,11 +1041,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	private async Task PhaseThreeBuffMove(IReadOnlyList<Creature> _)
 	{
 		ShowArchitectSpeech("Touch this design,\nand bleed for it.", VfxColor.Black, 3.2);
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		int curArtifact = ((MonsterModel)this).Creature.GetPower<ArtifactPower>()?.Amount ?? 0;
 		int curSlippery = ((MonsterModel)this).Creature.GetPower<SlipperyPower>()?.Amount ?? 0;
-		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(1)), ((MonsterModel)this).Creature, (CardModel)null);
-		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(1)), ((MonsterModel)this).Creature, (CardModel?)null);
+		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel?)null);
 		await GainArchitectBlockCappedAsync((decimal)Math.Max(1, (int)Math.Ceiling((decimal)((MonsterModel)this).Creature.MaxHp / 40m)));
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
@@ -1059,22 +1056,22 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		if (IsCursedBookChosen())
 		{
 			await DamageCmd.Attack((decimal)PhaseThreeHeavyDamage).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.5f, (Creature)null)
-				.WithAttackerFx((string)null, HeavyAttackSfx, (string)null)
-				.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string)null, (string)null)
-				.Execute((PlayerChoiceContext)null);
-			await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+				.WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+				.WithAttackerFx((string?)null, HeavyAttackSfx, (string?)null)
+				.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string?)null, (string?)null)
+				.Execute((PlayerChoiceContext?)null);
+			await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		}
 		else
 		{
-			await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
-			await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
-			await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+			await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+			await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		}
 		int curArtifact = ((MonsterModel)this).Creature.GetPower<ArtifactPower>()?.Amount ?? 0;
 		int curSlippery = ((MonsterModel)this).Creature.GetPower<SlipperyPower>()?.Amount ?? 0;
-		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(1)), ((MonsterModel)this).Creature, (CardModel)null);
-		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + GetSelfArtifactStacks(1)), ((MonsterModel)this).Creature, (CardModel?)null);
+		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel?)null);
 		await GainArchitectBlockCappedAsync((decimal)Math.Max(1, (int)Math.Ceiling((decimal)((MonsterModel)this).Creature.MaxHp / 40m)));
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
@@ -1083,17 +1080,17 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		int stacks = GetSelfArtifactStacks(GetProtectionStacksForPlayers(10));
 		ShowArchitectSpeech("Ignore your shadows,\nand I keep the profit.", VfxColor.Black, 3.6);
-		await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, (decimal)stacks, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, (decimal)stacks, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
 
 	private async Task PhaseFourHeavyMove(IReadOnlyList<Creature> _)
 	{
 		NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal, 180f);
-		await DamageCmd.Attack((decimal)PhaseFourHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature)null)
-			.WithAttackerFx((string)null, HeavyAttackSfx, (string)null)
-			.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string)null, (string)null)
-			.Execute((PlayerChoiceContext)null);
+		await DamageCmd.Attack((decimal)PhaseFourHeavyDamage).FromMonster(this).WithAttackerAnim("Attack", 0.5f, (Creature?)null)
+			.WithAttackerFx((string?)null, HeavyAttackSfx, (string?)null)
+			.WithHitFx("vfx/monsters/kaiser_crab_boss_explosion", (string?)null, (string?)null)
+			.Execute((PlayerChoiceContext?)null);
 		NGame.Instance?.DoHitStop(ShakeStrength.Weak, ShakeDuration.Short);
 	}
 
@@ -1126,11 +1123,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				}
 			}
 			await DamageCmd.Attack((decimal)PhaseFourMultiDamage).WithHitCount(PhaseFourMultiHits).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.35f, (Creature)null)
+				.WithAttackerAnim("Attack", 0.35f, (Creature?)null)
 				.WithWaitBeforeHit(0.06f, 0.1f)
 				.WithHitFx("vfx/vfx_starry_impact", "event:/sfx/characters/defect/defect_lightning_evoke", "heavy_attack.mp3")
 				.OnlyPlayAnimOnce()
-				.Execute((PlayerChoiceContext)null);
+				.Execute((PlayerChoiceContext?)null);
 		}
 		finally
 		{
@@ -1145,8 +1142,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		ShowArchitectSpeech("Only dust remains.", VfxColor.Black, 2.8);
 		int curArtifact = ((MonsterModel)this).Creature.GetPower<ArtifactPower>()?.Amount ?? 0;
 		int curSlippery = ((MonsterModel)this).Creature.GetPower<SlipperyPower>()?.Amount ?? 0;
-		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + protectionStacks), ((MonsterModel)this).Creature, (CardModel)null);
-		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + protectionStacks), ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + protectionStacks), ((MonsterModel)this).Creature, (CardModel?)null);
+		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + protectionStacks), ((MonsterModel)this).Creature, (CardModel?)null);
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
 
@@ -1181,12 +1178,12 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				}
 			}
 			await DamageCmd.Attack((decimal)oblivionDamage).WithHitCount(8).FromMonster(this)
-				.WithAttackerAnim("Attack", 0.3f, (Creature)null)
-				.WithAttackerFx((string)null, "event:/sfx/characters/defect/defect_lightning_channel", (string)null)
+				.WithAttackerAnim("Attack", 0.3f, (Creature?)null)
+				.WithAttackerFx((string?)null, "event:/sfx/characters/defect/defect_lightning_channel", (string?)null)
 				.WithWaitBeforeHit(0.06f, 0.1f)
 				.WithHitFx("vfx/vfx_starry_impact", "event:/sfx/characters/defect/defect_lightning_evoke", "heavy_attack.mp3")
 				.OnlyPlayAnimOnce()
-				.Execute((PlayerChoiceContext)null);
+				.Execute((PlayerChoiceContext?)null);
 			if (isOpeningTasteTest)
 			{
 				_phaseFourOpeningOblivionPending = false;

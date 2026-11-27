@@ -33,6 +33,6 @@ public sealed class LinkedShadowRegent : Phase4LinkedShadow
 	// After gaining block, apply 1 temporary Weak to all players.
 	protected override async Task OnLinkedShadowBuffAsync()
 	{
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 }

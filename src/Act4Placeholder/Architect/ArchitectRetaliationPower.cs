@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectRetaliationPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Retaliation marker on the Architect. Stores HP% at time of retaliation; boss reactivates the Retaliation move when below half HP. Logic in Act4ArchitectBoss.cs (SyncRetaliationPowerAsync / IsRetaliating).
 // ZH: 建筑师「报复」标记，记录报复触发时的HP%；Boss血量低于50%时重新激活报复行动。逻辑见Act4ArchitectBoss.cs中的SyncRetaliationPowerAsync和IsRetaliating。

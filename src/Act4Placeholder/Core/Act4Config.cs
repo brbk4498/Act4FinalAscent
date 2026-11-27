@@ -269,5 +269,5 @@ internal static class Act4Config
 
 	/// EN: When true, Architect logs every hook call (verbose). Off by default to reduce disk writes.
 	/// ZH: 为 true 时建筑师记录每个钩子调用(冗长)，默认关闭以减少磁盘写入。
-	internal const bool ArchitectVerboseLogging = false;
+	internal static bool ArchitectVerboseLogging { get; set; } = false;
 }

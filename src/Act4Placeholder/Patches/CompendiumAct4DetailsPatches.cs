@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // CompendiumAct4DetailsPatches.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Injects Act 4-specific win/loss statistics and run-history filtering into the Compendium and Stats screens, adding toggle buttons and extra stat rows for Act 4 runs.
 // ZH: 向图鉴和统计界面注入第四幕专属的胜负统计与跑图历史筛选功能，添加切换按钮和额外的第四幕统计行。
@@ -44,9 +44,9 @@ internal static class CompendiumAct4DetailsPatches
 
 	private static bool _includeAct4Details;
 
-	private static NRunHistory _runHistoryScreen;
+	private static NRunHistory? _runHistoryScreen;
 
-	private static NStatsScreen _statsScreen;
+	private static NStatsScreen? _statsScreen;
 
 	private sealed class CharacterComputedStats
 	{
@@ -144,7 +144,7 @@ internal static class CompendiumAct4DetailsPatches
 				return;
 			}
 			Node child = nodeOrNull.GetChild(nodeOrNull.GetChildCount() - 1);
-			MegaLabel nodeOrNull2 = child?.GetNodeOrNull<MegaLabel>("%Title");
+			MegaLabel? nodeOrNull2 = child?.GetNodeOrNull<MegaLabel>("%Title");
 			nodeOrNull2?.SetTextAutoSize(ModLoc.T("Act 4", "第四幕", fra: "Acte 4", deu: "Akt 4", jpn: "第4章", kor: "4막", por: "Ato 4", rus: "Акт 4", spa: "Acto 4"));
 		}
 	}
@@ -279,7 +279,7 @@ internal static class CompendiumAct4DetailsPatches
 	{
 		int value = Traverse.Create((object)screen).Field<int>("_index").Value;
 		object value2 = Traverse.Create((object)screen).Method("RefreshAndSelectRun", new object[1] { value }).GetValue();
-		Task task = value2 as Task;
+		Task? task = value2 as Task;
 		if (task != null)
 		{
 			TaskHelper.RunSafely(task);
@@ -324,7 +324,8 @@ internal static class CompendiumAct4DetailsPatches
 			: ModLoc.T("Showing Act 3 cutoff data in Compendium views.", "图鉴与统计界面当前只显示截止到第三幕的数据。", fra: "Affichage des données jusqu'à l'Acte 3 dans le Compendium.", deu: "Nur Akt 3-Daten in den Compendium-Ansichten.", jpn: "図鑑ビューに第3章までのデータのみが表示されています。", kor: "4막 이전 데이터만 도감 보기에 표시됩니다.", por: "Exibindo apenas dados até o Ato 3 nas visualizações.", rus: "Только данные до Акта 3 в Компендиуме.", spa: "Solo datos hasta el Acto 3 en las vistas del Compendio.");
 	}
 
-	private static RunHistory NormalizeRunForDisplay(RunHistory history, bool includeAct4Details)
+	[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(history))]
+	private static RunHistory? NormalizeRunForDisplay(RunHistory? history, bool includeAct4Details)
 	{
 		if (history == null)
 		{
@@ -338,7 +339,7 @@ internal static class CompendiumAct4DetailsPatches
 		{
 			return history;
 		}
-		RunHistory snapshot;
+		RunHistory? snapshot;
 		if (ModSupport.TryGetAct3Snapshot(history, out snapshot) && snapshot != null)
 		{
 			return CreateAct3FilteredRun(snapshot);
@@ -366,7 +367,8 @@ internal static class CompendiumAct4DetailsPatches
 		return CreateAct3FilteredRun(runHistory);
 	}
 
-	private static RunHistory CreateAct3FilteredRun(RunHistory history)
+	[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(history))]
+	private static RunHistory? CreateAct3FilteredRun(RunHistory? history)
 	{
 		if (history == null)
 		{
@@ -410,7 +412,7 @@ internal static class CompendiumAct4DetailsPatches
 			return history;
 		}
 		float num = history.RunTime;
-		RunHistory snapshot;
+		RunHistory? snapshot;
 		if (ModSupport.TryGetAct3Snapshot(history, out snapshot) && snapshot != null)
 		{
 			num = Math.Max(num, snapshot.RunTime);
@@ -569,7 +571,7 @@ internal static class CompendiumAct4DetailsPatches
 			return;
 		}
 		ComputedStatsSnapshot computedStatsSnapshot = BuildComputedStatsSnapshot(includeAct4Details: false);
-		CharacterComputedStats value2;
+		CharacterComputedStats? value2;
 		if (!computedStatsSnapshot.PerCharacter.TryGetValue(value.Id, out value2))
 		{
 			value2 = new CharacterComputedStats();
@@ -675,8 +677,8 @@ internal static class CompendiumAct4DetailsPatches
 		}
 		CharacterStats value = Traverse.Create((object)characterStatsNode).Field<CharacterStats>("_characterStats").Value;
 		Act4ComputedStatsSnapshot act4ComputedStatsSnapshot = BuildAct4StatsSnapshot();
-		CharacterComputedStats value2;
-		if (!act4ComputedStatsSnapshot.PerCharacter.TryGetValue(value?.Id, out value2) || value2 == null)
+		CharacterComputedStats? value2;
+		if (value?.Id == null || !act4ComputedStatsSnapshot.PerCharacter.TryGetValue(value.Id, out value2) || value2 == null)
 		{
 			value2 = new CharacterComputedStats();
 		}
@@ -722,7 +724,7 @@ internal static class CompendiumAct4DetailsPatches
 			}
 			foreach (RunHistoryPlayer player in item.Players)
 			{
-				CharacterComputedStats value;
+				CharacterComputedStats? value;
 				if (!act4ComputedStatsSnapshot.PerCharacter.TryGetValue(player.Character, out value))
 				{
 					value = new CharacterComputedStats();
@@ -777,7 +779,7 @@ internal static class CompendiumAct4DetailsPatches
 			}
 			foreach (RunHistoryPlayer player in runHistory.Players)
 			{
-				CharacterComputedStats value;
+				CharacterComputedStats? value;
 				if (!computedStatsSnapshot.PerCharacter.TryGetValue(player.Character, out value))
 				{
 					value = new CharacterComputedStats();

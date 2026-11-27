@@ -94,7 +94,7 @@ public abstract class Phase4LinkedShadow : ArchitectShadowChampion
 		{
 			NCombatRoom? room = NCombatRoom.Instance;
 			NCreature? creatureNode = room?.GetCreatureNode(((MonsterModel)this).Creature);
-			Node2D body = ModSupport.TryGetCreatureBodyNode(creatureNode);
+			Node2D? body = ModSupport.TryGetCreatureBodyNode(creatureNode);
 			if (body != null)
 			{
 				Vector2 bodyScale = body.Scale;
@@ -103,9 +103,9 @@ public abstract class Phase4LinkedShadow : ArchitectShadowChampion
 			}
 		}
 		if (IsRightSideShadow)
-			await PowerCmd.Apply<BackAttackRightPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<BackAttackRightPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		else
-			await PowerCmd.Apply<BackAttackLeftPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<BackAttackLeftPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 
 	// No HEX debuffs, no per-attack side effects.
@@ -126,7 +126,7 @@ public abstract class Phase4LinkedShadow : ArchitectShadowChampion
 		Act4ArchitectBoss? architect = (((MonsterModel)this).CombatState?.Enemies ?? Array.Empty<Creature>())
 			.FirstOrDefault(c => c.Monster is Act4ArchitectBoss)?.Monster as Act4ArchitectBoss;
 		Creature? archCreature = architect?.Creature;
-		if (archCreature == null || !archCreature.IsAlive) return;
+		if (architect == null || archCreature == null || !archCreature.IsAlive) return;
 
 		// 10% of Architect's MAX HP per shadow death. Uses the boss accumulator
 		// so that concurrent deaths (multiple shadows dying in same update) are

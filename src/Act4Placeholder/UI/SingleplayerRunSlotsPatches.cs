@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // SingleplayerRunSlotsPatches.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Adds a multi-slot save system for singleplayer runs (up to 3 slots), patching the main menu and run management to support saving, loading, and switching between multiple concurrent run files.
 // ZH: 为单人跑图添加最多3个存档槽位的多槽存档系统，通过补丁修改主菜单和跑图管理，支持多个存档的保存、读取和切换。
@@ -135,12 +135,12 @@ internal static class SingleplayerRunSlotsPatches
 			int distinctInProgressRunCount = GetDistinctInProgressRunCount();
 			if (distinctInProgressRunCount >= MaxRunSlots)
 			{
-				TaskHelper.RunSafely(ShowInfoPopupAsync("Run Slots Full", $"You already have {MaxRunSlots} paused singleplayer runs. Continue or abandon one first."));
+				_ = TaskHelper.RunSafely(ShowInfoPopupAsync("Run Slots Full", $"You already have {MaxRunSlots} paused singleplayer runs. Continue or abandon one first."));
 				return false;
 			}
 			if (distinctInProgressRunCount >= 1)
 			{
-				TaskHelper.RunSafely(ShowConfirmNewRunPopupAsync(__instance));
+				_ = TaskHelper.RunSafely(ShowConfirmNewRunPopupAsync(__instance));
 				return false;
 			}
 			return true;
@@ -163,8 +163,8 @@ internal static class SingleplayerRunSlotsPatches
 		body.Add("text", "You already have an ongoing run, but Save Sync will save multiple runs for you.");
 		header.Add("text", "Save Sync");
 		await WaitForNoGenericPopupAsync();
-		NGenericPopup val = NGenericPopup.Create();
-		NModalContainer instance = await WaitForModalContainerAsync();
+		NGenericPopup? val = NGenericPopup.Create();
+		NModalContainer? instance = await WaitForModalContainerAsync();
 		if (val == null || instance == null)
 		{
 			return;
@@ -180,7 +180,7 @@ internal static class SingleplayerRunSlotsPatches
 			return;
 		}
 		_allowSingleplayerStartBypass = true;
-		AccessTools.Method(typeof(NMainMenu), "SingleplayerButtonPressed")?.Invoke(mainMenu, new object[1] { null });
+		AccessTools.Method(typeof(NMainMenu), "SingleplayerButtonPressed")?.Invoke(mainMenu, new object?[1] { null });
 	}
 
 	[HarmonyPatch(typeof(NMainMenu), "OnContinueButtonPressed")]
@@ -194,7 +194,7 @@ internal static class SingleplayerRunSlotsPatches
 			{
 				return true;
 			}
-			TaskHelper.RunSafely(ShowRunSlotPickerAsync(continuePicker: true));
+			_ = TaskHelper.RunSafely(ShowRunSlotPickerAsync(continuePicker: true));
 			return false;
 		}
 	}
@@ -210,7 +210,7 @@ internal static class SingleplayerRunSlotsPatches
 			{
 				return true;
 			}
-			TaskHelper.RunSafely(ShowRunSlotPickerAsync(continuePicker: false));
+			_ = TaskHelper.RunSafely(ShowRunSlotPickerAsync(continuePicker: false));
 			return false;
 		}
 	}
@@ -223,7 +223,7 @@ internal static class SingleplayerRunSlotsPatches
 		{
 			return;
 		}
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
@@ -242,8 +242,8 @@ internal static class SingleplayerRunSlotsPatches
 			LocString header = new LocString("events", "ACT4_DYNAMIC_TEXT");
 			body.Add("text", FormatSlotSummaryWithIcons(runSlotEntry));
 			header.Add("text", $"Save Sync: {(continuePicker ? "Continue" : "Abandon")} Run ({num + 1}/{slotEntries.Count})");
-			NGenericPopup val = NGenericPopup.Create();
-			NModalContainer instance = await WaitForModalContainerAsync();
+			NGenericPopup? val = NGenericPopup.Create();
+			NModalContainer? instance = await WaitForModalContainerAsync();
 			if (val == null || instance == null)
 			{
 				return;
@@ -284,7 +284,7 @@ internal static class SingleplayerRunSlotsPatches
 	{
 		for (int i = 0; i < 20; i++)
 		{
-			NModalContainer instance = NModalContainer.Instance;
+			NModalContainer? instance = NModalContainer.Instance;
 			if (instance != null && GodotObject.IsInstanceValid(instance))
 			{
 				return instance;
@@ -298,7 +298,7 @@ internal static class SingleplayerRunSlotsPatches
 	{
 		for (int i = 0; i < 30; i++)
 		{
-			NModalContainer instance = NModalContainer.Instance;
+			NModalContainer? instance = NModalContainer.Instance;
 			if (instance == null || !GodotObject.IsInstanceValid(instance))
 			{
 				return;
@@ -370,6 +370,8 @@ internal static class SingleplayerRunSlotsPatches
 
 	private static async Task ContinueFromSlotAsync(int slotId)
 	{
+		var game = NGame.Instance;
+		if (game == null) return;
 		try
 		{
 			NormalizeRunSlots();
@@ -398,17 +400,17 @@ internal static class SingleplayerRunSlotsPatches
 				DisplayLoadSaveError();
 				return;
 			}
-			NMainMenuTextButton nodeOrNull = ((Node)NGame.Instance.MainMenu).GetNodeOrNull<NMainMenuTextButton>("MainMenuTextButtons/ContinueButton");
+			NMainMenuTextButton? nodeOrNull = NGame.Instance?.MainMenu?.GetNodeOrNull<NMainMenuTextButton>("MainMenuTextButtons/ContinueButton");
 			nodeOrNull?.Disable();
 			NAudioManager.Instance?.StopMusic();
 			SerializableRun saveData = readSaveResult.SaveData;
 			RunState runState = RunState.FromSerializable(saveData);
 			await RunManager.Instance.SetUpSavedSingleplayer(runState, saveData);
 			SfxCmd.Play(runState.Players[0].Character.CharacterTransitionSfx);
-			await NGame.Instance.Transition.FadeOut(0.8f, runState.Players[0].Character.CharacterSelectTransitionPath);
-			NGame.Instance.ReactionContainer.InitializeNetworking(new MegaCrit.Sts2.Core.Multiplayer.NetSingleplayerGameService());
-			await NGame.Instance.LoadRun(runState, saveData.PreFinishedRoom);
-			await NGame.Instance.Transition.FadeIn();
+			await game.Transition.FadeOut(0.8f, runState.Players[0].Character.CharacterSelectTransitionPath);
+			game.ReactionContainer.InitializeNetworking(new MegaCrit.Sts2.Core.Multiplayer.NetSingleplayerGameService());
+			await game.LoadRun(runState, saveData.PreFinishedRoom);
+			await game.Transition.FadeIn();
 		}
 		catch (Exception ex)
 		{
@@ -419,7 +421,7 @@ internal static class SingleplayerRunSlotsPatches
 
 	private static async Task AbandonSlotAsync(int slotId)
 	{
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
@@ -448,8 +450,8 @@ internal static class SingleplayerRunSlotsPatches
 		body.Add("text", FormatAbandonConfirmationWithIcons(entry));
 		header.Add("text", "Confirm Abandon");
 		await WaitForNoGenericPopupAsync();
-		NGenericPopup val = NGenericPopup.Create();
-		NModalContainer instance = await WaitForModalContainerAsync();
+		NGenericPopup? val = NGenericPopup.Create();
+		NModalContainer? instance = await WaitForModalContainerAsync();
 		if (val == null || instance == null)
 		{
 			return;
@@ -467,7 +469,7 @@ internal static class SingleplayerRunSlotsPatches
 			if (run.DailyTime.HasValue)
 			{
 				int score = ModSupport.CalculateScoreSafe(run, won: false);
-				TaskHelper.RunSafely(DailyRunUtility.UploadScore(run.DailyTime.Value, score, run.Players));
+				_ = TaskHelper.RunSafely(DailyRunUtility.UploadScore(run.DailyTime.Value, score, run.Players));
 			}
 		}
 		catch (Exception ex)
@@ -491,8 +493,8 @@ internal static class SingleplayerRunSlotsPatches
 		LocString header = new LocString("events", "ACT4_DYNAMIC_TEXT");
 		body.Add("text", bodyText);
 		header.Add("text", headerText);
-		NGenericPopup val = NGenericPopup.Create();
-		NModalContainer instance = NModalContainer.Instance;
+		NGenericPopup? val = NGenericPopup.Create();
+		NModalContainer? instance = NModalContainer.Instance;
 		if (val == null || instance == null)
 		{
 			return;
@@ -503,9 +505,11 @@ internal static class SingleplayerRunSlotsPatches
 
 	private static void DisplayLoadSaveError()
 	{
-		NErrorPopup modalToCreate = NErrorPopup.Create(new LocString("main_menu_ui", "INVALID_SAVE_POPUP.title"), new LocString("main_menu_ui", "INVALID_SAVE_POPUP.description_run"), new LocString("main_menu_ui", "INVALID_SAVE_POPUP.dismiss"), showReportBugButton: true);
-		NModalContainer.Instance.Add(modalToCreate);
-		NModalContainer.Instance.ShowBackstop();
+		NErrorPopup? modalToCreate = NErrorPopup.Create(new LocString("main_menu_ui", "INVALID_SAVE_POPUP.title"), new LocString("main_menu_ui", "INVALID_SAVE_POPUP.description_run"), new LocString("main_menu_ui", "INVALID_SAVE_POPUP.dismiss"), showReportBugButton: true);
+		var container = NModalContainer.Instance;
+		if (container == null || modalToCreate == null) return;
+		container.Add(modalToCreate);
+		container.ShowBackstop();
 	}
 
 	private static void NormalizeRunSlots()
@@ -529,7 +533,7 @@ internal static class SingleplayerRunSlotsPatches
 			string currentRunPath = GetCurrentRunPath(profileSavesDir);
 			if (TryReadRun(currentRunPath, out var run))
 			{
-				RunSlotEntry runSlotEntry = slotEntries.FirstOrDefault((RunSlotEntry s) => s.StartTime == run.StartTime);
+				RunSlotEntry? runSlotEntry = slotEntries.FirstOrDefault((RunSlotEntry s) => s.StartTime == run.StartTime);
 				if (runSlotEntry != null)
 				{
 					File.Copy(currentRunPath, runSlotEntry.FilePath, true);
@@ -540,7 +544,7 @@ internal static class SingleplayerRunSlotsPatches
 					int availableSlotId = GetAvailableSlotId(slotEntries);
 					if (availableSlotId == -1)
 					{
-						RunSlotEntry runSlotEntry2 = slotEntries.OrderBy((RunSlotEntry s) => s.SaveTime).FirstOrDefault();
+						RunSlotEntry? runSlotEntry2 = slotEntries.OrderBy((RunSlotEntry s) => s.SaveTime).FirstOrDefault();
 						availableSlotId = ((runSlotEntry2 != null) ? runSlotEntry2.SlotId : 1);
 					}
 					File.Copy(currentRunPath, GetSlotFilePath(profileSavesDir, availableSlotId), true);
@@ -550,7 +554,7 @@ internal static class SingleplayerRunSlotsPatches
 			slotEntries = GetSlotEntries(profileSavesDir, deleteInvalid: true);
 			if (!File.Exists(currentRunPath))
 			{
-				RunSlotEntry preferredSlot = GetPreferredSlot(slotEntries, profileSavesDir);
+				RunSlotEntry? preferredSlot = GetPreferredSlot(slotEntries, profileSavesDir);
 				if (preferredSlot != null)
 				{
 					File.Copy(preferredSlot.FilePath, currentRunPath, true);
@@ -636,7 +640,7 @@ internal static class SingleplayerRunSlotsPatches
 		return list;
 	}
 
-	private static bool TryReadRun(string filePath, out SerializableRun run)
+	private static bool TryReadRun(string filePath, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out SerializableRun? run)
 	{
 		run = null;
 		try
@@ -659,14 +663,14 @@ internal static class SingleplayerRunSlotsPatches
 		}
 	}
 
-	private static RunSlotEntry GetPreferredSlot(List<RunSlotEntry> slots, string profileSavesDir)
+	private static RunSlotEntry? GetPreferredSlot(List<RunSlotEntry> slots, string profileSavesDir)
 	{
 		if (slots == null || slots.Count == 0)
 		{
 			return null;
 		}
 		int activeSlotId = ReadActiveSlotId(profileSavesDir);
-		RunSlotEntry runSlotEntry = slots.FirstOrDefault((RunSlotEntry s) => s.SlotId == activeSlotId);
+		RunSlotEntry? runSlotEntry = slots.FirstOrDefault((RunSlotEntry s) => s.SlotId == activeSlotId);
 		if (runSlotEntry != null)
 		{
 			return runSlotEntry;
@@ -790,13 +794,13 @@ internal static class SingleplayerRunSlotsPatches
 	{
 		SerializableRun run = entry.Run;
 		string runTypeLabel = GetRunTypeLabel(run);
-		SerializablePlayer serializablePlayer = run.Players.FirstOrDefault();
+		SerializablePlayer? serializablePlayer = run.Players.FirstOrDefault();
 		string text = ModLoc.T("Unknown", "未知", fra: "Inconnu", deu: "Unbekannt", jpn: "不明", kor: "알 수 없음", por: "Desconhecido", rus: "Неизвестно", spa: "Desconocido");
 		if (serializablePlayer != null)
 		{
 			try
 			{
-				CharacterModel byId = ModelDb.GetById<CharacterModel>(serializablePlayer.CharacterId);
+				CharacterModel? byId = serializablePlayer.CharacterId is ModelId modelIdbyId ? ModelDb.GetById<CharacterModel>(modelIdbyId) : null;
 				if (byId != null)
 				{
 					text = byId.Title.GetFormattedText();
@@ -812,7 +816,7 @@ internal static class SingleplayerRunSlotsPatches
 		{
 			if (run.Acts != null && run.Acts.Count > 0 && run.CurrentActIndex >= 0 && run.CurrentActIndex < run.Acts.Count)
 			{
-				ActModel byId2 = ModelDb.GetById<ActModel>(run.Acts[run.CurrentActIndex].Id);
+				ActModel? byId2 = run.Acts[run.CurrentActIndex].Id is ModelId modelIdbyId2 ? ModelDb.GetById<ActModel>(modelIdbyId2) : null;
 				if (byId2 != null)
 				{
 					text2 = byId2.Title.GetFormattedText();
@@ -821,7 +825,7 @@ internal static class SingleplayerRunSlotsPatches
 			num = run.VisitedMapCoords?.Count ?? 0;
 			for (int i = 0; i < run.CurrentActIndex && run.Acts != null && i < run.Acts.Count; i++)
 			{
-				ActModel byId3 = ModelDb.GetById<ActModel>(run.Acts[i].Id);
+				ActModel? byId3 = run.Acts[i].Id is ModelId modelIdbyId3 ? ModelDb.GetById<ActModel>(modelIdbyId3) : null;
 				if (byId3 != null)
 				{
 					num += byId3.GetNumberOfFloors(run.Players.Count > 1);
@@ -844,14 +848,14 @@ internal static class SingleplayerRunSlotsPatches
 	{
 		SerializableRun run = entry.Run;
 		string runTypeLabel = GetRunTypeLabel(run);
-		SerializablePlayer serializablePlayer = run.Players.FirstOrDefault();
+		SerializablePlayer? serializablePlayer = run.Players.FirstOrDefault();
 		string text = ModLoc.T("Unknown", "未知", fra: "Inconnu", deu: "Unbekannt", jpn: "不明", kor: "알 수 없음", por: "Desconhecido", rus: "Неизвестно", spa: "Desconocido");
 		string text2 = string.Empty;
 		if (serializablePlayer != null)
 		{
 			try
 			{
-				CharacterModel byId = ModelDb.GetById<CharacterModel>(serializablePlayer.CharacterId);
+				CharacterModel? byId = serializablePlayer.CharacterId is ModelId modelIdbyId ? ModelDb.GetById<CharacterModel>(modelIdbyId) : null;
 				if (byId != null)
 				{
 					text = byId.Title.GetFormattedText();
@@ -873,7 +877,7 @@ internal static class SingleplayerRunSlotsPatches
 		{
 			if (run.Acts != null && run.Acts.Count > 0 && run.CurrentActIndex >= 0 && run.CurrentActIndex < run.Acts.Count)
 			{
-				ActModel byId2 = ModelDb.GetById<ActModel>(run.Acts[run.CurrentActIndex].Id);
+				ActModel? byId2 = run.Acts[run.CurrentActIndex].Id is ModelId modelIdbyId2 ? ModelDb.GetById<ActModel>(modelIdbyId2) : null;
 				if (byId2 != null)
 				{
 					text4 = byId2.Title.GetFormattedText();
@@ -882,7 +886,7 @@ internal static class SingleplayerRunSlotsPatches
 			num = run.VisitedMapCoords?.Count ?? 0;
 			for (int i = 0; i < run.CurrentActIndex && run.Acts != null && i < run.Acts.Count; i++)
 			{
-				ActModel byId3 = ModelDb.GetById<ActModel>(run.Acts[i].Id);
+				ActModel? byId3 = run.Acts[i].Id is ModelId modelIdbyId3 ? ModelDb.GetById<ActModel>(modelIdbyId3) : null;
 				if (byId3 != null)
 				{
 					num += byId3.GetNumberOfFloors(run.Players.Count > 1);

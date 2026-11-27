@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4ArchitectBossPhaseFour.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Phase 4 combat rotation, Oblivion countdown handling, and Phase 4-only speech/state helpers.
 // ZH: 建筑师第四阶段的战斗轮转、湮灭倒计时处理，以及四阶段专属对白与状态逻辑。
@@ -93,8 +93,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// +1 Slippery, +1 Artifact while the left-side shadows handle the offense.
 		int curSlippery = ((MonsterModel)this).Creature.GetPower<SlipperyPower>()?.Amount ?? 0;
 		int curArtifact = ((MonsterModel)this).Creature.GetPower<ArtifactPower>()?.Amount ?? 0;
-		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel)null);
-		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + 1), ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel?)null);
+		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + 1), ((MonsterModel)this).Creature, (CardModel?)null);
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
 
@@ -115,7 +115,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			((MonsterModel)this).SetMoveImmediate(_phaseFourOblivionState, true);
 			return;
 		}
-		ArchitectOblivionPower oblivionPower = ((MonsterModel)this).Creature.GetPower<ArchitectOblivionPower>();
+		ArchitectOblivionPower? oblivionPower = ((MonsterModel)this).Creature.GetPower<ArchitectOblivionPower>();
 		if (oblivionPower != null && ((PowerModel)oblivionPower).Amount <= 0)
 		{
 			((MonsterModel)this).SetMoveImmediate(_phaseFourOblivionState, true);
@@ -167,13 +167,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private async Task TickPhaseFourOblivionAsync()
 	{
-		ArchitectOblivionPower oblivionPower = ((MonsterModel)this).Creature.GetPower<ArchitectOblivionPower>();
+		ArchitectOblivionPower? oblivionPower = ((MonsterModel)this).Creature.GetPower<ArchitectOblivionPower>();
 		if (oblivionPower == null)
 		{
 			return;
 		}
 		int nextAmount = Math.Max(0, ((PowerModel)oblivionPower).Amount - 1);
-		await PowerCompatibility.SetAmount<ArchitectOblivionPower>(((MonsterModel)this).Creature, (decimal)nextAmount, ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArchitectOblivionPower>(((MonsterModel)this).Creature, (decimal)nextAmount, ((MonsterModel)this).Creature, (CardModel?)null);
 		UpdatePhaseFourBackgroundOverlayOpacity();
 		UpdatePhaseFourOblivionAuraScale();
 		int selfDamage = Math.Max(1, (int)Math.Ceiling((decimal)((MonsterModel)this).Creature.MaxHp * 0.05m));
@@ -202,16 +202,16 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				// Cursed Tome: Architect does not gain Block Piercer.
 				if (!IsCursedBookChosen())
 				{
-					await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel)null, false);
+					await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 				}
-				await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel)null, false);
+				await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 
 				// Oblivion countdown complete: empower all surviving linked shadows with +1 Strength.
 				foreach (Creature shadow in ((MonsterModel)this).CombatState?.Enemies ?? Array.Empty<Creature>())
 				{
 					if (shadow.IsAlive && shadow.Monster is Phase4LinkedShadow)
 					{
-						await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), shadow, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+						await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), shadow, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 					}
 				}
 			}
@@ -358,7 +358,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_phaseFourDeathSpeechTriggered = true;
 		try
 		{
-			Player reactingPlayer = ((IEnumerable<Player>)((MonsterModel)this).CombatState.Players)
+			Player? reactingPlayer = ((IEnumerable<Player>)((MonsterModel)this).CombatState.Players)
 				.FirstOrDefault((Player p) => p?.Creature != null && p.Creature.IsAlive);
 			if (reactingPlayer?.Creature == null)
 			{
@@ -366,7 +366,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				return;
 			}
 			string speech = GetPlayerVictorySpeech(reactingPlayer.Character);
-			NSpeechBubbleVfx bubble = NSpeechBubbleVfx.Create(speech, reactingPlayer.Creature, 4.0, VfxColor.Blue);
+			NSpeechBubbleVfx? bubble = NSpeechBubbleVfx.Create(speech, reactingPlayer.Creature, 4.0, VfxColor.Blue);
 			if (bubble == null)
 			{
 				LogArchitect("ShowPhaseFourDeathSpeech:skipped-no-bubble");
@@ -443,8 +443,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private void PlayArchitectFakeDeathAnim()
 	{
-		NCombatRoom instance = NCombatRoom.Instance;
-		NCreature creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
+		NCombatRoom? instance = NCombatRoom.Instance;
+		NCreature? creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
 		if (creatureNode == null)
 		{
 			return;
@@ -462,12 +462,12 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		{
 			return;
 		}
-		Player reactingPlayer = ((IEnumerable<Player>)((MonsterModel)this).CombatState.Players).FirstOrDefault((Player p) => p?.Creature != null && p.Creature.IsAlive);
+		Player? reactingPlayer = ((IEnumerable<Player>)((MonsterModel)this).CombatState.Players).FirstOrDefault((Player p) => p?.Creature != null && p.Creature.IsAlive);
 		if (reactingPlayer?.Creature == null)
 		{
 			return;
 		}
-		NSpeechBubbleVfx create = NSpeechBubbleVfx.Create(GetPlayerPhaseFourReactionSpeech(), reactingPlayer.Creature, 3.8, VfxColor.Blue);
+		NSpeechBubbleVfx? create = NSpeechBubbleVfx.Create(GetPlayerPhaseFourReactionSpeech(), reactingPlayer.Creature, 3.8, VfxColor.Blue);
 		AddCombatVfx(create);
 	}
 
@@ -477,7 +477,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		foreach (Player player in ((MonsterModel)this).CombatState.Players)
 		{
-			Creature creature = player?.Creature;
+			if (player == null) continue;
+			Creature? creature = player.Creature;
 			if (creature == null)
 			{
 				continue;
@@ -505,7 +506,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				var combatCards = new List<CardModel>();
 				foreach (var deckCard in deckCards)
 				{
-					var combatCard = ((MonsterModel)this).CombatState.CloneCard(deckCard);
+					var combatCard = (((MonsterModel)this).CombatState ?? throw new InvalidOperationException("Cannot restore combat cards outside combat.")).CloneCard(deckCard);
 					combatCard.DeckVersion = deckCard;
 					combatCards.Add(combatCard);
 				}
@@ -517,8 +518,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			// players in co-op before their creature state is fully restored.
 			try
 			{
-				await CardPileCmd.Shuffle(null, player);
-				await CardPileCmd.Draw(null, 5m, player, fromHandDraw: false);
+				await CardPileCmd.Shuffle(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player);
+				await CardPileCmd.Draw(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), 5m, player, fromHandDraw: false);
 			}
 			catch (Exception ex)
 			{
@@ -572,7 +573,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private void SetPhaseFourBackgroundDarkened(bool isDarkened)
 	{
-		NCombatBackground background = NCombatRoom.Instance?.Background;
+		NCombatBackground? background = NCombatRoom.Instance?.Background;
 		if (background == null)
 		{
 			return;
@@ -648,8 +649,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private void UpdateTorchGradient(Color[] colors)
 	{
-		NCombatRoom instance = NCombatRoom.Instance;
-		NCreature creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
+		NCombatRoom? instance = NCombatRoom.Instance;
+		NCreature? creatureNode = ((instance != null) ? instance.GetCreatureNode(((MonsterModel)this).Creature) : null);
 		if (creatureNode == null || creatureNode.Visuals == null)
 		{
 			return;

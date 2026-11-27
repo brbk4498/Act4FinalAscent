@@ -8,17 +8,17 @@ Only Final Ascent's fourth act receives these changes. Vanilla Blitz Acts 1-3, t
 
 Blitz Ascent uses the native concrete BlitzActMap with a custom linear sequence:
 
-Start → Empyreal Cache → combat → shop → elite → Royal Treasury → second shop → rest → Grand Library → Architect.
+Ancient → Empyreal Cache → fight → fight → shop → shop → elite → Royal Treasury → rest → Grand Library → Architect.
 
-The supply rooms reuse Standard Ascent's existing events, including the opening relic/potion/gold choices and library book buffs. The random three-way branch becomes a guaranteed shop. Both shops use native Blitz merchants; combat rewards keep native Blitz rarity rules.
+The supply rooms reuse Standard Ascent's existing events, including the opening relic/potion choices and library book buffs. Gold-dependent and rest-site-dependent rewards are filtered out in Blitz; direct combat gold is removed in Blitz Act 4. Both shops occur before the elite. Both shops use native Blitz merchants; combat rewards keep native Blitz rarity rules.
 
-Existing saves keep their saved map topology. Start a new Act 4, or use `ascent route` in a disposable test run, to receive the new rooms.
+Existing saves keep their saved map topology, with supply events resolved from saved Blitz node order. Start a new Act 4, or use `ascent route` in a disposable test run, to receive the new rooms.
 
 ## Initial tuning
 
 Inspection of the installed 0.114 game code found no general Blitz-only reduction in vanilla boss HP/damage. Blitz changes preparation/rewards and maps Tough Enemies to Blitz 3 and Deadly Enemies to Blitz 4. Ascent's +5% HP/damage modifiers now respect those thresholds inside Act 4; Standard retains thresholds 8/9.
 
-For Blitz Act 4 only, the Architect's initial HP is multiplied by 0.75 before taking the phase-one snapshot. Subsequent phases derive from that snapshot once. Solo level-zero phase HP without Brutal becomes 300/501/600/1350, down from 400/668/800/1800. Powered attack damage in the Architect encounter, including summons, receives a 0.90 multiplier before existing flat reductions/floors. Strength, status effects and non-attack damage are not blanket-reduced.
+For Blitz Act 4 only, the Architect's initial HP is multiplied by 0.60 before taking the phase-one snapshot. Subsequent phases derive from that snapshot once. Solo level-zero phase HP without Brutal becomes 240/336/384/600, using Blitz-specific later-phase multipliers. Powered attack damage in the Architect encounter, including summons, receives a 0.80 multiplier before existing flat reductions/floors. Strength, status effects and non-attack damage are not blanket-reduced.
 
 These are initial tuning targets, not proof of balance. Restoring the missing preparation is the primary correction. All four phases and different decks/player counts still need gameplay trials.
 
@@ -28,8 +28,8 @@ Start a disposable singleplayer run with the mode, character, ascension and deck
 
 | Command | Destination |
 | --- | --- |
-| `ascent route` | Rebuild Act 4 and enter its opening supply event |
-| `ascent cache` | Opening relic/potion/gold choices |
+| `ascent route` | Rebuild Act 4 and enter its Ancient |
+| `ascent cache` | Opening relic/potion choices |
 | `ascent treasury` | Royal Treasury rewards |
 | `ascent library` | Library book buffs |
 | `ascent shop` | Merchant |
@@ -60,4 +60,4 @@ The ZIP is under `artifacts`. This script does not install the mod or alter save
 
 Compilation and isolated managed checks cover native-map compatibility, normal Blitz act preservation, Ascent room order, save/reload, balance scope, all Blitz/Standard ascension thresholds, history mode and save labels. Tests use synthetic state and do not modify player saves.
 
-Full combat, the test-room transitions, victory/resume and multiplayer synchronization still require in-game validation. Inherited nullable compiler warnings remain; a successful build does not prove every runtime path correct.
+Full combat, the test-room transitions, victory/resume and multiplayer synchronization still require in-game validation. Version 0.3.6 builds with zero warnings and errors under warnings-as-errors. 128 isolated managed checks pass, including 63 declared/custom Harmony targets. Gameplay validation remains necessary; see CHANGELOG.md for all fork revisions.

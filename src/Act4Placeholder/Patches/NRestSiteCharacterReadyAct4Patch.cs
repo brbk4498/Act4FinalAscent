@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // NRestSiteCharacterReadyAct4Patch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches NRestSiteCharacter._Ready with a HarmonyFinalizer to suppress the InvalidOperationException thrown in Act 4, then completes rest-site setup with glory_loop animations and hover signals.
 // ZH: 对NRestSiteCharacter._Ready应用HarmonyFinalizer，捕获第四幕中抛出的InvalidOperationException，并用glory_loop动画和悬停信号完成休息点角色初始化。
@@ -41,12 +41,12 @@ internal static class NRestSiteCharacterReadyAct4Patch
 			{
 				var state = new MegaSprite(spineNode).GetAnimationState();
 				state.SetAnimation("glory_loop");
-				MegaTrackEntry entry = state.GetCurrent(0);
+				MegaTrackEntry? entry = state.GetCurrent(0);
 				entry?.SetTrackTime(entry.GetAnimationEnd() * Rng.Chaotic.NextFloat());
 			}
 
 			// Necrobinder-specific fire shader randomization (cosmetic).
-			if (__instance.Player.Character is Necrobinder)
+			if (__instance.Player?.Character is Necrobinder)
 			{
 				try
 				{

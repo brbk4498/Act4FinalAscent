@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectSummonThornsPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Thorns-like power that pings attackers for fixed retaliatory damage.
 //     Omnislice is handled explicitly because its damage path can bypass normal "Move" flags.

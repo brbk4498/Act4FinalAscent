@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4ArchitectRevivalPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Hidden power attached to the Architect that intercepts its death to trigger a phase-transition revival sequence, preventing combat from ending prematurely between phases.
 // ZH: 附加在建筑师身上的隐藏能力，在其死亡时触发阶段转换复活流程，防止战斗在阶段间过早结束。
@@ -61,7 +61,7 @@ internal sealed class Act4ArchitectRevivalPower : PowerModel
 		{
 			return;
 		}
-		Act4ArchitectBoss architect = ((PowerModel)this).Owner.Monster as Act4ArchitectBoss;
+		Act4ArchitectBoss? architect = ((PowerModel)this).Owner.Monster as Act4ArchitectBoss;
 		if (architect == null)
 		{
 			return;

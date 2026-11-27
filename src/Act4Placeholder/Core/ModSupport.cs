@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ModSupport.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Central support library for Act 4: manages run snapshots, boss-victory tracking, save file helpers, admin debug buttons, and the core ProceedToAct4Async transition logic.
 // ZH: 第四幕核心支持库：管理跑图快照、Boss胜利记录、存档辅助方法、管理员调试按钮及进入第四幕的异步过渡逻辑。
@@ -428,7 +428,7 @@ internal static class ModSupport
 		//     with three slightly different ideas of whether admin mode is really on.
 		// ZH: 这里是管理员地图状态的总开关。
 		//     房主限制、自由移动和按钮视觉都在这里统一收口，避免出现几套不一致的“管理员模式已开”。
-		NButton val = FindAdminButton(mapScreen);
+		NButton? val = FindAdminButton(mapScreen);
 		if (!AdminButtonUiEnabled)
 		{
 			if (val != null)
@@ -436,7 +436,7 @@ internal static class ModSupport
 				((Node)val).QueueFree();
 			}
 		}
-		RunState activeRunState = GetActiveRunState();
+		RunState? activeRunState = GetActiveRunState();
 		if (activeRunState == null)
 		{
 			return;
@@ -447,7 +447,7 @@ internal static class ModSupport
 			((Node)val).QueueFree();
 			val = null;
 		}
-		Player me = LocalContext.GetMe(activeRunState);
+		Player? me = LocalContext.GetMe(activeRunState);
 		if (me == null)
 		{
 			return;
@@ -481,16 +481,16 @@ internal static class ModSupport
 				{
 					player.PlayerCombatState.GainEnergy((decimal)Math.Max(0, player.PlayerCombatState.MaxEnergy - player.PlayerCombatState.Energy));
 				}
-				await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 90m, player.Creature, (CardModel)null, false);
-				await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 50m, player.Creature, (CardModel)null, false);
-				await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 20m, player.Creature, (CardModel)null, false);
-				await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 20m, player.Creature, (CardModel)null, false);
+				await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 90m, player.Creature, (CardModel?)null, false);
+				await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 50m, player.Creature, (CardModel?)null, false);
+				await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 20m, player.Creature, (CardModel?)null, false);
+				await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 20m, player.Creature, (CardModel?)null, false);
 				await GrantAdminTestCardsAsync(player);
 			}
 			if (LocalContext.IsMe(player))
 			{
 				RefreshAdminUi(NMapScreen.Instance);
-				NGame instance = NGame.Instance;
+				NGame? instance = NGame.Instance;
 				if (instance != null)
 				{
 					GodotTreeExtensions.AddChildSafely(instance, NFullscreenTextVfx.Create("ADMIN MODE ENABLED"));
@@ -518,7 +518,7 @@ internal static class ModSupport
 		if (LocalContext.IsMe(player))
 		{
 			RefreshAdminUi(NMapScreen.Instance);
-			NGame instance = NGame.Instance;
+			NGame? instance = NGame.Instance;
 			if (instance != null)
 				GodotTreeExtensions.AddChildSafely(instance, NFullscreenTextVfx.Create("ADMIN MODE ENABLED"));
 		}
@@ -538,7 +538,7 @@ internal static class ModSupport
 		if (LocalContext.IsMe(player))
 		{
 			RefreshAdminUi(NMapScreen.Instance);
-			NGame instance = NGame.Instance;
+			NGame? instance = NGame.Instance;
 			if (instance != null)
 			{
 				GodotTreeExtensions.AddChildSafely(instance, NFullscreenTextVfx.Create("ADMIN MODE DISABLED"));
@@ -562,11 +562,11 @@ internal static class ModSupport
 
 	private static async Task ApplyAdminCombatBuffsAsync(Creature creature)
 	{
-		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 90m, creature, (CardModel)null, false);
-		await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 50m, creature, (CardModel)null, false);
-		await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 20m, creature, (CardModel)null, false);
-		await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 20m, creature, (CardModel)null, false);
-		await GrantAdminTestCardsAsync(creature.Player);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 90m, creature, (CardModel?)null, false);
+		await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 50m, creature, (CardModel?)null, false);
+		await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 20m, creature, (CardModel?)null, false);
+		await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 20m, creature, (CardModel?)null, false);
+		if (creature.Player is Player player) await GrantAdminTestCardsAsync(player);
 	}
 
 	private static async Task GrantAdminTestCardsAsync(Player player)
@@ -597,7 +597,7 @@ internal static class ModSupport
 		}
 	}
 
-	internal static bool IsAct4Placeholder(RunState? runState)
+	internal static bool IsAct4Placeholder([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] RunState? runState)
 	{
 		return runState != null && ((IReadOnlyCollection<ActModel>)runState.Acts).Count > 3 && runState.CurrentActIndex == 3;
 	}
@@ -623,7 +623,7 @@ internal static class ModSupport
 			return;
 		}
 		Logger.Warn($"Reasserting Architect boss encounter on act index {actIndex}. Existing={val.BossEncounter?.Id.Entry ?? "<null>"}", 1);
-		val.SetSecondBossEncounter((EncounterModel)null);
+		val.SetSecondBossEncounter((EncounterModel?)null);
 		val.SetBossEncounter(ModelDb.Encounter<Act4ArchitectBossEncounter>());
 	}
 
@@ -632,7 +632,7 @@ internal static class ModSupport
 		if (runState != null)
 		{
 			Act4BossVictories.Add(runState);
-			SerializableRun serializableRun = RunManager.Instance?.ToSave((AbstractRoom)null);
+			SerializableRun? serializableRun = RunManager.Instance?.ToSave((AbstractRoom?)null);
 			if (serializableRun != null)
 			{
 				RecordAct4BossVictory(serializableRun);
@@ -671,7 +671,7 @@ internal static class ModSupport
 		if (runState == null) return;
 		try
 		{
-			SerializableRun? run = RunManager.Instance?.ToSave((AbstractRoom)null);
+			SerializableRun? run = RunManager.Instance?.ToSave((AbstractRoom?)null);
 			if (run == null) return;
 			EnsureAct4EnteredWithoutVictoryLoaded();
 			string key = BuildAct3SnapshotKey(run.StartTime, run.SerializableRng?.Seed ?? string.Empty, run.Ascension, run.Players?.Count ?? 0);
@@ -725,8 +725,8 @@ internal static class ModSupport
 		{
 			return false;
 		}
-		AbstractRoom currentRoom = runState.CurrentRoom;
-		CombatRoom combatRoom = currentRoom as CombatRoom;
+		AbstractRoom? currentRoom = runState.CurrentRoom;
+		CombatRoom? combatRoom = currentRoom as CombatRoom;
 		if (combatRoom == null || combatRoom.Encounter is not Act4ArchitectBossEncounter)
 		{
 			return false;
@@ -1007,7 +1007,7 @@ internal static class ModSupport
 			{
 				return;
 			}
-			SerializableRun serializableRun = instance.ToSave((AbstractRoom)null);
+			SerializableRun serializableRun = instance.ToSave((AbstractRoom?)null);
 			ApplyAct4SaveMarkers(serializableRun, runState);
 			RunHistory runHistory = CreateRunHistoryFromSerializable(serializableRun, victory: true, isAbandoned: false);
 			if (runHistory.Acts == null || runHistory.Acts.Count == 0)
@@ -1026,7 +1026,7 @@ internal static class ModSupport
 		}
 	}
 
-	internal static bool TryGetAct3Snapshot(RunHistory? history, out RunHistory snapshot)
+	internal static bool TryGetAct3Snapshot(RunHistory? history, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out RunHistory? snapshot)
 	{
 		snapshot = null;
 		if (history == null || history.Acts == null || history.Acts.Count <= 3)
@@ -1040,7 +1040,7 @@ internal static class ModSupport
 			return true;
 		}
 		int playerCount = history.Players?.Count ?? 0;
-		RunHistory runHistory = Act3SnapshotsByKey.Values.FirstOrDefault((RunHistory s) => s != null && s.StartTime == history.StartTime && s.Ascension == history.Ascension && (s.Players?.Count ?? 0) == playerCount && s.Acts != null && s.Acts.Count <= 3);
+		RunHistory? runHistory = Act3SnapshotsByKey.Values.FirstOrDefault((RunHistory s) => s != null && s.StartTime == history.StartTime && s.Ascension == history.Ascension && (s.Players?.Count ?? 0) == playerCount && s.Acts != null && s.Acts.Count <= 3);
 		if (runHistory != null)
 		{
 			snapshot = runHistory;
@@ -1087,7 +1087,7 @@ internal static class ModSupport
 			RunTime = ((run.WinTime > 0) ? run.WinTime : run.RunTime),
 			MapPointHistory = list2,
 			Ascension = run.Ascension,
-			Acts = run.Acts?.Select((SerializableActModel a) => a.Id).ToList() ?? new List<ModelId>(),
+			Acts = run.Acts?.Select((SerializableActModel a) => a.Id).OfType<ModelId>().ToList() ?? new List<ModelId>(),
 			Modifiers = run.Modifiers?.ToList() ?? new List<SerializableModifier>()
 		};
 	}
@@ -1306,7 +1306,7 @@ internal static class ModSupport
 				}).ToList()
 			};
 			string profileScopedPath = ResolveProfileScopedPath(instance, Act3SnapshotPath);
-			string directoryName = Path.GetDirectoryName(profileScopedPath);
+			string? directoryName = Path.GetDirectoryName(profileScopedPath);
 			if (!string.IsNullOrEmpty(directoryName))
 			{
 				Directory.CreateDirectory(directoryName);
@@ -1334,7 +1334,7 @@ internal static class ModSupport
 				Keys = Act4BossVictoryKeys.OrderBy(k => k, StringComparer.Ordinal).ToList()
 			};
 			string profileScopedPath = ResolveProfileScopedPath(instance, Act4BossVictoryPath);
-			string directoryName = Path.GetDirectoryName(profileScopedPath);
+			string? directoryName = Path.GetDirectoryName(profileScopedPath);
 			if (!string.IsNullOrEmpty(directoryName))
 			{
 				Directory.CreateDirectory(directoryName);
@@ -1362,7 +1362,7 @@ internal static class ModSupport
 				Keys = Act4BrutalRunKeys.ToList()
 			};
 			string profileScopedPath = ResolveProfileScopedPath(instance, Act4BrutalRunsPath);
-			string directoryName = Path.GetDirectoryName(profileScopedPath);
+			string? directoryName = Path.GetDirectoryName(profileScopedPath);
 			if (!string.IsNullOrEmpty(directoryName))
 			{
 				Directory.CreateDirectory(directoryName);
@@ -1811,7 +1811,7 @@ internal static class ModSupport
 			}
 			// Track only meaningful player -> enemy health damage.
 			// CombatSide enum: None=0, Player=1, Enemy=2.
-			if ((int)dealer.Side != 1 || target == null || (int)target.Side != 2)
+			if (dealer == null || (int)dealer.Side != 1 || target == null || (int)target.Side != 2)
 			{
 				return;
 			}
@@ -2625,7 +2625,7 @@ internal static class ModSupport
 		{
 			num *= 0.9m;
 		}
-		AbstractRoom currentRoom = runState.CurrentRoom;
+		AbstractRoom? currentRoom = runState.CurrentRoom;
 		// EN: Elite rooms intentionally use no extra damage multiplier; the global ×1.2
 		//     already makes Act 4 enemies hit hard enough.  HP is boosted separately.
 		// ZH: 精英房间不额外增加伤害倍率；全局×1.2已足够体现Act4难度，HP通过Act4EliteRoomHpBoost单独提升。
@@ -2688,14 +2688,14 @@ internal static class ModSupport
 		{
 			return;
 		}
-		ICombatState combatState = creature.CombatState;
-		IRunState obj = ((combatState != null) ? combatState.RunState : null);
-		RunState val = obj as RunState;
+		ICombatState? combatState = creature.CombatState;
+		IRunState? obj = ((combatState != null) ? combatState.RunState : null);
+		RunState? val = obj as RunState;
 		if (!IsAct4Placeholder(val)) return;
 		if (creature.Monster is Act4ArchitectBoss) return;
 
 		// Skip boss room, Architect summons are managed by NormalizeArchitectSummonHpAsync.
-		CombatRoom bossRoomCast = val.CurrentRoom as CombatRoom;
+		CombatRoom? bossRoomCast = val.CurrentRoom as CombatRoom;
 		if (bossRoomCast != null && (int)((AbstractRoom)bossRoomCast).RoomType == 3)
 			return;
 
@@ -2757,36 +2757,37 @@ internal static class ModSupport
 		decimal strDex = isSolo ? 4m : 8m;
 		decimal classBonus = isSolo ? 2m : 4m;
 
-		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel)null, false);
-		await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel?)null, false);
+		await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel?)null, false);
 		// EN: Character-specific bonus: Focus for Defect, Envenom for Silent.
 		// ZH: 角色专属加成：机器人集中，静默猎人淬毒。
 		if (player.Character is Defect)
-			await PowerCmd.Apply<FocusPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, classBonus, creature, (CardModel)null, false);
+			await PowerCmd.Apply<FocusPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, classBonus, creature, (CardModel?)null, false);
 		else if (player.Character is Silent)
-			await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, classBonus, creature, (CardModel)null, false);
+			await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, classBonus, creature, (CardModel?)null, false);
 		Logger.Info($"ApplyAct4WeakestPlayerBuffAsync: Str{strDex}+Dex{strDex} (+{classBonus} class bonus) applied to player {player.NetId} (solo={isSolo})", 1);
 	}
 
 	internal static async Task ApplyAct4EnemyRoomBuffsAsync(Creature creature)
 	{
-		ICombatState combatState = creature.CombatState;
-		RunState runState = (combatState != null ? combatState.RunState : null) as RunState;
+		ICombatState? combatState = creature.CombatState;
+		RunState? runState = (combatState != null ? combatState.RunState : null) as RunState;
 		if (!creature.IsEnemy || creature.Monster == null || !IsEmpoweredAct4EliteRoom(runState))
 		{
 			return;
 		}
+		if (creature.CombatState == null) return;
 		int enemyCount = Math.Max(1, creature.CombatState.Creatures.Count(c => c.IsEnemy && c.Monster != null));
 		// Reduce Slippery and Artifact stacks in trio fights (3 enemies), total protection
 		// is already high when enemies outnumber players.
 		int protectionStacks = enemyCount >= 3 ? 1 : 2;
-		await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, (decimal)protectionStacks, creature, (CardModel)null, false);
-		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 5m, creature, (CardModel)null, false);
+		await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, (decimal)protectionStacks, creature, (CardModel?)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 5m, creature, (CardModel?)null, false);
 		// EN: Slippery only in Brutal mode; non-Brutal elites already have Artifact for protection.
 		// ZH: 滑溜仅在残酷模式下生效——非残酷精英已有神器之力提供保护。
 		if (IsBrutalAct4(runState))
-			await PowerCmd.Apply<SlipperyPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, (decimal)protectionStacks, creature, (CardModel)null, false);
-		await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 1m, creature, (CardModel)null, false);
+			await PowerCmd.Apply<SlipperyPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, (decimal)protectionStacks, creature, (CardModel?)null, false);
+		await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 1m, creature, (CardModel?)null, false);
 	}
 
 	internal static void AppendAct4Placeholder(RunState runState)
@@ -2794,12 +2795,12 @@ internal static class ModSupport
 		if (((IReadOnlyCollection<ActModel>)runState.Acts).Count <= 3)
 		{
 			Logger.Info("Appending placeholder Act 4 to the active run", 1);
-			if (RunStateActsField == (FieldInfo)null)
+			if (RunStateActsField == (FieldInfo?)null)
 			{
 				throw new MissingFieldException(typeof(RunState).FullName, "<Acts>k__BackingField");
 			}
 			ActModel val = ((ActModel)ModelDb.Act<Glory>()).ToMutable();
-			val.SetSecondBossEncounter((EncounterModel)null);
+			val.SetSecondBossEncounter((EncounterModel?)null);
 			val.SetBossEncounter(ModelDb.Encounter<Act4ArchitectBossEncounter>());
 			List<ActModel> val2 = runState.Acts.ToList();
 			val2.Add(val);
@@ -2819,7 +2820,7 @@ internal static class ModSupport
 			{
 				return;
 			}
-			RoomSet roomSet = ActModelRoomsField.GetValue((object)act4) as RoomSet;
+			RoomSet? roomSet = ActModelRoomsField.GetValue((object)act4) as RoomSet;
 			if (roomSet == null)
 			{
 				return;
@@ -2832,7 +2833,7 @@ internal static class ModSupport
 			HashSet<ModelId> hashSet = new HashSet<ModelId>();
 			foreach (ActModel item in runState.Acts.Take(3))
 			{
-				EventModel val = null;
+				EventModel? val = null;
 				try
 				{
 					val = item.PullAncient();
@@ -2880,8 +2881,8 @@ internal static class ModSupport
 		{
 			return false;
 		}
-		AbstractRoom currentRoom = runState.CurrentRoom;
-		CombatRoom val = currentRoom as CombatRoom;
+		AbstractRoom? currentRoom = runState.CurrentRoom;
+		CombatRoom? val = currentRoom as CombatRoom;
 		return val != null && (int)((AbstractRoom)val).RoomType == 3;
 	}
 
@@ -3053,8 +3054,8 @@ internal static class ModSupport
 	{
 		if (IsAct4Placeholder(runState))
 		{
-			AbstractRoom currentRoom = runState.CurrentRoom;
-			CombatRoom val = currentRoom as CombatRoom;
+			AbstractRoom? currentRoom = runState.CurrentRoom;
+			CombatRoom? val = currentRoom as CombatRoom;
 			if (val != null && (int)((AbstractRoom)val).RoomType == 2)
 			{
 				MapCoord? currentMapCoord = runState.CurrentMapCoord;
@@ -3071,13 +3072,13 @@ internal static class ModSupport
 
 	private static void OnAdminButtonPressed()
 	{
-		RunState activeRunState = GetActiveRunState();
+		RunState? activeRunState = GetActiveRunState();
 		if (activeRunState == null)
 		{
 			Logger.Warn("Admin button pressed without an active run state", 1);
 			return;
 		}
-		Player me = LocalContext.GetMe(activeRunState);
+		Player? me = LocalContext.GetMe(activeRunState);
 		if (me == null)
 		{
 			Logger.Warn("Admin button press ignored because no local player was available", 1);
@@ -3202,7 +3203,7 @@ internal static class ModSupport
 		{
 			return false;
 		}
-		InputEventMouseButton val = inputEvent as InputEventMouseButton;
+		InputEventMouseButton? val = inputEvent as InputEventMouseButton;
 		if (val == null || (long)val.ButtonIndex != 1)
 		{
 			return false;

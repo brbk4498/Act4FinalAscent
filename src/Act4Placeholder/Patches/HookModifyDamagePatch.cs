@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // HookModifyDamagePatch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches Hook.ModifyDamage to apply an Act 4 enemy damage multiplier, an additional 20% reduction on the Architect's own attacks, and a flat -1 reduction to minion damage.
 // ZH: 补丁修改Hook.ModifyDamage，对第四幕所有敌方有效攻击应用伤害倍率，对建筑师自身攻击额外降低30%，并将召唤物伤害减少1点。
@@ -21,7 +21,7 @@ internal static class HookModifyDamagePatch
 {
 	private static void Postfix(IRunState runState, Creature? dealer, ValueProp props, ref decimal __result)
 	{
-		RunState val = runState as RunState;
+		RunState? val = runState as RunState;
 		bool isPoweredAttack = props.HasFlag((ValueProp)8) && !props.HasFlag((ValueProp)4);
 		if (val == null || !ModSupport.IsAct4Placeholder(val) || dealer == null || (int)dealer.Side != 2 || !isPoweredAttack)
 		{
@@ -43,12 +43,12 @@ internal static class HookModifyDamagePatch
 		{
 			__result = Math.Max(0m, __result - 1m);
 		}
-		AbstractRoom currentRoom = val.CurrentRoom;
-		CombatRoom val2 = currentRoom as CombatRoom;
+		AbstractRoom? currentRoom = val.CurrentRoom;
+		CombatRoom? val2 = currentRoom as CombatRoom;
 		if (val2 != null && (int)((AbstractRoom)val2).RoomType == 2)
 		{
 			MapCoord? currentMapCoord = val.CurrentMapCoord;
-			if (currentMapCoord.HasValue && currentMapCoord.GetValueOrDefault().row == 4)
+			if (val.GameMode == GameMode.Blitz || (currentMapCoord.HasValue && currentMapCoord.GetValueOrDefault().row == 4))
 			{
 				__result = Math.Max(0m, __result - 6m);
 			}

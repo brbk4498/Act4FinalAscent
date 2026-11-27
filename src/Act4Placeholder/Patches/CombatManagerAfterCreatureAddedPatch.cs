@@ -10,7 +10,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 
 namespace Act4Placeholder;
 
-[HarmonyPatch(typeof(CombatManager), "AfterCreatureAdded")]
+[HarmonyPatch(typeof(CombatManager), "AfterCreatureAdded", new[] { typeof(Creature) })]
 internal static class CombatManagerAfterCreatureAddedPatch
 {
 	private static void Postfix(ref Task __result, Creature creature)

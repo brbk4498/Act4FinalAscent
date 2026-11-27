@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // UnifiedSavePathPatches.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Injects a collapsible panel into the main menu for save synchronization (vanilla to modded import/export with backup and recovery) and Act 4 feature toggles (help potions, extra rewards).
 // ZH: 向主菜单注入可折叠面板，提供存档同步（原版与Mod版存档的导入/导出及备份恢复）和第四幕功能开关（辅助药水、额外奖励）。
@@ -525,7 +525,7 @@ internal static class UnifiedSavePathPatches
 	{
 		// Walk directly up to the root - more reliable than going through NGame.Instance.
 		// The toggle button is a direct child of the root Control node.
-		Control root = ((Node)btn).GetParent() as Control;
+		Control? root = ((Node)btn).GetParent() as Control;
 		if (root == null) return;
 		SetSaveSyncExpanded(!(_saveSyncExpanded ?? false), root);
 	}
@@ -540,7 +540,7 @@ internal static class UnifiedSavePathPatches
 		SwitchToTab(NGame.Instance?.MainMenu, true);
 	}
 
-	private static void SwitchToTab(NMainMenu mainMenu, bool toAct4Tab)
+	private static void SwitchToTab(NMainMenu? mainMenu, bool toAct4Tab)
 	{
 		_act4TabActive = toAct4Tab;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu)) return;
@@ -717,7 +717,7 @@ internal static class UnifiedSavePathPatches
 		//     at helping them overwrite the wrong thing while sleepy.
 		// ZH: 这里故意做成“档案到档案”的选择。
 		//     让玩家直接点原始存档目录确实更强，也更容易在犯困时覆盖错目标。
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
@@ -798,14 +798,14 @@ internal static class UnifiedSavePathPatches
 
 	private static async Task ConfirmCopyPickerSelectionAsync(bool fromVanillaToModded)
 	{
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
 		}
 		PopupPanel nodeOrNull = ((Node)mainMenu).GetNodeOrNull<PopupPanel>(CopyPopupName);
-		OptionButton nodeOrNull2 = nodeOrNull?.GetNodeOrNull<OptionButton>("CopyVBox/SourceSelect");
-		OptionButton nodeOrNull3 = nodeOrNull?.GetNodeOrNull<OptionButton>("CopyVBox/DestinationSelect");
+		OptionButton? nodeOrNull2 = nodeOrNull?.GetNodeOrNull<OptionButton>("CopyVBox/SourceSelect");
+		OptionButton? nodeOrNull3 = nodeOrNull?.GetNodeOrNull<OptionButton>("CopyVBox/DestinationSelect");
 		if (nodeOrNull2 == null || nodeOrNull3 == null || nodeOrNull2.Selected < 0 || nodeOrNull3.Selected < 0)
 		{
 			UpdateUiState(mainMenu, "Select source and destination first.");
@@ -825,7 +825,7 @@ internal static class UnifiedSavePathPatches
 		//     feel frozen while we back up and mirror data.
 		// ZH: 危险提示和确认都留在这里走主线程。
 		//     真正的文件工作丢进 Task.Run，避免 history 稍大一点就把菜单卡得像死机。
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (!await ConfirmCopyAsync(fromVanillaToModded, sourceProfileId, destinationProfileId))
 		{
 			UpdateUiState(mainMenu, "Copy canceled.");
@@ -859,7 +859,7 @@ internal static class UnifiedSavePathPatches
 
 	private static async Task RelaunchVanillaAsync()
 	{
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		LocString body = new LocString("events", "ACT4_DYNAMIC_TEXT");
 		LocString header = new LocString("events", "ACT4_DYNAMIC_TEXT");
 		body.Add("text", "Relaunch in FULL vanilla mode now? This will close the current modded game.");
@@ -897,7 +897,7 @@ internal static class UnifiedSavePathPatches
 		//     and makes "recover the wrong thing" much easier.
 		// ZH: 恢复列表只展示我们自己的同步流程记录下来的备份，并按最新优先。
 		//     这里不想做成通用存档浏览器，不然很快就会乱，还更容易恢复错东西。
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
@@ -1042,13 +1042,13 @@ internal static class UnifiedSavePathPatches
 		//     is usually just one more chance to misclick.
 		// ZH: 恢复永远写回当前模组档案。
 		//     玩家都已经进入“救命把档搞坏了”的状态时，再加一个目标选择器通常只是在增加点错概率。
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
 		}
 		PopupPanel nodeOrNull = ((Node)mainMenu).GetNodeOrNull<PopupPanel>(RecoveryPopupName);
-		OptionButton nodeOrNull2 = nodeOrNull?.GetNodeOrNull<OptionButton>("RecoveryVBox/RecoverySelect");
+		OptionButton? nodeOrNull2 = nodeOrNull?.GetNodeOrNull<OptionButton>("RecoveryVBox/RecoverySelect");
 		if (nodeOrNull2 == null)
 		{
 			UpdateUiState(mainMenu, "No backup selected.");
@@ -1121,7 +1121,7 @@ internal static class UnifiedSavePathPatches
 
 	private static void CloseRecoveryPopup()
 	{
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
@@ -1135,7 +1135,7 @@ internal static class UnifiedSavePathPatches
 
 	private static void CloseCopyPopup()
 	{
-		NMainMenu mainMenu = NGame.Instance?.MainMenu;
+		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
@@ -1169,8 +1169,8 @@ internal static class UnifiedSavePathPatches
 
 	private static async Task<bool> ShowGenericConfirmationAsync(LocString body, LocString header)
 	{
-		NGenericPopup val = NGenericPopup.Create();
-		NModalContainer instance = NModalContainer.Instance;
+		NGenericPopup? val = NGenericPopup.Create();
+		NModalContainer? instance = NModalContainer.Instance;
 		if (val == null || instance == null)
 		{
 			Logger.Warn("Could not open confirmation popup.", 1);
@@ -1538,7 +1538,7 @@ internal static class UnifiedSavePathPatches
 		{
 			return;
 		}
-		string directoryName = Path.GetDirectoryName(destinationPath);
+		string? directoryName = Path.GetDirectoryName(destinationPath);
 		if (!string.IsNullOrWhiteSpace(directoryName))
 		{
 			Directory.CreateDirectory(directoryName);
@@ -1648,7 +1648,7 @@ internal static class UnifiedSavePathPatches
 		{
 			return history;
 		}
-		RunHistory snapshot;
+		RunHistory? snapshot;
 		if (ModSupport.TryGetAct3Snapshot(history, out snapshot) && snapshot != null)
 		{
 			return CreateAct3FilteredRunForVanillaExport(snapshot);
@@ -1759,7 +1759,7 @@ internal static class UnifiedSavePathPatches
 		try
 		{
 			SaveManager instance = SaveManager.Instance;
-			CloudSaveStore cloudSaveStore = GetCloudSaveStore(instance);
+			CloudSaveStore? cloudSaveStore = GetCloudSaveStore(instance);
 			if (cloudSaveStore == null)
 			{
 				Logger.Info("SaveSync cloud push skipped: active save store is not cloud-backed.", 1);
@@ -1823,7 +1823,7 @@ internal static class UnifiedSavePathPatches
 		instance.SwitchProfileId(currentProfileId);
 		ReadSaveResult<PrefsSave> prefsReadResult = instance.InitPrefsData();
 		ReadSaveResult<SerializableProgress> progressReadResult = instance.InitProgressData();
-		NGame instance2 = NGame.Instance;
+		NGame? instance2 = NGame.Instance;
 		if (instance2 != null)
 		{
 			instance2.ReloadMainMenu();
@@ -1944,7 +1944,7 @@ internal static class UnifiedSavePathPatches
 		if (list.Count > MaxBackupEntries)
 		{
 			List<SaveSyncOperationRecord> list2 = list.Skip(MaxBackupEntries).ToList();
-			foreach (string item2 in list2.Select((SaveSyncOperationRecord e) => Path.GetDirectoryName(e.BackupDirectory)).Where((string d) => !string.IsNullOrWhiteSpace(d)).Distinct())
+			foreach (string item2 in list2.Select((SaveSyncOperationRecord e) => Path.GetDirectoryName(e.BackupDirectory)).OfType<string>().Where(d => !string.IsNullOrWhiteSpace(d)).Distinct())
 			{
 				TryDeleteBackupDirectory(item2);
 			}
@@ -2073,14 +2073,14 @@ internal static class UnifiedSavePathPatches
 		return Path.Combine(GetAccountRootPath(), LatestSourceBackupRootRelativePath.Replace('/', Path.DirectorySeparatorChar));
 	}
 
-	private static void UpdateUiState(NMainMenu mainMenu, string message)
+	private static void UpdateUiState(NMainMenu? mainMenu, string message)
 	{
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu))
 		{
 			return;
 		}
 		Control nodeOrNull = ((Node)mainMenu).GetNodeOrNull<Control>(RootName);
-		Label nodeOrNull2 = nodeOrNull?.GetNodeOrNull<Label>("VBox/" + SaveSyncContentName + "/" + StatusLabelName);
+		Label? nodeOrNull2 = nodeOrNull?.GetNodeOrNull<Label>("VBox/" + SaveSyncContentName + "/" + StatusLabelName);
 		if (nodeOrNull2 == null)
 		{
 			return;

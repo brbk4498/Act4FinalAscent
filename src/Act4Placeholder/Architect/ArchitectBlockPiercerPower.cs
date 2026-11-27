@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ArchitectBlockPiercerPower.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: After each of the Architect's attacks is blocked by players, deals 25% of the blocked amount as unblockable pierce damage to the blocking target.
 // ZH: 每次建筑师攻击被玩家格挡后，对格挡目标造成被格挡伤害25%的无法格挡穿透伤害。

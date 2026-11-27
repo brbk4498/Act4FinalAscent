@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ShadowNecrobinder.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Shadow Champion variant of the Necrobinder: applies PiercingWail to all players on its buff move, and applies Weak plus Vulnerable on its hex move.
 // ZH: 亡灵缚者的「影子冠军」变体：增益行动对所有玩家施加穿刺哀鸣，诅咒行动施加虚弱与易伤。
@@ -38,7 +38,7 @@ public sealed class ShadowNecrobinder : ArchitectShadowChampion
 	protected override async Task BuffMove(IReadOnlyList<Creature> _)
 	{
 		await base.BuffMove(_);
-		await PowerCmd.Apply<PiercingWailPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 8m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<PiercingWailPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 8m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 
 	protected override async Task HexMove(IReadOnlyList<Creature> targets)
@@ -48,7 +48,7 @@ public sealed class ShadowNecrobinder : ArchitectShadowChampion
 			await HeavyMove(targets);
 			return;
 		}
-		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}
 }

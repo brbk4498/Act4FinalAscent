@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // HookModifyCardRewardCreationOptionsPatch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches Hook.ModifyCardRewardCreationOptions to upgrade card rarity odds in Act 4 combat rewards, shifting Common card odds toward Uncommon and Uncommon toward Rare.
 // ZH: 补丁修改Hook.ModifyCardRewardCreationOptions，在第四幕战斗奖励中提升卡牌稀有度概率，将普通卡池升至罕见，罕见卡池升至史诗。
@@ -17,7 +17,7 @@ internal static class HookModifyCardRewardCreationOptionsPatch
 {
 	private static void Postfix(IRunState runState, Player player, ref CardCreationOptions __result)
 	{
-		RunState val = runState as RunState;
+		RunState? val = runState as RunState;
 		if (val == null || val.GameMode == GameMode.Blitz || !ModSupport.IsAct4Placeholder(val) || (object)player.RunState != val || (int)__result.Source != 1 || __result.CardPoolFilter != null)
 		{
 			return;

@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Act4RoyalTreasury.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Act 4 Royal Treasury reward event offering a sequence of relic, gold, card, and potion choices with a final themed bonus bundle selection.
 // ZH: 第四幕「皇家金库」奖励事件，按顺序提供圣物、金币、卡牌和药水选项，并以一个主题奖励包作为最终选择。
@@ -31,7 +31,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 
 	private sealed class RoyalExtraRelicChoice
 	{
-		public ModelId RelicId { get; init; }
+		public required ModelId RelicId { get; init; }
 
 		public string Name { get; init; } = string.Empty;
 
@@ -59,10 +59,10 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 	private bool _weakestBonusEligible;
 
 	// NOTE: Intentionally disconnected - part of the extra relic draft flow that may be reconnected in a future update.
-	private string? _selectedFinalBlessingTitle;
+
 
 	// NOTE: Intentionally disconnected - part of the extra relic draft flow that may be reconnected in a future update.
-	private string? _selectedFinalBlessingDescription;
+
 
 	private List<RoyalFinalBonus>? _selectedFinalBonuses;
 
@@ -206,7 +206,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 
 	private async Task GainFinalMaxHpBonusAsync()
 	{
-		Player owner = ((EventModel)this).Owner;
+		Player? owner = ((EventModel)this).Owner;
 		if (owner?.Creature != null)
 		{
 			await CreatureCmd.GainMaxHp(owner.Creature, GetRoundedFinalMaxHpBonus(owner.Creature.MaxHp));
@@ -215,8 +215,8 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 
 	private async Task GainFinalFullHealAsync()
 	{
-		Player owner = ((EventModel)this).Owner;
-		Creature creature = owner?.Creature;
+		Player? owner = ((EventModel)this).Owner;
+		Creature? creature = owner?.Creature;
 		if (creature == null)
 		{
 			return;
@@ -241,7 +241,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 			return _selectedFinalBonuses;
 		}
 		List<RoyalFinalBonus> obj = new List<RoyalFinalBonus>();
-		obj.Add(RoyalFinalBonus.TheCourier);
+		if (!IsBlitz) obj.Add(RoyalFinalBonus.TheCourier);
 		obj.Add(RoyalFinalBonus.BloodPotion);
 		List<RoyalFinalBonus> val = obj;
 		Rng val2 = GetStableRunRng("royal_final_bonuses");
@@ -256,7 +256,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 			val3[num3] = royalFinalBonus;
 			val[num4] = royalFinalBonus2;
 		}
-		Player owner2 = ((EventModel)this).Owner;
+		Player? owner2 = ((EventModel)this).Owner;
 		int? obj3;
 		if (owner2 == null)
 		{
@@ -267,7 +267,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 			IRunState runState2 = owner2.RunState;
 			obj3 = ((runState2 != null) ? new int?(((IReadOnlyCollection<Player>)((IPlayerCollection)runState2).Players).Count) : ((int?)null));
 		}
-		RunState val4 = ((EventModel)this).Owner?.RunState as RunState;
+		RunState? val4 = ((EventModel)this).Owner?.RunState as RunState;
 		int num5 = (ModSupport.IsBrutalAct4(val4) ? 1 : (((obj3 ?? 1) > 1) ? 1 : 2));
 		num5 = Math.Clamp(num5, 1, 2);
 		_selectedFinalBonuses = val.Take(num5).ToList();
@@ -446,7 +446,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 
 	private Rng GetFinalRelicRng()
 	{
-		RunState runState = ((EventModel)this).Owner?.RunState as RunState;
+		RunState? runState = ((EventModel)this).Owner?.RunState as RunState;
 		ulong num = runState?.Rng?.Seed ?? 0u;
 		ulong ownerNetId = ((EventModel)this).Owner?.NetId ?? 0uL;
 		return new Rng(StableHash32($"royal_final_relic:{num}:{ownerNetId}"));

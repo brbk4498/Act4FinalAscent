@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // RewardsSetWithRewardsFromRoomPatch.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Patches RewardsSet.WithRewardsFromRoom to append gold rewards to Act 4 non-boss combat rooms: 55-90 gold for normal fights and 110-160 gold for elite fights.
 // ZH: 补丁修改RewardsSet.WithRewardsFromRoom，在第四幕非Boss战斗奖励中追加金币：普通战55-90金，精英战110-160金。
@@ -17,7 +17,12 @@ internal static class RewardsSetWithRewardsFromRoomPatch
 	private static void Postfix(RewardsSet __instance, AbstractRoom room)
 	{
 		IRunState runState = __instance.Player.RunState;
-		RunState val = runState as RunState;
+		RunState? val = runState as RunState;
+		if (AscentBalance.IsBlitzAscent(val))
+		{
+			__instance.Rewards.RemoveAll(reward => reward is GoldReward);
+			return;
+		}
 		if (val != null && ModSupport.IsAct4Placeholder(val) && room is CombatRoom && (int)room.RoomType != 3)
 		{
 			RoomType roomType = room.RoomType;

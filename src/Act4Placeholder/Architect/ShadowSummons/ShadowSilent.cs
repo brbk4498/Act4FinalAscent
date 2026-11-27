@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // ShadowSilent.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Shadow Champion variant of the Silent: poisons all hit players after both its heavy attack and multi-attack, with higher poison stacks on the multi-attack.
 // ZH: 刺客的「影子冠军」变体：重击和多段攻击命中后均对玩家施加中毒，多段攻击的中毒层数更高。
