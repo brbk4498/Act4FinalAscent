@@ -34,8 +34,9 @@ Start a disposable singleplayer run with the mode, character, ascension and deck
 | `ascent library` | Library book buffs |
 | `ascent shop` | Merchant |
 | `ascent boss` | Fresh Architect fight with your current deck/items |
+| `ascent admin` | Enable the original admin HP, energy, powers and test cards |
 
-Commands reject combat, room transitions and multiplayer. They mark the run custom before jumping, which locks base-game achievements and ascension unlocks. They do not grant the legacy admin HP, energy, damage or cards. They modify the active run; explicitly repeating supply commands can grant repeat rewards. A starter deck alone is not a representative balance test. Build a loadout through the supply commands or use a prepared disposable run.
+Commands reject combat, room transitions and multiplayer. They mark the run custom before jumping, which locks base-game achievements and ascension unlocks. Only `ascent admin` grants the legacy admin boosts: at least 6 energy, +50 max/current HP, and combat powers of 90 Strength, 50 Vigor, 20 Dexterity and 20 Envenom, plus test cards. Run it once, then use `ascent boss`. Other shortcuts do not activate admin mode. Admin remains active for subsequent fights in that run. Repeating the command while already enabled does not stack the activation bonus. They modify the active run; explicitly repeating supply commands can grant repeat rewards. A starter deck alone is not a representative balance test. Build a loadout through the supply commands or use a prepared disposable run.
 
 ## Build
 

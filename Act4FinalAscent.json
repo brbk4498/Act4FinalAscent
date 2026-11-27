@@ -3,7 +3,7 @@
   "name": "Act 4: Final Ascent",
   "author": "Act 4: Final Ascent Contributors",
   "description": "The Architect and a full Act 4 route, updated for STS2 0.114. Standard runs use the branching Final Ascent map; Blitz Act 4 adds supply choices and two shops on a linear route, with shorter Architect phases.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "has_dll": true,
   "has_pck": true,
   "affects_gameplay": true,

@@ -11,18 +11,18 @@ using MegaCrit.Sts2.Core.Runs;
 
 namespace Act4Placeholder;
 
-// Explicit testing only: never grants the legacy admin mode's huge HP/energy/damage bonuses.
+// Explicit singleplayer testing; admin bonuses require the separate admin subcommand.
 public sealed class AscentTestConsoleCmd : AbstractConsoleCmd
 {
  public override string CmdName => "ascent";
- public override string Args => "<route|boss|cache|treasury|library|shop>";
+ public override string Args => "<route|boss|cache|treasury|library|shop|admin>";
  public override string Description => "Test Final Ascent with your current deck. Singleplayer only; marks this run custom.";
  public override bool IsNetworked => false;
  public override bool DebugOnly => false;
  private static bool _busy;
  public override CmdResult Process(Player? issuingPlayer, string[] args)
  {
-  if (args.Length != 1 || Array.IndexOf(new[] {"route","boss","cache","treasury","library","shop"}, args[0]) < 0)
+  if (args.Length != 1 || Array.IndexOf(new[] {"route","boss","cache","treasury","library","shop","admin"}, args[0]) < 0)
    return new CmdResult(false, "Usage: ascent " + Args + ". Use a disposable run; this changes its progression.");
   var manager = RunManager.Instance;
   var state = manager?.DebugOnlyGetState();
@@ -39,6 +39,10 @@ public sealed class AscentTestConsoleCmd : AbstractConsoleCmd
  {
   try {
    typeof(RunState).GetProperty(nameof(RunState.IsCustomGame))!.SetValue(state, true);
+   if (target == "admin") {
+    await ModSupport.EnableAdminModeAsync(state.Players[0]);
+    return;
+   }
    ModSupport.AppendAct4Placeholder(state);
    if (state.CurrentActIndex != 3) await manager.EnterAct(3);
    if (target == "route") {
