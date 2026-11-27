@@ -1,33 +1,62 @@
 # STS2 0.114 compatibility fork
 
-This fork keeps the original Act4FinalAscent mod ID and integrates Standard and Blitz into one mod. It targets the installed Windows game API, version 0.114.0.
+One integrated Act4FinalAscent mod supports Standard and Blitz. This is an experimental port targeting the installed Windows game API, version 0.114.0.
 
-## Routes
+## Routes and balance scope
 
-Standard retains Final Ascent's branching map and extra reward events.
+Only Final Ascent's fourth act receives these changes. Vanilla Blitz Acts 1-3, their maps, merchants, monsters and bosses are unchanged. Standard Ascent keeps its branching map and original boss numbers.
 
-Blitz retains the game's native `BlitzActMap`: Ancient/start, two combats, shop, elite, treasure, rest, then the Architect boss. Standard-only row-based reward replacements and rarity changes do not run in Blitz. Act 4 room generation uses the current game mode, and saved route topology and history keep Blitz identity.
+Blitz Ascent uses the native concrete BlitzActMap with a custom linear sequence:
+
+Start → Empyreal Cache → combat → shop → elite → Royal Treasury → second shop → rest → Grand Library → Architect.
+
+The supply rooms reuse Standard Ascent's existing events, including the opening relic/potion/gold choices and library book buffs. The random three-way branch becomes a guaranteed shop. Both shops use native Blitz merchants; combat rewards keep native Blitz rarity rules.
+
+Existing saves keep their saved map topology. Start a new Act 4, or use `ascent route` in a disposable test run, to receive the new rooms.
+
+## Initial tuning
+
+Inspection of the installed 0.114 game code found no general Blitz-only reduction in vanilla boss HP/damage. Blitz changes preparation/rewards and maps Tough Enemies to Blitz 3 and Deadly Enemies to Blitz 4. Ascent's +5% HP/damage modifiers now respect those thresholds inside Act 4; Standard retains thresholds 8/9.
+
+For Blitz Act 4 only, the Architect's initial HP is multiplied by 0.75 before taking the phase-one snapshot. Subsequent phases derive from that snapshot once. Solo level-zero phase HP without Brutal becomes 300/501/600/1350, down from 400/668/800/1800. Powered attack damage in the Architect encounter, including summons, receives a 0.90 multiplier before existing flat reductions/floors. Strength, status effects and non-attack damage are not blanket-reduced.
+
+These are initial tuning targets, not proof of balance. Restoring the missing preparation is the primary correction. All four phases and different decks/player counts still need gameplay trials.
+
+## Quick testing
+
+Start a disposable singleplayer run with the mode, character, ascension and deck you want to test. Open the built-in console using backtick, next to 1 on a US keyboard.
+
+| Command | Destination |
+| --- | --- |
+| `ascent route` | Rebuild Act 4 and enter its opening supply event |
+| `ascent cache` | Opening relic/potion/gold choices |
+| `ascent treasury` | Royal Treasury rewards |
+| `ascent library` | Library book buffs |
+| `ascent shop` | Merchant |
+| `ascent boss` | Fresh Architect fight with your current deck/items |
+
+Commands reject combat, room transitions and multiplayer. They mark the run custom before jumping, which locks base-game achievements and ascension unlocks. They do not grant the legacy admin HP, energy, damage or cards. They modify the active run; explicitly repeating supply commands can grant repeat rewards. A starter deck alone is not a representative balance test. Build a loadout through the supply commands or use a prepared disposable run.
 
 ## Build
 
-Use PowerShell with a .NET SDK and the .NET 9 runtime installed:
+Install a .NET SDK and the .NET 9 runtime, then run in PowerShell:
 
 ```powershell
 .\build_current.ps1 -RunChecks
 ```
 
-Supply `-GameDir` if Steam is installed elsewhere. Compilation references locally installed game assemblies; it does not copy them into the output or repository. The SDK project is for IDE use; this script also permits compilation with an installed .NET 8 SDK compiler against the game's .NET 9 assemblies.
+Supply `-GameDir` for another Steam library. The script supports the installed .NET 8 SDK compiler by referencing the game's .NET 9 assemblies. The SDK project targets .NET 9 for IDE use. No game assemblies are copied into output or source control.
 
-For a runnable local package, supply the unchanged asset pack from your existing Final Ascent installation:
+Package using the unchanged asset pack from an existing Final Ascent installation:
 
 ```powershell
 .\build_current.ps1 -RunChecks -AssetPack 'C:\path\to\Act4FinalAscent.pck'
 ```
 
-The ZIP appears under `artifacts`. No Workshop files or saves are changed by this script. The original Godot asset-building workflow remains in `build_mod.ps1`.
+The ZIP is under `artifacts`. This script does not install the mod or alter saves. The original Godot asset-building workflow remains in `build_mod.ps1`.
 
-## Validation and limits
+## Verification limits
 
-The source compiles against 0.114.0. Isolated managed checks cover native Blitz map preservation, node ordering, boss termination, map save/reload, history mode, and save-slot labels. They use synthetic state and do not load or modify player saves.
+Compilation and isolated managed checks cover native-map compatibility, normal Blitz act preservation, Ascent room order, save/reload, balance scope, all Blitz/Standard ascension thresholds, history mode and save labels. Tests use synthetic state and do not modify player saves.
 
-This is an experimental compatibility port, not a completed in-game certification. Combat balance, multiplayer synchronization, the Act 3 transition, and a complete victory/save/resume run still need gameplay testing. The inherited code has nullable compiler warnings; a successful build does not prove every runtime path is correct. Avoid loading an important existing run for the first trial.
+Full combat, the test-room transitions, victory/resume and multiplayer synchronization still require in-game validation. Inherited nullable compiler warnings remain; a successful build does not prove every runtime path correct.

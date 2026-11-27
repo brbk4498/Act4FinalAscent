@@ -1,4 +1,4 @@
-//=============================================================================
+﻿//=============================================================================
 // ModSupport.cs | Act4Placeholder - Slay the Spire 2 Mod
 // EN: Central support library for Act 4: manages run snapshots, boss-victory tracking, save file helpers, admin debug buttons, and the core ProceedToAct4Async transition logic.
 // ZH: 第四幕核心支持库：管理跑图快照、Boss胜利记录、存档辅助方法、管理员调试按钮及进入第四幕的异步过渡逻辑。
@@ -2606,7 +2606,7 @@ internal static class ModSupport
 	/// ZH: 升华8+：所有第四幕敌人固定+5%HP，与残酷模式无关。
 	internal static decimal GetAct4Ascension8HpMultiplier(RunState? runState)
 	{
-		if (runState == null || runState.AscensionLevel < 8) return 1m;
+		if (runState == null || !AscentBalance.HasToughEnemies(runState)) return 1m;
 		return 1m + Act4Config.Ascension8HpBonus;
 	}
 
@@ -2614,7 +2614,7 @@ internal static class ModSupport
 	/// ZH: 升华9+：所有第四幕敌人固定+5%伤害，与残酷模式无关。
 	internal static decimal GetAct4Ascension9DmgMultiplier(RunState? runState)
 	{
-		if (runState == null || runState.AscensionLevel < 9) return 1m;
+		if (runState == null || !AscentBalance.HasDeadlyEnemies(runState)) return 1m;
 		return 1m + Act4Config.Ascension9DmgBonus;
 	}
 

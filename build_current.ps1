@@ -35,7 +35,7 @@ try {
         New-Item -ItemType Directory -Force $package | Out-Null
         Copy-Item artifacts\Act4FinalAscent.dll,Act4FinalAscent.json -Destination $package
         Copy-Item -LiteralPath $AssetPack -Destination (Join-Path $package 'Act4FinalAscent.pck')
-        Compress-Archive -Path $package -DestinationPath artifacts\Act4FinalAscent-0.3.0.zip -Force
-        Write-Host 'Package: artifacts/Act4FinalAscent-0.3.0.zip'
+        Compress-Archive -Path $package -DestinationPath artifacts\Act4FinalAscent-0.3.1.zip -Force
+        Write-Host 'Package: artifacts/Act4FinalAscent-0.3.1.zip'
     }
 } finally { Pop-Location }

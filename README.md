@@ -1,6 +1,6 @@
 # Act 4: Final Ascent
 
-**Experimental STS2 0.114 + integrated Blitz fork.** See [compatibility, build instructions, and test limits](COMPATIBILITY.md). Standard retains its branching route; Blitz retains the native linear route.
+**Experimental STS2 0.114 + integrated Blitz fork.** See [compatibility, build instructions, and test limits](COMPATIBILITY.md). Standard retains its branching route; Blitz Ascent uses a linear supply route with two shops; normal Blitz acts are unchanged.
 
 
 <p align="center">

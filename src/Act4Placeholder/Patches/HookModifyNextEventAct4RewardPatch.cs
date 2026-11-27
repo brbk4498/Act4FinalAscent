@@ -17,7 +17,7 @@ internal static class HookModifyNextEventAct4RewardPatch
 	private static void Postfix(IRunState runState, ref EventModel __result)
 	{
 		RunState val = runState as RunState;
-		if (val != null && val.GameMode != GameMode.Blitz && ModSupport.IsAct4Placeholder(val) && val.CurrentMapCoord.HasValue)
+		if (val != null && ModSupport.IsAct4Placeholder(val) && val.CurrentMapCoord.HasValue)
 		{
 			MapCoord value = val.CurrentMapCoord.Value;
 			if (value.row == 1)

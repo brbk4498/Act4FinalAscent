@@ -258,6 +258,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			: (soloHp * (decimal)playerCount * Act4Config.ArchitectMpPerPlayerScaling));
 		RunState runState = CurrentRunState();
 		hp *= ModSupport.GetAct4Ascension8HpMultiplier(runState);
+		if (AscentBalance.IsBlitzAscent(runState)) hp *= AscentBalance.BlitzArchitectHpFactor;
 		if (ModSupport.IsBrutalAct4(runState))
 		{
 			hp *= ModSupport.GetAct4BrutalHpMultiplierForPlayers(playerCount);

@@ -1,0 +1,64 @@
+using System;
+using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.DevConsole;
+using MegaCrit.Sts2.Core.DevConsole.ConsoleCommands;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+
+namespace Act4Placeholder;
+
+// Explicit testing only: never grants the legacy admin mode's huge HP/energy/damage bonuses.
+public sealed class AscentTestConsoleCmd : AbstractConsoleCmd
+{
+ public override string CmdName => "ascent";
+ public override string Args => "<route|boss|cache|treasury|library|shop>";
+ public override string Description => "Test Final Ascent with your current deck. Singleplayer only; marks this run custom.";
+ public override bool IsNetworked => false;
+ public override bool DebugOnly => false;
+ private static bool _busy;
+ public override CmdResult Process(Player? issuingPlayer, string[] args)
+ {
+  if (args.Length != 1 || Array.IndexOf(new[] {"route","boss","cache","treasury","library","shop"}, args[0]) < 0)
+   return new CmdResult(false, "Usage: ascent " + Args + ". Use a disposable run; this changes its progression.");
+  var manager = RunManager.Instance;
+  var state = manager?.DebugOnlyGetState();
+  if (manager == null || state == null || !manager.IsInProgress)
+   return new CmdResult(false, "Start a disposable singleplayer run first.");
+  if (_busy || manager.IsChangingRooms || CombatManager.Instance.IsInProgress)
+   return new CmdResult(false, "Wait until combat and room transitions have finished.");
+  if (state.Players.Count != 1)
+   return new CmdResult(false, "Ascent shortcuts are singleplayer-only.");
+  _busy = true;
+  return new CmdResult(JumpAsync(manager, state, args[0]), true, "Entering Ascent test: " + args[0] + ". This run is now custom.");
+ }
+ private static async Task JumpAsync(RunManager manager, RunState state, string target)
+ {
+  try {
+   typeof(RunState).GetProperty(nameof(RunState.IsCustomGame))!.SetValue(state, true);
+   ModSupport.AppendAct4Placeholder(state);
+   if (state.CurrentActIndex != 3) await manager.EnterAct(3);
+   if (target == "route") {
+    // A route test starts a fresh Act 4 map; it does not duplicate existing supply rewards silently.
+    state.ClearVisitedMapCoordsDebug();
+    await manager.GenerateMap();
+    await manager.EnterMapCoord(new MapCoord(3, 1));
+    return;
+   }
+   AbstractModel? model = target switch {
+    "boss" => ModelDb.Encounter<Act4ArchitectBossEncounter>().ToMutable(),
+    "treasury" => ModelDb.Event<Act4RoyalTreasury>(),
+    "library" => ModelDb.Event<Act4GrandLibraryEvent>(),
+    "shop" => null,
+    _ => ModelDb.Event<Act4EmpyrealCache>()
+   };
+   // Use explicit models so repeated tests and saves with the previous route also work.
+   if (target == "boss")
+    await manager.EnterMapCoordDebug(state.Map.BossMapPoint.coord, RoomType.Boss, MapPointType.Boss, model);
+   else await manager.EnterRoomDebug(target == "shop" ? RoomType.Shop : RoomType.Event, model: model);
+  } finally { _busy = false; }
+ }
+}

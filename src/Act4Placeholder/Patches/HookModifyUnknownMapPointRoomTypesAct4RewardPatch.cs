@@ -17,7 +17,7 @@ internal static class HookModifyUnknownMapPointRoomTypesAct4RewardPatch
 	private static void Postfix(IRunState runState, ref IReadOnlySet<RoomType> __result)
 	{
 		RunState val = runState as RunState;
-		if (val != null && val.GameMode != GameMode.Blitz && ModSupport.IsAct4Placeholder(val) && val.CurrentMapCoord.HasValue)
+		if (val != null && ModSupport.IsAct4Placeholder(val) && val.CurrentMapCoord.HasValue)
 		{
 			int row = val.CurrentMapCoord.Value.row;
 			if (row == 1 || row == 5 || row == 8)

@@ -28,6 +28,10 @@ internal static class HookModifyDamagePatch
 			return;
 		}
 		__result *= ModSupport.GetAct4DamageMultiplier(val);
+		// Reduce powered attacks in this encounter only, including its summons, in Blitz Act 4.
+		if (AscentBalance.IsBlitzAscent(val) && val.CurrentRoom is CombatRoom bossRoom
+			&& bossRoom.Encounter is Act4ArchitectBossEncounter)
+			__result *= AscentBalance.BlitzBossAttackFactor;
 		// EN: Architect ×0.8 softener disabled, the global ×1.2 it was compensating for has also been removed.
 		//     Re-enable both together if a global Act 4 hardness boost is reintroduced.
 		// ZH: 建筑师×0.8减弱已禁用——其补偿的全局×1.2也已移除。如需重新引入全局强度加成，两者需同步开启。
