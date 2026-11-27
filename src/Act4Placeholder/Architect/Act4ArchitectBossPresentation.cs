@@ -391,7 +391,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 
 		// No book stolen  -  generic randomised opening.
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		int speechIndex = (int)((seed + combatId) % 3u);
 		return speechIndex switch
@@ -527,7 +527,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		t.TweenCallback(Callable.From(() => { if (GodotObject.IsInstanceValid(old)) old.QueueFree(); }));
 	}
 
-	private void EnsureLegendVfx(CombatState combatState)
+	private void EnsureLegendVfx(ICombatState combatState)
 	{
 		RemovePlayerTurnVfx();
 		PackedScene scene = GD.Load<PackedScene>(LegendVfxScenePath);
@@ -819,7 +819,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 							combatCard.DeckVersion = deckCard;
 							combatCards.Add(combatCard);
 						}
-						await CardPileCmd.AddGeneratedCardsToCombat(combatCards, PileType.Draw, addedByPlayer: false);
+						await CardPileCmd.AddGeneratedCardsToCombat(combatCards, PileType.Draw, null);
 					}
 					try
 					{

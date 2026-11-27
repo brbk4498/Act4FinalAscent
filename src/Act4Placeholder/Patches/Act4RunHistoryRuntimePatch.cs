@@ -13,8 +13,9 @@ namespace Act4Placeholder;
 [HarmonyPatch(typeof(NRun), nameof(NRun.ShowGameOverScreen))]
 internal static class Act4RunHistoryRuntimePatch
 {
-	private static void Prefix(SerializableRun serializableRun)
+	private static void Prefix(MegaCrit.Sts2.Core.Entities.Save.PostRunProgressUpdateResult result)
 	{
+		SerializableRun serializableRun = result.run;
 		if (serializableRun == null || serializableRun.Acts == null || serializableRun.Acts.Count <= 3 || serializableRun.StartTime <= 0)
 		{
 			return;

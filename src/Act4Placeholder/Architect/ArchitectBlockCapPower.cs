@@ -22,7 +22,7 @@ internal sealed class ArchitectBlockCapPower : PowerModel
 		return creature != base.Owner;
 	}
 
-	public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource)
+	public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource, MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
 	{
 		if (target != base.Owner || base.Owner.Block <= 0 || !props.HasFlag(ValueProp.Move) || props.HasFlag(ValueProp.Unpowered))
 		{

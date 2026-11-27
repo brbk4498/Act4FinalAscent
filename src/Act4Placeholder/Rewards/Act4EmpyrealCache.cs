@@ -310,7 +310,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 	private Rng GetPerPlayerBundleRng()
 	{
 		RunState? runState = ((EventModel)this).Owner?.RunState as RunState;
-		uint seed = runState?.Rng?.Seed ?? 0u;
+		ulong seed = runState?.Rng?.Seed ?? 0u;
 		ulong ownerNetId = ((EventModel)this).Owner?.NetId ?? 0uL;
 		return new Rng(StableHash32($"empyreal_bundles:{seed}:{ownerNetId}"));
 	}

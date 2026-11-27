@@ -34,9 +34,9 @@ public sealed class ShadowSilent : ArchitectShadowChampion
 
 	private async Task ApplyTotalPoisonAsync(AttackCommand command, decimal amount)
 	{
-		foreach (Creature creature in command.Results.Where((DamageResult result) => result.Receiver.IsPlayer && result.Receiver.IsAlive).Select((DamageResult result) => result.Receiver).Distinct())
+		foreach (Creature creature in command.Results.SelectMany(hit => hit).Where((DamageResult result) => result.Receiver.IsPlayer && result.Receiver.IsAlive).Select((DamageResult result) => result.Receiver).Distinct())
 		{
-			await PowerCmd.Apply<PoisonPower>(creature, amount, base.Creature, null, false);
+			await PowerCmd.Apply<PoisonPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, amount, base.Creature, null, false);
 		}
 	}
 }

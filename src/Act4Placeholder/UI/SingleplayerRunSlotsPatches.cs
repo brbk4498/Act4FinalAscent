@@ -403,7 +403,7 @@ internal static class SingleplayerRunSlotsPatches
 			NAudioManager.Instance?.StopMusic();
 			SerializableRun saveData = readSaveResult.SaveData;
 			RunState runState = RunState.FromSerializable(saveData);
-			RunManager.Instance.SetUpSavedSinglePlayer(runState, saveData);
+			await RunManager.Instance.SetUpSavedSingleplayer(runState, saveData);
 			SfxCmd.Play(runState.Players[0].Character.CharacterTransitionSfx);
 			await NGame.Instance.Transition.FadeOut(0.8f, runState.Players[0].Character.CharacterSelectTransitionPath);
 			NGame.Instance.ReactionContainer.InitializeNetworking(new MegaCrit.Sts2.Core.Multiplayer.NetSingleplayerGameService());
@@ -902,6 +902,7 @@ internal static class SingleplayerRunSlotsPatches
 
 	private static string GetRunTypeLabel(SerializableRun run)
 	{
+		if (run?.GameMode == GameMode.Blitz) return "Blitz Run";
 		if (run?.DailyTime.HasValue == true)
 		{
 			return ModLoc.T("Daily Run", "每日挑战", fra: "Partie quotidienne", deu: "Täglicher Lauf", jpn: "デイリーラン", kor: "데일리 런", por: "Run Diária", rus: "Ежедневный забег", spa: "Partida diaria");

@@ -93,8 +93,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// +1 Slippery, +1 Artifact while the left-side shadows handle the offense.
 		int curSlippery = ((MonsterModel)this).Creature.GetPower<SlipperyPower>()?.Amount ?? 0;
 		int curArtifact = ((MonsterModel)this).Creature.GetPower<ArtifactPower>()?.Amount ?? 0;
-		await PowerCmd.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel)null);
-		await PowerCmd.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + 1), ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<SlipperyPower>(((MonsterModel)this).Creature, (decimal)(curSlippery + 1), ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArtifactPower>(((MonsterModel)this).Creature, (decimal)(curArtifact + 1), ((MonsterModel)this).Creature, (CardModel)null);
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 	}
 
@@ -173,7 +173,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			return;
 		}
 		int nextAmount = Math.Max(0, ((PowerModel)oblivionPower).Amount - 1);
-		await PowerCmd.SetAmount<ArchitectOblivionPower>(((MonsterModel)this).Creature, (decimal)nextAmount, ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArchitectOblivionPower>(((MonsterModel)this).Creature, (decimal)nextAmount, ((MonsterModel)this).Creature, (CardModel)null);
 		UpdatePhaseFourBackgroundOverlayOpacity();
 		UpdatePhaseFourOblivionAuraScale();
 		int selfDamage = Math.Max(1, (int)Math.Ceiling((decimal)((MonsterModel)this).Creature.MaxHp * 0.05m));
@@ -202,16 +202,16 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				// Cursed Tome: Architect does not gain Block Piercer.
 				if (!IsCursedBookChosen())
 				{
-					await PowerCmd.Apply<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel)null, false);
+					await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel)null, false);
 				}
-				await PowerCmd.Apply<ArtifactPower>(((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel)null, false);
+				await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel)null, false);
 
 				// Oblivion countdown complete: empower all surviving linked shadows with +1 Strength.
 				foreach (Creature shadow in ((MonsterModel)this).CombatState?.Enemies ?? Array.Empty<Creature>())
 				{
 					if (shadow.IsAlive && shadow.Monster is Phase4LinkedShadow)
 					{
-						await PowerCmd.Apply<StrengthPower>(shadow, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+						await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), shadow, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
 					}
 				}
 			}
@@ -223,7 +223,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private string GetPhaseFourSpeech(int stage)
 	{
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		int speechIndex = (int)((seed + combatId + (uint)stage) % 2u);
 		return stage switch
@@ -260,7 +260,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private string GetPhaseFourEntrySpeech()
 	{
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		return ((seed + combatId + 11u) % 2u == 0u)
 			? ModLoc.T("No. Not yet.", "不，还没有。",
@@ -275,7 +275,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private string GetPhaseFourShadowSummonSpeech()
 	{
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		return ((seed + combatId + 12u) % 2u == 0u)
 			? ModLoc.T("Rise. Every last one of you.", "起来，全部起来。",
@@ -290,7 +290,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private string GetPhaseFourPostMerchantSpeech()
 	{
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		return ModLoc.T("A little rat here? It will make no difference.", "这里有只小老鼠？这不会有任何区别。",
 			fra: "Un petit rat ici ? Cela ne fera aucune différence.", deu: "Eine kleine Ratte hier? Das macht keinen Unterschied.",
@@ -300,7 +300,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private string GetPhaseFourTurn1Speech()
 	{
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		return ((seed + combatId + 23u) % 3u) switch
 		{
@@ -321,7 +321,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private string GetPlayerPhaseFourReactionSpeech()
 	{
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		return ((seed + combatId + 7u) % 2u == 0u)
 			? ModLoc.T("Did we do it?...", "我们成功了吗？……",
@@ -336,7 +336,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private string GetOblivionChargeSpeech()
 	{
-		uint seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
+		ulong seed = ((MonsterModel)this).Creature?.CombatState?.RunState?.Rng?.Seed ?? 0u;
 		uint combatId = ((MonsterModel)this).Creature?.CombatId ?? 0u;
 		return ((seed + combatId + 19u) % 2u == 0u)
 			? ModLoc.T("I will send you to OBLIVION.", "我会把你们送入湮灭。",
@@ -509,7 +509,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 					combatCard.DeckVersion = deckCard;
 					combatCards.Add(combatCard);
 				}
-				await CardPileCmd.AddGeneratedCardsToCombat(combatCards, PileType.Draw, addedByPlayer: false);
+				await CardPileCmd.AddGeneratedCardsToCombat(combatCards, PileType.Draw, null);
 			}
 
 			// Shuffle the draw pile, then deal a starting hand.

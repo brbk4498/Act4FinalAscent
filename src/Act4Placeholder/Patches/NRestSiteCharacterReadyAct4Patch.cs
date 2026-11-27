@@ -39,7 +39,9 @@ internal static class NRestSiteCharacterReadyAct4Patch
 			foreach (Node2D spineNode in __instance.GetChildren().OfType<Node2D>()
 			                                       .Where(n => n.GetClass() == "SpineSprite"))
 			{
-				MegaTrackEntry entry = new MegaSprite(spineNode).GetAnimationState().SetAnimation("glory_loop");
+				var state = new MegaSprite(spineNode).GetAnimationState();
+				state.SetAnimation("glory_loop");
+				MegaTrackEntry entry = state.GetCurrent(0);
 				entry?.SetTrackTime(entry.GetAnimationEnd() * Rng.Chaotic.NextFloat());
 			}
 

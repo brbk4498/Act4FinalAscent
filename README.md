@@ -1,4 +1,7 @@
-﻿# Act 4: Final Ascent
+# Act 4: Final Ascent
+
+**Experimental STS2 0.114 + integrated Blitz fork.** See [compatibility, build instructions, and test limits](COMPATIBILITY.md). Standard retains its branching route; Blitz retains the native linear route.
+
 
 <p align="center">
   <img src="docs/images/modimg_1.png" alt="Act 4 Final Ascent preview" width="960" />

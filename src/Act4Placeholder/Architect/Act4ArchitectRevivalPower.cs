@@ -55,7 +55,7 @@ internal sealed class Act4ArchitectRevivalPower : PowerModel
 		return false;
 	}
 
-	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, bool wasRemovalPrevented, float deathAnimLength)
+	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? cardSource, bool wasRemovalPrevented, float deathAnimLength)
 	{
 		if (wasRemovalPrevented || creature != ((PowerModel)this).Owner)
 		{

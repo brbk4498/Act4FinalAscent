@@ -28,7 +28,7 @@ public sealed class ShadowIronclad : ArchitectShadowChampion
 	protected override async Task BuffMove(IReadOnlyList<Creature> _)
 	{
 		await base.BuffMove(_);
-		await PowerCmd.Apply<PlatingPower>(((MonsterModel)this).Creature, ((MonsterModel)this).CombatState.Players.Count * 20, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<PlatingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, ((MonsterModel)this).CombatState.Players.Count * 20, ((MonsterModel)this).Creature, (CardModel)null, false);
 	}
 
 	protected override async Task HexMove(IReadOnlyList<Creature> targets)
@@ -38,6 +38,6 @@ public sealed class ShadowIronclad : ArchitectShadowChampion
 			await HeavyMove(targets);
 			return;
 		}
-		await PowerCmd.Apply<VulnerablePower>(CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
 	}
 }

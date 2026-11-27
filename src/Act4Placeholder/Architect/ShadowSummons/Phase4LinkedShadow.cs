@@ -103,9 +103,9 @@ public abstract class Phase4LinkedShadow : ArchitectShadowChampion
 			}
 		}
 		if (IsRightSideShadow)
-			await PowerCmd.Apply<BackAttackRightPower>(((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<BackAttackRightPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
 		else
-			await PowerCmd.Apply<BackAttackLeftPower>(((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+			await PowerCmd.Apply<BackAttackLeftPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
 	}
 
 	// No HEX debuffs, no per-attack side effects.

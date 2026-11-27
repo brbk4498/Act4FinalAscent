@@ -288,7 +288,7 @@ public abstract class Act4RewardEventBase : EventModel
 
 	private string GetRunKey()
 	{
-		uint runSeed = ((EventModel)this).Owner?.RunState?.Rng?.Seed ?? 0u;
+		ulong runSeed = ((EventModel)this).Owner?.RunState?.Rng?.Seed ?? 0u;
 		ulong ownerNetId = ((EventModel)this).Owner?.NetId ?? 0uL;
 		// Include owner NetId + event prefix so per-player non-shared events are
 		// stable across host/client even if local player list ordering differs.

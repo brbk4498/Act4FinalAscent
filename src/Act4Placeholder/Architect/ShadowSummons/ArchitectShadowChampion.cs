@@ -159,7 +159,7 @@ public abstract class ArchitectShadowChampion : MonsterModel
 
 	protected virtual async Task BuffMove(IReadOnlyList<Creature> _)
 	{
-		await PowerCmd.SetAmount<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, 5m, ((MonsterModel)this).Creature, (CardModel)null);
+		await PowerCompatibility.SetAmount<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, 5m, ((MonsterModel)this).Creature, (CardModel)null);
 	}
 
 	protected virtual Task MultiMove(IReadOnlyList<Creature> _)
@@ -180,8 +180,8 @@ public abstract class ArchitectShadowChampion : MonsterModel
 
 	protected virtual async Task HexMove(IReadOnlyList<Creature> _)
 	{
-		await PowerCmd.Apply<WeakPower>(CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<StrengthPower>(((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
 	}
 
 	protected virtual Task AfterHeavyAttackAsync(AttackCommand command)

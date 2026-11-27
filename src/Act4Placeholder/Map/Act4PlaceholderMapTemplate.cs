@@ -19,6 +19,10 @@ namespace Act4Placeholder;
 
 public sealed class Act4PlaceholderMapTemplate : ActModel
 {
+	public override int Index => 3;
+	public override bool IsDefault => false;
+	public override bool IsUnlocked(UnlockState unlockState) => true;
+
 	private static Glory GloryAct => ModelDb.Act<Glory>();
 
 	public override string ChestOpenSfx => ((ActModel)GloryAct).ChestOpenSfx;

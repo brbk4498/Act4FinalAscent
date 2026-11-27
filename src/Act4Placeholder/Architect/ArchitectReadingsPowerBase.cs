@@ -71,10 +71,10 @@ internal abstract class ArchitectReadingsPowerBase : PowerModel
 		if (_cardsSeen < GetTriggerThreshold()) return;
 		_cardsSeen = 0;
 		Flash();
-		await PowerCmd.Apply<VigorPower>(base.Owner, base.Amount, base.Owner, null);
+		await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), base.Owner, base.Amount, base.Owner, null);
 	}
 
-	public override async Task AfterAttack(AttackCommand command)
+	public override async Task AfterAttack(MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext choiceContext, AttackCommand command)
 	{
 		if (command.Attacker == base.Owner)
 		{

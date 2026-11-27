@@ -35,7 +35,7 @@ internal sealed class ArchitectBlockPiercerPower : PowerModel
 		await Task.CompletedTask;
 	}
 
-	public override async Task AfterAttack(AttackCommand command)
+	public override async Task AfterAttack(MegaCrit.Sts2.Core.GameActions.Multiplayer.PlayerChoiceContext choiceContext, AttackCommand command)
 	{
 		if (command.Attacker != base.Owner || command.TargetSide == base.Owner.Side || !IsPoweredAttack(command.DamageProps))
 		{
@@ -46,7 +46,7 @@ internal sealed class ArchitectBlockPiercerPower : PowerModel
 		//     whether the block was overwhelmed.  Pierce only fires when block fully absorbed the
 		//     attack (unblockedDamage == 0); if the player already took direct HP loss the block
 		//     already failed and no extra pierce is warranted.
-		foreach (IGrouping<Creature, DamageResult> targetResults in command.Results
+		foreach (IGrouping<Creature, DamageResult> targetResults in command.Results.SelectMany(hit => hit)
 			.Where((DamageResult result) => result.Receiver != null && result.Receiver.Side != base.Owner.Side)
 			.GroupBy((DamageResult result) => result.Receiver))
 		{
@@ -75,7 +75,7 @@ internal sealed class ArchitectBlockPiercerPower : PowerModel
 				continue;
 			}
 			int pierceDamage = Math.Max(1, (int)Math.Ceiling((decimal)blockedThisAttack * 0.25m));
-			await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(), hitTarget, pierceDamage, ValueProp.Unblockable | ValueProp.Unpowered, base.Owner, null);
+			await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(), hitTarget, pierceDamage, ValueProp.Unblockable | ValueProp.Unpowered, base.Owner);
 			piercedAnyBlock = true;
 		}
 		if (piercedAnyBlock)
@@ -84,7 +84,7 @@ internal sealed class ArchitectBlockPiercerPower : PowerModel
 		}
 	}
 
-	public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
+	public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Entities.Creatures.Creature> creatures)
 	{
 		if (side == base.Owner.Side)
 		{

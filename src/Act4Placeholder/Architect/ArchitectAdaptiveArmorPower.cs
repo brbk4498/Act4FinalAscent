@@ -22,7 +22,7 @@ internal sealed class ArchitectAdaptiveArmorPower : PowerModel
 
 	/// EN: Cap every incoming hit on the Architect at 999 damage.
 	/// ZH: 将建筑师受到的每次攻击伤害上限限制为999。
-	public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource)
+	public override decimal ModifyDamageCap(Creature? target, ValueProp props, Creature? dealer, CardModel? cardSource, MegaCrit.Sts2.Core.Entities.Cards.CardPlay? cardPlay)
 	{
 		if (target != base.Owner)
 		{

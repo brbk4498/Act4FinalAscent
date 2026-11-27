@@ -17,6 +17,7 @@ internal static class RunManagerCreateRoomAct4TreasurePatch
 	private static bool Prefix(RunManager __instance, RoomType roomType, MapPointType mapPointType, ref AbstractRoom __result)
 	{
 		RunState? state = __instance.DebugOnlyGetState();
+		if (state?.CurrentActIndex != 3) return true;
 		bool isActiveAct4 = ModSupport.IsAct4Placeholder(state);
 		bool hasArchitectFinalAct = ModSupport.IsAct4ArchitectConfigured(state, 3);
 		if (!isActiveAct4 && !hasArchitectFinalAct)
@@ -32,7 +33,7 @@ internal static class RunManagerCreateRoomAct4TreasurePatch
 		{
 			return true;
 		}
-		if (roomType != RoomType.Treasure)
+		if (state.GameMode == GameMode.Blitz || roomType != RoomType.Treasure)
 		{
 			return true;
 		}

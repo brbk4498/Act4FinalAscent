@@ -447,7 +447,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 	private Rng GetFinalRelicRng()
 	{
 		RunState runState = ((EventModel)this).Owner?.RunState as RunState;
-		uint num = runState?.Rng?.Seed ?? 0u;
+		ulong num = runState?.Rng?.Seed ?? 0u;
 		ulong ownerNetId = ((EventModel)this).Owner?.NetId ?? 0uL;
 		return new Rng(StableHash32($"royal_final_relic:{num}:{ownerNetId}"));
 	}

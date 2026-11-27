@@ -260,7 +260,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		try
 		{
-			CombatState combatState = ((MonsterModel)this).Creature?.CombatState;
+			ICombatState combatState = ((MonsterModel)this).Creature?.CombatState;
 			if (combatState != null)
 			{
 				return Math.Max(1, combatState.PlayerCreatures.Count);
@@ -347,7 +347,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		PhaseOneMaxHpSnapshot = ((MonsterModel)this).Creature.MaxHp;
 		ExternalStunUsedThisPhase = false;
-		await PowerCmd.Apply<Act4ArchitectRevivalPower>(((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<Act4ArchitectRevivalPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
 		LogArchitect($"AfterAddedToRoom:revival-applied phaseOneMaxHp={PhaseOneMaxHpSnapshot}");
 		ApplyArchitectVisuals(ArchitectBaseTint, 1.05f);
 		await SyncAdaptiveResistancePowerAsync();
@@ -375,7 +375,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_phaseTurnCount = 0;
 		_phaseFourOpeningOblivionPending = false;
 		await SyncRetaliationCounterAsync();
-		await PowerCmd.Apply<StrengthPower>(((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
 		// EN: Weakest-player Str/Dex buff is now applied universally via CombatManagerAfterCreatureAddedPatch
 		//     for ALL Act 4 battles (not just the Architect). See ModSupport.ApplyAct4WeakestPlayerBuffAsync.
 		// ZH: 最弱玩家的力量/敏捷增益现通过CombatManagerAfterCreatureAddedPatch在第四幕所有战斗中生效，
@@ -401,7 +401,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		base.BeforeRemovedFromRoom();
 	}
 
-	public override async Task AfterSideTurnStart(CombatSide side, CombatState combatState)
+	public override async Task AfterSideTurnStart(CombatSide side, System.Collections.Generic.IReadOnlyList<Creature> creatures, ICombatState combatState)
 	{
 		if (_isHandlingAfterSideTurnStart)
 		{
@@ -411,7 +411,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_isHandlingAfterSideTurnStart = true;
 		try
 		{
-			await base.AfterSideTurnStart(side, combatState);
+			await base.AfterSideTurnStart(side, creatures, combatState);
 			LogArchitect($"AfterSideTurnStart side={side} hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} phase={PhaseNumber} pending={PendingPhaseNumber} tempThorns={_hasTemporaryPhaseThreeThorns}");
 			if (((MonsterModel)this).Creature.IsDead)
 			{
@@ -481,7 +481,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 					int remaining = Math.Max(0, (thornsPower != null) ? (((PowerModel)thornsPower).Amount - 10) : 0);
 					if (remaining > 0)
 					{
-						await PowerCmd.SetAmount<ThornsPower>(((MonsterModel)this).Creature, (decimal)remaining, ((MonsterModel)this).Creature, (CardModel)null);
+						await PowerCompatibility.SetAmount<ThornsPower>(((MonsterModel)this).Creature, (decimal)remaining, ((MonsterModel)this).Creature, (CardModel)null);
 					}
 					else
 					{

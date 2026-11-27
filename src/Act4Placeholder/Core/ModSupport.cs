@@ -481,10 +481,10 @@ internal static class ModSupport
 				{
 					player.PlayerCombatState.GainEnergy((decimal)Math.Max(0, player.PlayerCombatState.MaxEnergy - player.PlayerCombatState.Energy));
 				}
-				await PowerCmd.Apply<StrengthPower>(player.Creature, 90m, player.Creature, (CardModel)null, false);
-				await PowerCmd.Apply<VigorPower>(player.Creature, 50m, player.Creature, (CardModel)null, false);
-				await PowerCmd.Apply<DexterityPower>(player.Creature, 20m, player.Creature, (CardModel)null, false);
-				await PowerCmd.Apply<EnvenomPower>(player.Creature, 20m, player.Creature, (CardModel)null, false);
+				await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 90m, player.Creature, (CardModel)null, false);
+				await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 50m, player.Creature, (CardModel)null, false);
+				await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 20m, player.Creature, (CardModel)null, false);
+				await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), player.Creature, 20m, player.Creature, (CardModel)null, false);
 				await GrantAdminTestCardsAsync(player);
 			}
 			if (LocalContext.IsMe(player))
@@ -562,10 +562,10 @@ internal static class ModSupport
 
 	private static async Task ApplyAdminCombatBuffsAsync(Creature creature)
 	{
-		await PowerCmd.Apply<StrengthPower>(creature, 90m, creature, (CardModel)null, false);
-		await PowerCmd.Apply<VigorPower>(creature, 50m, creature, (CardModel)null, false);
-		await PowerCmd.Apply<DexterityPower>(creature, 20m, creature, (CardModel)null, false);
-		await PowerCmd.Apply<EnvenomPower>(creature, 20m, creature, (CardModel)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 90m, creature, (CardModel)null, false);
+		await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 50m, creature, (CardModel)null, false);
+		await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 20m, creature, (CardModel)null, false);
+		await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 20m, creature, (CardModel)null, false);
 		await GrantAdminTestCardsAsync(creature.Player);
 	}
 
@@ -585,7 +585,7 @@ internal static class ModSupport
 			player.Creature.CombatState.CreateCard<BlightStrike>(player),
 			player.Creature.CombatState.CreateCard<BlightStrike>(player)
 		};
-		IReadOnlyList<CardPileAddResult> readOnlyList = await CardPileCmd.AddGeneratedCardsToCombat((IEnumerable<CardModel>)list, PileType.Hand, addedByPlayer: true);
+		IReadOnlyList<CardPileAddResult> readOnlyList = await CardPileCmd.AddGeneratedCardsToCombat((IEnumerable<CardModel>)list, PileType.Hand, null);
 		if (readOnlyList.Count == 0)
 		{
 			List<CardModel> list2 = new List<CardModel>
@@ -593,7 +593,7 @@ internal static class ModSupport
 				player.Creature.CombatState.CreateCard<BlightStrike>(player),
 				player.Creature.CombatState.CreateCard<BlightStrike>(player)
 			};
-			await CardPileCmd.AddGeneratedCardsToCombat((IEnumerable<CardModel>)list2, PileType.Draw, addedByPlayer: true, CardPilePosition.Random);
+			await CardPileCmd.AddGeneratedCardsToCombat((IEnumerable<CardModel>)list2, PileType.Draw, null, CardPilePosition.Random);
 		}
 	}
 
@@ -731,7 +731,7 @@ internal static class ModSupport
 		{
 			return false;
 		}
-		CombatState combatState = combatRoom.CombatState;
+		ICombatState combatState = combatRoom.CombatState;
 		if (combatState == null)
 		{
 			return false;
@@ -1077,7 +1077,7 @@ internal static class ModSupport
 			BuildId = "ACT4_PLACEHOLDER_ACT3_SNAPSHOT",
 			PlatformType = run.PlatformType,
 			Players = list,
-			GameMode = (run.DailyTime.HasValue ? GameMode.Daily : GameMode.Standard),
+			GameMode = run.GameMode,
 			Win = victory,
 			KilledByEncounter = ModelId.none,
 			KilledByEvent = ModelId.none,
@@ -2688,7 +2688,7 @@ internal static class ModSupport
 		{
 			return;
 		}
-		CombatState combatState = creature.CombatState;
+		ICombatState combatState = creature.CombatState;
 		IRunState obj = ((combatState != null) ? combatState.RunState : null);
 		RunState val = obj as RunState;
 		if (!IsAct4Placeholder(val)) return;
@@ -2757,20 +2757,20 @@ internal static class ModSupport
 		decimal strDex = isSolo ? 4m : 8m;
 		decimal classBonus = isSolo ? 2m : 4m;
 
-		await PowerCmd.Apply<StrengthPower>(creature, strDex, creature, (CardModel)null, false);
-		await PowerCmd.Apply<DexterityPower>(creature, strDex, creature, (CardModel)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel)null, false);
+		await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel)null, false);
 		// EN: Character-specific bonus: Focus for Defect, Envenom for Silent.
 		// ZH: 角色专属加成：机器人集中，静默猎人淬毒。
 		if (player.Character is Defect)
-			await PowerCmd.Apply<FocusPower>(creature, classBonus, creature, (CardModel)null, false);
+			await PowerCmd.Apply<FocusPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, classBonus, creature, (CardModel)null, false);
 		else if (player.Character is Silent)
-			await PowerCmd.Apply<EnvenomPower>(creature, classBonus, creature, (CardModel)null, false);
+			await PowerCmd.Apply<EnvenomPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, classBonus, creature, (CardModel)null, false);
 		Logger.Info($"ApplyAct4WeakestPlayerBuffAsync: Str{strDex}+Dex{strDex} (+{classBonus} class bonus) applied to player {player.NetId} (solo={isSolo})", 1);
 	}
 
 	internal static async Task ApplyAct4EnemyRoomBuffsAsync(Creature creature)
 	{
-		CombatState combatState = creature.CombatState;
+		ICombatState combatState = creature.CombatState;
 		RunState runState = (combatState != null ? combatState.RunState : null) as RunState;
 		if (!creature.IsEnemy || creature.Monster == null || !IsEmpoweredAct4EliteRoom(runState))
 		{
@@ -2780,13 +2780,13 @@ internal static class ModSupport
 		// Reduce Slippery and Artifact stacks in trio fights (3 enemies), total protection
 		// is already high when enemies outnumber players.
 		int protectionStacks = enemyCount >= 3 ? 1 : 2;
-		await PowerCmd.Apply<ArtifactPower>(creature, (decimal)protectionStacks, creature, (CardModel)null, false);
-		await PowerCmd.Apply<StrengthPower>(creature, 5m, creature, (CardModel)null, false);
+		await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, (decimal)protectionStacks, creature, (CardModel)null, false);
+		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 5m, creature, (CardModel)null, false);
 		// EN: Slippery only in Brutal mode; non-Brutal elites already have Artifact for protection.
 		// ZH: 滑溜仅在残酷模式下生效——非残酷精英已有神器之力提供保护。
 		if (IsBrutalAct4(runState))
-			await PowerCmd.Apply<SlipperyPower>(creature, (decimal)protectionStacks, creature, (CardModel)null, false);
-		await PowerCmd.Apply<ArchitectBlockPiercerPower>(creature, 1m, creature, (CardModel)null, false);
+			await PowerCmd.Apply<SlipperyPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, (decimal)protectionStacks, creature, (CardModel)null, false);
+		await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 1m, creature, (CardModel)null, false);
 	}
 
 	internal static void AppendAct4Placeholder(RunState runState)
@@ -2804,7 +2804,9 @@ internal static class ModSupport
 			List<ActModel> val2 = runState.Acts.ToList();
 			val2.Add(val);
 			RunStateActsField.SetValue((object)runState, (object)val2.ToArray());
-			val.GenerateRooms(runState.Rng.UpFront, runState.UnlockState, ((IReadOnlyCollection<Player>)runState.Players).Count > 1);
+			val.GenerateRooms(runState);
+			val.SetSecondBossEncounter(null);
+			val.SetBossEncounter(ModelDb.Encounter<Act4ArchitectBossEncounter>());
 			EnsureAct4AncientIsNotRecentRepeat(runState, val);
 		}
 	}
@@ -2850,7 +2852,7 @@ internal static class ModSupport
 				return;
 			}
 			string text = string.Join("|", hashSet.OrderBy(id => id.Entry, StringComparer.Ordinal).Select(id => id.Entry));
-			uint num = runState.Rng.Seed;
+			ulong num = runState.Rng.Seed;
 			int index = (int)(StableHash32($"{num}:act4_ancient:{text}") % (uint)list3.Count);
 			roomSet.Ancient = list3[index];
 			Logger.Info($"Act 4 ancient selected deterministically: {((AbstractModel)roomSet.Ancient).Id.Entry}", 1);
@@ -2888,8 +2890,7 @@ internal static class ModSupport
 		using NetLoadingHandle _ = new NetLoadingHandle(runManager.NetService);
 		await ShowPinnedFullscreenTextAsync("THE ARCHITECT FALLS", 2f);
 		MarkAct4BossVictory(runManager.DebugOnlyGetState());
-		SerializableRun serializableRun = runManager.OnEnded(true);
-		NRun.Instance?.ShowGameOverScreen(serializableRun);
+		await runManager.WinRun();
 		await Cmd.Wait(0.1f, false);
 	}
 
@@ -2913,6 +2914,8 @@ internal static class ModSupport
 	// local progress file is updated independently, matching what WinRun does at run end.
 	internal static void GrantAscensionForAct4Transition(RunState runState)
 	{
+		// Blitz progression is separate; never grant Standard unlocks from Blitz.
+		if (runState.GameMode == GameMode.Blitz || runState.IsCustomGame) return;
 		const int MaxAllowed = 10;
 		SaveManager? sm = SaveManager.Instance;
 		if (sm == null) return;

@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.1.2f";
+	public const string ModVersion = "0.3.0";
 
 	private static readonly MegaCrit.Sts2.Core.Logging.Logger Logger =
 		new MegaCrit.Sts2.Core.Logging.Logger("Act4Placeholder", (LogType)0);

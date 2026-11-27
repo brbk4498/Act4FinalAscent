@@ -2,9 +2,10 @@
   "id": "Act4FinalAscent",
   "name": "Act 4: Final Ascent",
   "author": "Act 4: Final Ascent Contributors",
-  "description": "Act 4: Final Ascent adds The Architect as a full Act 4 boss encounter.",
-  "version": "0.1.2f",
+  "description": "The Architect and a full Act 4 route, updated for STS2 0.114. Standard runs use the branching Final Ascent map; Blitz runs retain the native linear route, merchant, and rewards.",
+  "version": "0.3.0",
   "has_dll": true,
   "has_pck": true,
-  "affects_gameplay": true
+  "affects_gameplay": true,
+  "min_game_version": "0.114.0"
 }

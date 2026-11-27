@@ -106,7 +106,7 @@ public sealed class ShortAct4Map : ActMap
 		//     deterministic flavor without needing extra network sync just for map generation.
 		// ZH: 第3行要看起来像随机分支，但联机客户端又必须摇出同一组结果。
 		//     这里把 run seed、升华、玩家数和 stream key 混进种子里，不用额外网络同步也能一致。
-		uint runSeed = runState?.Rng?.Seed ?? 0u;
+		ulong runSeed = runState?.Rng?.Seed ?? 0u;
 		int ascension = runState?.AscensionLevel ?? (AscensionHelper.HasAscension((AscensionLevel)1) ? 1 : 0);
 		int playerCount = ((runState != null) ? ((IReadOnlyCollection<Player>)runState.Players).Count : 1);
 		Rng rng = new Rng(StableHash32($"{runSeed}:{ascension}:{playerCount}:{streamKey}"));

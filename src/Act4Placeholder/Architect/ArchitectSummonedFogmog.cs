@@ -99,13 +99,13 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 	public override async Task AfterAddedToRoom()
 	{
 		await base.AfterAddedToRoom();
-		await PowerCmd.Apply<MysteriousSporesPower>(base.Creature, (decimal)InitialSporeStacks, base.Creature, null, false);
-		await PowerCmd.Apply<SporeNourishmentPower>(base.Creature, (decimal)InitialNourishmentStacks, base.Creature, null, false);
+		await PowerCmd.Apply<MysteriousSporesPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), base.Creature, (decimal)InitialSporeStacks, base.Creature, null, false);
+		await PowerCmd.Apply<SporeNourishmentPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), base.Creature, (decimal)InitialNourishmentStacks, base.Creature, null, false);
 	}
 
-	public override async Task AfterTurnEnd(PlayerChoiceContext choiceContext, CombatSide side)
+	public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, System.Collections.Generic.IEnumerable<MegaCrit.Sts2.Core.Entities.Creatures.Creature> creatures)
 	{
-		await base.AfterTurnEnd(choiceContext, side);
+		await base.AfterSideTurnEnd(choiceContext, side, creatures);
 		if (side != CombatSide.Enemy || !base.Creature.IsAlive)
 		{
 			return;
@@ -140,9 +140,9 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 		await CreatureCmd.Heal(healer, System.Math.Max(1m, System.Math.Ceiling((decimal)healer.MaxHp * DeathHealPercent)));
 	}
 
-	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, bool wasRemovalPrevented, float deathAnimLength)
+	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? cardSource, bool wasRemovalPrevented, float deathAnimLength)
 	{
-		await base.AfterDeath(choiceContext, creature, wasRemovalPrevented, deathAnimLength);
+		await base.AfterDeath(choiceContext, creature, cardSource, wasRemovalPrevented, deathAnimLength);
 		if (_triggeredDeathHeal || creature != base.Creature || wasRemovalPrevented || !ShouldTriggerDeathHeal())
 		{
 			return;
@@ -218,9 +218,9 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 
 	private async Task ApplyPoisonFromAttackAsync(AttackCommand command)
 	{
-		foreach (IGrouping<Creature, DamageResult> grouping in command.Results.Where((DamageResult result) => result.Receiver.IsPlayer && result.Receiver.IsAlive).GroupBy((DamageResult result) => result.Receiver))
+		foreach (IGrouping<Creature, DamageResult> grouping in command.Results.SelectMany(hit => hit).Where((DamageResult result) => result.Receiver.IsPlayer && result.Receiver.IsAlive).GroupBy((DamageResult result) => result.Receiver))
 		{
-			await PowerCmd.Apply<PoisonPower>(grouping.Key, grouping.Count() * 2, base.Creature, null, false);
+			await PowerCmd.Apply<PoisonPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), grouping.Key, grouping.Count() * 2, base.Creature, null, false);
 		}
 	}
 

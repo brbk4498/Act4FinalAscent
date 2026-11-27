@@ -26,8 +26,8 @@ public sealed class Act4ArchitectQueuedRetaliationAction : GameAction
 
 	protected override async Task ExecuteAction()
 	{
-		CombatState combatState = CombatManager.Instance.DebugOnlyGetState();
-		if (combatState == null || combatState.CurrentSide != CombatSide.Player || !CombatManager.Instance.IsPlayPhase)
+		ICombatState combatState = CombatManager.Instance.DebugOnlyGetState();
+		if (combatState == null || combatState.CurrentSide != CombatSide.Player || !CombatManager.Instance.IsInProgress)
 		{
 			return;
 		}

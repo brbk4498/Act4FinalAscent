@@ -38,7 +38,7 @@ public sealed class ShadowNecrobinder : ArchitectShadowChampion
 	protected override async Task BuffMove(IReadOnlyList<Creature> _)
 	{
 		await base.BuffMove(_);
-		await PowerCmd.Apply<PiercingWailPower>(CombatState.Players.Select(p => p.Creature), 8m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<PiercingWailPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 8m, ((MonsterModel)this).Creature, (CardModel)null, false);
 	}
 
 	protected override async Task HexMove(IReadOnlyList<Creature> targets)
@@ -48,7 +48,7 @@ public sealed class ShadowNecrobinder : ArchitectShadowChampion
 			await HeavyMove(targets);
 			return;
 		}
-		await PowerCmd.Apply<WeakPower>(CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
-		await PowerCmd.Apply<VulnerablePower>(CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel)null, false);
+		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel)null, false);
 	}
 }

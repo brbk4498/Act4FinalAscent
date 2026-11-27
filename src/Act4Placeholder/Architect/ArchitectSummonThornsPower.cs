@@ -47,7 +47,7 @@ internal sealed class ArchitectSummonThornsPower : PowerModel
 		if (target == base.Owner && dealer != null && (isAttack || cardSource is Omnislice))
 		{
 			Flash();
-			await CreatureCmd.Damage(choiceContext, dealer, base.Amount, ValueProp.Unpowered | ValueProp.SkipHurtAnim, base.Owner, null);
+			await CreatureCmd.Damage(choiceContext, dealer, base.Amount, ValueProp.Unpowered | ValueProp.SkipHurtAnim, base.Owner);
 		}
 	}
 }

@@ -16,7 +16,7 @@ internal static class HookModifyGeneratedMapPatch
 	private static void Postfix(IRunState runState, int actIndex, ref ActMap __result)
 	{
 		RunState val = runState as RunState;
-		if (val != null && actIndex == 3 && (ModSupport.IsAct4Placeholder(val) || ModSupport.IsAct4ArchitectConfigured(val, actIndex)))
+		if (val != null && val.GameMode != GameMode.Blitz && actIndex == 3 && (ModSupport.IsAct4Placeholder(val) || ModSupport.IsAct4ArchitectConfigured(val, actIndex)))
 		{
 			__result = new ShortAct4Map(val);
 		}

@@ -1,0 +1,41 @@
+param(
+    [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2',
+    [string]$AssetPack,
+    [switch]$RunChecks
+)
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $managed = Join-Path $GameDir 'data_sts2_windows_x86_64'
+    if (!(Test-Path (Join-Path $managed 'sts2.dll'))) { throw 'Game assemblies not found. Supply -GameDir.' }
+    $dotnet = (Get-Command dotnet -ErrorAction Stop).Source
+    $sdk = & $dotnet --list-sdks | Select-Object -Last 1
+    if ($sdk -notmatch '^([^ ]+) \[(.+)\]') { throw 'A .NET SDK is required.' }
+    $compiler = Join-Path $Matches[2] "$($Matches[1])\Roslyn\bincore\csc.dll"
+    New-Item -ItemType Directory -Force artifacts,test_build | Out-Null
+    $refs = Get-ChildItem -LiteralPath $managed -Filter '*.dll' | Where-Object {
+        try { [Reflection.AssemblyName]::GetAssemblyName($_.FullName) | Out-Null; $true } catch { $false }
+    } | ForEach-Object { '/r:"' + $_.FullName + '"' }
+    $sources = Get-ChildItem src -Recurse -Filter '*.cs' | ForEach-Object { '"' + $_.FullName + '"' }
+    @('/out:"artifacts\Act4FinalAscent.dll"') + $refs + $sources | Set-Content -Encoding utf8 test_build\current.rsp
+    & $dotnet $compiler /noconfig /nostdlib+ /target:library /langversion:preview /nullable:enable /unsafe /optimize+ '@test_build\current.rsp' *> test_build\compile.log
+    if ($LASTEXITCODE -ne 0) { Get-Content test_build\compile.log; throw 'Compilation failed.' }
+    Write-Host 'Compiled successfully; warnings are in test_build/compile.log.'
+    if ($RunChecks) {
+        @('/out:"test_build\ModeIntegrationChecks.dll"') + $refs + @('"tests\ModeIntegrationChecks.cs"') | Set-Content -Encoding utf8 test_build\checks.rsp
+        & $dotnet $compiler /noconfig /nostdlib+ /target:exe /langversion:preview /nullable:enable '@test_build\checks.rsp'
+        if ($LASTEXITCODE -ne 0) { throw 'Check compilation failed.' }
+        '{"runtimeOptions":{"tfm":"net9.0","framework":{"name":"Microsoft.NETCore.App","version":"9.0.0","rollForward":"LatestPatch"}}}' | Set-Content test_build\ModeIntegrationChecks.runtimeconfig.json
+        & $dotnet test_build\ModeIntegrationChecks.dll $managed (Join-Path $PSScriptRoot 'artifacts\Act4FinalAscent.dll')
+        if ($LASTEXITCODE -ne 0) { throw 'Integration checks failed.' }
+    }
+    if ($AssetPack) {
+        if (!(Test-Path -LiteralPath $AssetPack -PathType Leaf)) { throw 'Asset PCK not found.' }
+        $package = Join-Path $PSScriptRoot 'artifacts\package\Act4FinalAscent'
+        New-Item -ItemType Directory -Force $package | Out-Null
+        Copy-Item artifacts\Act4FinalAscent.dll,Act4FinalAscent.json -Destination $package
+        Copy-Item -LiteralPath $AssetPack -Destination (Join-Path $package 'Act4FinalAscent.pck')
+        Compress-Archive -Path $package -DestinationPath artifacts\Act4FinalAscent-0.3.0.zip -Force
+        Write-Host 'Package: artifacts/Act4FinalAscent-0.3.0.zip'
+    }
+} finally { Pop-Location }
