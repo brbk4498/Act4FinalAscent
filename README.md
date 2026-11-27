@@ -1,6 +1,8 @@
 # Act 4: Final Ascent — Compatibility Fork
 
-> **This is a fork of [Act4FinalAscent by kphxgames](https://github.com/kphxgames/Act4FinalAscent). All credit for the original mod, its design, Architect encounter, events, assets, and foundational code belongs to kphxgames and the original contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
+> **Slay the Spire 2 is developed by [Mega Crit](https://www.megacrit.com/).**
+>
+> **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
 **Fork version: 0.3.6 · Target game: STS2 v0.114.0 on Windows.**
 
@@ -99,9 +101,9 @@ The internal `Act4Placeholder` name is retained for compatibility.
 
 ## Credits and license
 
-- **Original mod:** [kphxgames and the Act 4: Final Ascent contributors](https://github.com/kphxgames/Act4FinalAscent).
+- **Original Ascent mod and custom Architect boss fight:** [kphxgames and the Act 4: Final Ascent contributors](https://github.com/kphxgames/Act4FinalAscent).
 - **Fork maintenance:** compatibility, Blitz integration, and fixes in [CHANGELOG.md](CHANGELOG.md).
-- **Game:** Slay the Spire 2 by Mega Crit. Its assets, trademarks, and logos remain their owners' property.
+- **Original game:** [Slay the Spire 2 by Mega Crit](https://www.megacrit.com/). The base game and game-derived assets remain the property of Mega Crit and their respective rights holders.
 - The upstream [MIT license and copyright notices](LICENSE) are preserved. Game-derived content is not re-licensed by this fork.
 - This is an unofficial fan project, not affiliated with or endorsed by Mega Crit or the upstream maintainers.
 

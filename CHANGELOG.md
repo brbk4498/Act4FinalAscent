@@ -1,8 +1,10 @@
 # Fork changelog
 
-Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Credit for the original mod and content belongs to kphxgames and the original contributors. This is not a complete upstream release history.
+Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
 ## 0.3.6 — 2026-11-27
+
+- Clarified credits: Mega Crit created Slay the Spire 2; kphxgames and the original contributors created the Final Ascent mod and its custom Architect boss fight.
 
 - Resolved inherited compiler warning debt through accurate nullable annotations, checked reflection results, missing-object guards, and collection/out-parameter contracts.
 - Guarded missing menus, popups, event layouts, players, combat state, skeletons, and optional save metadata.
@@ -65,4 +67,6 @@ The initial fork work is represented by commits `9c85275`, `a78f785`, and `ad360
 
 ## Upstream foundation
 
-The custom Act 4, Architect and its phases, summons, powers, reward events, Grand Library, original UI/save tooling, localization, assets, and original build workflow came from [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Refer to upstream for the original project's release history.
+The custom Act 4, Architect and its phases, summons, powers, reward events, Grand Library, original UI/save tooling, localization, mod-created assets, and original build workflow came from [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Refer to upstream for the original project's release history.
+
+Slay the Spire 2 and game-derived assets remain the property of Mega Crit and their respective rights holders.
