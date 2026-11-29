@@ -142,6 +142,7 @@ internal static class UnifiedSavePathPatches
 					try
 					{
 						if (!GodotObject.IsInstanceValid(captured)) return;
+						OptionalModConfig.TryRegister();
 						EnsureUi(captured);
 						UpdateUiState(captured, ModLoc.T("Save sync ready.", "存档同步已就绪。", fra: "Sync de sauvegarde prête.", deu: "Spielstand-Sync bereit.", jpn: "セーブ同期が準備完了。", kor: "저장 동기화 준비 완료.", por: "Sincronização de saves pronta.", rus: "Синхронизация сохранений готова.", spa: "Sincronización de guardados lista."));
 						UpdatePanelVisibility(captured);
@@ -464,6 +465,7 @@ internal static class UnifiedSavePathPatches
 			OnExtraRewardsToggleReleased
 		), false, Node.InternalMode.Disabled);
 
+		act4Content.AddChild(CreateArtStyleSelector());
 		((Node)val3).AddChild(act4Content, false, Node.InternalMode.Disabled);
 
 		// Mod status indicator at bottom of panel
@@ -998,6 +1000,38 @@ internal static class UnifiedSavePathPatches
 		return val;
 	}
 
+	private static VBoxContainer CreateArtStyleSelector()
+	{
+		var content = new VBoxContainer { Name="Act4ArtStyle", MouseFilter=Control.MouseFilterEnum.Ignore };
+		var title = new Label { Text="Boss & arena artwork", MouseFilter=Control.MouseFilterEnum.Ignore };
+		title.AddThemeFontSizeOverride("font_size",14);
+		title.AddThemeColorOverride("font_color",new Color(0.96f,0.96f,0.9f));
+		content.AddChild(title);
+		bool available=Act4ArtSettings.AiAvailable;
+		var choice = new OptionButton { Name="ArtStyle", CustomMinimumSize=new Vector2(0,32), SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
+		choice.AddItem("Original STS1 art",0);
+		choice.AddItem("AI backgrounds (C1 / T1)",1);
+		choice.AddItem("AI models + backgrounds",2);
+		choice.SetItemDisabled(1,!Act4ArtSettings.AiBackgroundsAvailable);
+		choice.SetItemDisabled(2,!available);
+		choice.Select(Act4ArtSettings.Mode);
+		choice.VisibilityChanged+=()=>choice.Select(Act4ArtSettings.Mode);
+		choice.AddThemeFontSizeOverride("font_size",14);
+		ConfigureCompactDropdown(choice);
+		content.AddChild(choice);
+		var note = new Label { Text=Act4ArtSettings.AiBackgroundsAvailable?"C1 / T1 enhance the arenas. Original boss models are retained.":"AI art is awaiting approval and finished assets.",AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=Control.MouseFilterEnum.Ignore };
+		note.AddThemeFontSizeOverride("font_size",11);
+		note.AddThemeColorOverride("font_color",new Color(0.7f,0.75f,0.8f));
+		content.AddChild(note);
+		choice.ItemSelected+=index=>{
+			if(!Act4ArtSettings.TrySetMode((int)index))
+			{
+				choice.Select(Act4ArtSettings.Mode);
+				note.Text="Artwork preference could not be saved. Your previous choice is retained.";
+			}
+		};
+		return content;
+	}
 	private static void ConfigureCompactDropdown(OptionButton select)
 	{
 		if (select == null)
@@ -1761,32 +1795,24 @@ internal static class UnifiedSavePathPatches
 				Logger.Info("SaveSync cloud push skipped: active save store is not cloud-backed.", 1);
 				return;
 			}
-			bool wasModded = UserDataPathProvider.IsRunningModded;
+			bool destinationIsModded = !destinationIsVanilla;
+			List<Task> list = new List<Task>
+			{
+				cloudSaveStore.OverwriteCloudWithLocal(ProgressSaveManager.GetProgressPathForProfile(destinationProfileId, destinationIsModded)),
+				cloudSaveStore.OverwriteCloudWithLocal(PrefsSaveManager.GetPrefsPath(destinationProfileId, destinationIsModded)),
+				cloudSaveStore.OverwriteCloudWithLocal(RunSaveManager.GetRunSavePath(destinationProfileId, "current_run.save", destinationIsModded)),
+				cloudSaveStore.OverwriteCloudWithLocal(RunSaveManager.GetRunSavePath(destinationProfileId, "current_run_mp.save", destinationIsModded)),
+				cloudSaveStore.OverwriteCloudWithLocal(GetProfileSavesRelativePath(destinationProfileId, destinationIsModded) + "/current_run_slot_active.txt")
+			};
+			list.AddRange(cloudSaveStore.OverwriteCloudWithLocalDirectory(RunHistorySaveManager.GetHistoryPath(destinationProfileId, destinationIsModded), 5242880, 100));
+			cloudSaveStore.BeginSaveBatch();
 			try
 			{
-				UserDataPathProvider.IsRunningModded = !destinationIsVanilla;
-				List<Task> list = new List<Task>
-				{
-					cloudSaveStore.OverwriteCloudWithLocal(ProgressSaveManager.GetProgressPathForProfile(destinationProfileId)),
-					cloudSaveStore.OverwriteCloudWithLocal(PrefsSaveManager.GetPrefsPath(destinationProfileId)),
-					cloudSaveStore.OverwriteCloudWithLocal(RunSaveManager.GetRunSavePath(destinationProfileId, "current_run.save")),
-					cloudSaveStore.OverwriteCloudWithLocal(RunSaveManager.GetRunSavePath(destinationProfileId, "current_run_mp.save")),
-					cloudSaveStore.OverwriteCloudWithLocal(Path.Combine(UserDataPathProvider.GetProfileDir(destinationProfileId), UserDataPathProvider.SavesDir, "current_run_slot_active.txt"))
-				};
-				list.AddRange(cloudSaveStore.OverwriteCloudWithLocalDirectory(RunHistorySaveManager.GetHistoryPath(destinationProfileId), 5242880, 100));
-				cloudSaveStore.BeginSaveBatch();
-				try
-				{
-					Task.WhenAll(list).GetAwaiter().GetResult();
-				}
-				finally
-				{
-					cloudSaveStore.EndSaveBatch();
-				}
+				Task.WhenAll(list).GetAwaiter().GetResult();
 			}
 			finally
 			{
-				UserDataPathProvider.IsRunningModded = wasModded;
+				cloudSaveStore.EndSaveBatch();
 			}
 			Logger.Info($"SaveSync cloud push complete: target={(destinationIsVanilla ? "vanilla" : "modded")} profile {destinationProfileId}.", 1);
 		}
@@ -2045,19 +2071,11 @@ internal static class UnifiedSavePathPatches
 		return ProjectSettings.GlobalizePath(profileScopedSavesPath);
 	}
 
-	private static string GetProfileScopedSavesPathForMode(bool isVanilla, int profileId)
-	{
-		bool wasModded = UserDataPathProvider.IsRunningModded;
-		try
-		{
-			UserDataPathProvider.IsRunningModded = !isVanilla;
-			return UserDataPathProvider.GetProfileScopedPath(profileId, UserDataPathProvider.SavesDir);
-		}
-		finally
-		{
-			UserDataPathProvider.IsRunningModded = wasModded;
-		}
-	}
+	private static string GetProfileScopedSavesPathForMode(bool isVanilla, int profileId) =>
+		UserDataPathProvider.GetAccountScopedBasePath(GetProfileSavesRelativePath(profileId, isModded: !isVanilla));
+
+	internal static string GetProfileSavesRelativePath(int profileId, bool isModded) =>
+		UserDataPathProvider.GetProfileDir(profileId, isModded) + "/" + UserDataPathProvider.SavesDir;
 
 	private static string GetBackupRootPath()
 	{

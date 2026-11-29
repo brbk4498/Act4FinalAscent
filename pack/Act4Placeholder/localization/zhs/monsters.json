@@ -48,5 +48,9 @@
   "LINKED_SHADOW_NECROBINDER.name": "连结之影",
   "LINKED_SHADOW_NECROBINDER.moves.HEAVY.title": "斩魂",
   "LINKED_SHADOW_NECROBINDER.moves.MULTI.title": "骨雨",
-  "LINKED_SHADOW_NECROBINDER.moves.BUFF.title": "暗盾"
+  "LINKED_SHADOW_NECROBINDER.moves.BUFF.title": "暗盾",
+  "LINKED_SHADOW_FOOL.name": "愚者之影",
+  "LINKED_SHADOW_FOOL.moves.HEAVY.title": "暗影射击",
+  "LINKED_SHADOW_FOOL.moves.MULTI.title": "暗影齐射",
+  "LINKED_SHADOW_FOOL.moves.BUFF.title": "暗盾"
 }

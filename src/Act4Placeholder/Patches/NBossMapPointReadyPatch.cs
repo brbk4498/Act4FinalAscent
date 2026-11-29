@@ -31,7 +31,6 @@ internal static class NBossMapPointReadyPatch
 		{
 			return;
 		}
-		placeholderImage.Texture = ArchitectMapPortrait.Texture;
-		placeholderOutline.Texture = null;
+		ClassicMinibossIcons.ApplyTextures(placeholderImage,placeholderOutline,"architect-boss.png");
 	}
 }

@@ -38,14 +38,28 @@ try {
     }
     if ($AssetPack) {
         if (!(Test-Path -LiteralPath $AssetPack -PathType Leaf)) { throw 'Asset PCK not found.' }
-        $package = Join-Path $PSScriptRoot 'artifacts\package\Act4FinalAscent'
+        $version = (Get-Content -LiteralPath Act4FinalAscent.json -Raw | ConvertFrom-Json).version
+        $package = Join-Path $PSScriptRoot "artifacts\package-$version\Act4FinalAscent"
         New-Item -ItemType Directory -Force $package | Out-Null
         Copy-Item artifacts\Act4FinalAscent.dll,Act4FinalAscent.json -Destination $package
         Copy-Item -LiteralPath $AssetPack -Destination (Join-Path $package 'Act4FinalAscent.pck')
-        New-Item -ItemType Directory -Force (Join-Path $package 'tools') | Out-Null
-        Copy-Item artifacts\Act4Uninstall.dll,artifacts\Act4Uninstall.runtimeconfig.json -Destination (Join-Path $package 'tools')
-        Copy-Item Uninstall-Act4FinalAscent.ps1,UNINSTALL.md -Destination $package
-        $version = (Get-Content -LiteralPath Act4FinalAscent.json -Raw | ConvertFrom-Json).version
+        Copy-Item -LiteralPath LICENSE -Destination (Join-Path $package 'LICENSE.txt')
+        foreach ($folder in @('champ','collector','automaton','torchHead','bronzeOrb','classicIcons','classicArenas')) {
+            $sourceAssets = Join-Path $PSScriptRoot "artifacts\$folder"
+            if (!(Test-Path -LiteralPath $sourceAssets -PathType Container)) { throw "Local classic-boss assets missing: $sourceAssets" }
+            $assetDestination = Join-Path $package $folder
+            New-Item -ItemType Directory -Force $assetDestination | Out-Null
+            Get-ChildItem -LiteralPath $sourceAssets -File | Where-Object { $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.json' } | Copy-Item -Destination $assetDestination
+        }
+        foreach ($name in @('champ','collector','automaton','architect')) {
+            if (!(Test-Path -LiteralPath (Join-Path $package "classicIcons\$name-boss.png") -PathType Leaf)) { throw "Required boss icon missing: $name" }
+        }
+        $aiBackgrounds = Join-Path $PSScriptRoot 'artifacts\ai-art\classicArenas'
+        if (Test-Path -LiteralPath $aiBackgrounds) {
+            $aiDestination = Join-Path $package 'ai-art\classicArenas'
+            New-Item -ItemType Directory -Force $aiDestination | Out-Null
+            Copy-Item -LiteralPath (Join-Path $aiBackgrounds 'city.png'),(Join-Path $aiBackgrounds 'collector.png') -Destination $aiDestination
+        }
         $archivePath = Join-Path artifacts ("Act4FinalAscent-$version.zip")
         Compress-Archive -Path $package -DestinationPath $archivePath -Force
         Write-Host "Package: $archivePath"

@@ -23,6 +23,8 @@ internal static class NMapScreenOpenPatch
 	private static void Postfix(NMapScreen __instance)
 	{
 		RunState? runState = RunManager.Instance?.DebugOnlyGetState();
+		// Retry read-only restoration if map construction preceded live run identity.
+		ModSupport.TryRestoreBookChoicesForActiveRun();
 		if (runState != null && runState.Acts.Count > 3 && runState.CurrentActIndex == 3)
 			ModSupport.EnsureAct4ArchitectBossConfigured(runState, 3);
 

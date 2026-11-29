@@ -302,7 +302,6 @@ internal static class ModSupport
 
 	private static bool _isAdminButtonPressed;
 
-	private static bool _dynamicTextLocalizationReady;
 
 	private static readonly HashSet<string> AdminCombatCardGrantKeys = new HashSet<string>();
 
@@ -319,45 +318,11 @@ internal static class ModSupport
 
 	internal static void EnsureAct4DynamicTextLocalizationReady()
 	{
-		if (_dynamicTextLocalizationReady)
-		{
-			return;
-		}
-		// EN: We register one tiny runtime-only "{text}" key so ad-hoc popups can render arbitrary text
-		//     without bloating localization files with throwaway entries. If this breaks, the mod still runs,
-		//     but custom popups get a lot more brittle.
-		// ZH: 这里动态注册一个 "{text}" 键，给临时弹窗复用。
-		//     这样不用为了零散提示塞一堆一次性本地化条目。这里炸了模组未必会挂，但弹窗会脆很多。
 		try
 		{
-			LocManager? locManager = LocManager.Instance;
-			if (locManager == null)
-			{
-				return;
-			}
-
-			MethodInfo? getTable = locManager.GetType().GetMethod("GetTable", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(string) }, null);
-			object? eventsTable = getTable?.Invoke(locManager, new object[] { "events" });
-			if (eventsTable == null)
-			{
-				return;
-			}
-
-			MethodInfo? mergeWith = eventsTable.GetType().GetMethod("MergeWith", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(Dictionary<string, string>) }, null);
-			if (mergeWith == null)
-			{
-				return;
-			}
-
-			mergeWith.Invoke(eventsTable, new object[]
-			{
-				new Dictionary<string, string>
-				{
-					["ACT4_DYNAMIC_TEXT"] = "{text}"
-				}
-			});
-
-			_dynamicTextLocalizationReady = true;
+			LocTable? eventsTable = LocManager.Instance?.GetTable("events");
+			if (eventsTable != null && !eventsTable.HasEntry("ACT4_DYNAMIC_TEXT"))
+				eventsTable.MergeWith(new Dictionary<string, string> { ["ACT4_DYNAMIC_TEXT"] = "{text}" });
 		}
 		catch (Exception ex)
 		{
@@ -1775,10 +1740,7 @@ internal static class ModSupport
 			Logger.Warn($"ApplyBookChoiceBitmask: multi-bit bitmask {bitmask} sanitized to {sanitized}", 1);
 			bitmask = sanitized;
 		}
-		Act4Settings.HolyBookChosen = (bitmask & 1) != 0;
-		Act4Settings.ShadowBookChosen = (bitmask & 2) != 0;
-		Act4Settings.SilverBookChosen = (bitmask & 4) != 0;
-		Act4Settings.CursedBookChosen = (bitmask & 8) != 0;
+		BookChoiceRestoration.Apply(bitmask);
 	}
 
 	private static bool TryBuildCurrentRunKey(out string key)
@@ -1794,8 +1756,16 @@ internal static class ModSupport
 		{
 			return false;
 		}
-		key = BuildAct3SnapshotKey(startTime, runState.Rng.StringSeed, runState.AscensionLevel, runState.Players.Count);
-		return !string.IsNullOrWhiteSpace(key);
+		return TryBuildLiveRunKey(runState,startTime,out key);
+	}
+
+	internal static bool TryBuildLiveRunKey(RunState? runState,long startTime,out string key)
+	{
+		key=string.Empty;
+		// Map UI may be created before all live run identity fields are ready.
+		if(runState?.Rng==null || runState.Rng.StringSeed==null || runState.Players==null || runState.Players.Count==0 || startTime<=0)return false;
+		key=BuildAct3SnapshotKey(startTime,runState.Rng.StringSeed,runState.AscensionLevel,runState.Players.Count);
+		return true;
 	}
 
 	internal static void RecordRunDamageContribution(CombatState? combatState, Creature? dealer, DamageResult result, Creature target)
@@ -2063,21 +2033,17 @@ internal static class ModSupport
 			|| Act4Settings.SilverBookChosen || Act4Settings.CursedBookChosen) return;
 		// Only needed once we're in Act 4 (Grand Library is Act-4-specific).
 		RunState? rs = GetActiveRunState();
-		if (rs == null || !IsAct4Placeholder(rs)) return;
+		if (rs?.Acts == null || !IsAct4Placeholder(rs)) return;
 		try
 		{
 			EnsureAct4BookChoicesLoaded();
-			if (TryBuildCurrentRunKey(out string key) && BookChoicesByRunKey.TryGetValue(key, out int bitmask))
-			{
-				ApplyBookChoiceBitmask(bitmask);
-				Logger.Info($"Restored book choices bitmask {bitmask} for active run key '{key}'", 1);
-				return;
-			}
-
-			SerializableRun? run = RunManager.Instance?.ToSave((AbstractRoom?)null);
-			if (run != null) RestoreBookChoicesFromSave(run);
+			// A missing cache entry is normal before the Grand Library. Do not call
+			// ToSave here: _Ready runs while NRun's map/drawing UI is still being
+			// constructed, and serializing the whole run can dereference that UI.
+			// Initial save/join restoration already handles SerializableRun data.
+			if (TryBuildCurrentRunKey(out string key))BookChoiceRestoration.Restore(key,BookChoicesByRunKey);
 		}
-		catch (Exception ex) { Logger.Warn($"TryRestoreBookChoicesForActiveRun failed: {ex.Message}", 1); }
+		catch (Exception ex) { Logger.Warn($"TryRestoreBookChoicesForActiveRun failed: {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}", 1); }
 	}
 
 	// ── UI toggle preferences persistence ───────────────────────────────────
@@ -2825,54 +2791,21 @@ internal static class ModSupport
 			{
 				return;
 			}
-			List<AncientEventModel> list = act4.GetUnlockedAncients(runState.UnlockState).ToList();
+			List<AncientEventModel> list = Act4AncientPool.Unlocked(runState.UnlockState).ToList();
 			if (list.Count == 0)
 			{
 				return;
 			}
-			HashSet<ModelId> hashSet = new HashSet<ModelId>();
-			foreach (ActModel item in runState.Acts.Take(3))
-			{
-				EventModel? val = null;
-				try
-				{
-					val = item.PullAncient();
-				}
-				catch
-				{
-				}
-				if (val is AncientEventModel ancientEventModel)
-				{
-					hashSet.Add(((AbstractModel)ancientEventModel).Id);
-				}
-			}
-			List<AncientEventModel> list2 = list.Where(a => !hashSet.Contains(((AbstractModel)a).Id)).ToList();
-			List<AncientEventModel> list3 = ((list2.Count > 0) ? list2 : list);
-			if (list3.Count == 0)
-			{
-				return;
-			}
-			string text = string.Join("|", hashSet.OrderBy(id => id.Entry, StringComparer.Ordinal).Select(id => id.Entry));
-			ulong num = runState.Rng.Seed;
-			int index = (int)(StableHash32($"{num}:act4_ancient:{text}") % (uint)list3.Count);
-			roomSet.Ancient = list3[index];
+			var seen = Act4AncientPool.Seen(runState);
+			var selected = Act4AncientPool.Select(runState.Rng.StringSeed, list.Select(a=>a.Id), seen)
+				?? throw new InvalidOperationException("No unseen unlocked Ancient is available for Act 4.");
+			roomSet.Ancient = list.Single(a=>a.Id==selected);
 			Logger.Info($"Act 4 ancient selected deterministically: {((AbstractModel)roomSet.Ancient).Id.Entry}", 1);
 		}
 		catch (Exception ex)
 		{
 			Logger.Warn($"Failed to de-duplicate Act 4 ancient: {ex.Message}", 1);
 		}
-	}
-
-	private static uint StableHash32(string value)
-	{
-		uint num = 2166136261u;
-		foreach (char c in value)
-		{
-			num ^= c;
-			num *= 16777619;
-		}
-		return (num == 0) ? 1u : num;
 	}
 
 	internal static bool ShouldOverrideFinalActWin(RunState? runState)

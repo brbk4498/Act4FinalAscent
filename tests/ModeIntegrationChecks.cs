@@ -24,14 +24,367 @@ internal static class ModeIntegrationChecks
    var path = Path.Combine(gameDir, name.Name + ".dll");
    return File.Exists(path) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(path) : null;
   };
-  try { Run(args[1]); return 0; }
+  try { Run(args[1]); if(args.Length>2)AuditInstalledModConfig(args[2]); return 0; }
   catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
  }
  static void Check(bool condition, string message) { if(!condition) throw new Exception(message); Console.WriteLine("PASS " + message); }
+ static bool SkipOriginal() => false;
+ static void ObserveOriginal() { }
+ static void CaptureState(out int __state) => __state = 0;
+ static void ReplaceResult(ref int __result) => __result = 0;
+ static void AuditLocalization(string modPath)
+ {
+  var root = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(modPath)))!,
+      "pack", "Act4Placeholder", "localization");
+  Dictionary<string, string> ReadTable(string locale, string file)
+  {
+   var path = Path.Combine(root, locale, file);
+   return File.Exists(path)
+       ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path))!
+       : new Dictionary<string, string>();
+  }
+
+  var locales = new[] { "eng", "ara", "zhs", "zht", "deu", "esp", "fra", "ind", "ita", "jpn", "kor", "pol", "ptb", "rus", "spa", "tha", "tur" };
+  foreach (string filePath in Directory.GetFiles(Path.Combine(root, "eng"), "*.json"))
+  {
+   string file = Path.GetFileName(filePath);
+   var english = ReadTable("eng", file);
+   var fallback = new MegaCrit.Sts2.Core.Localization.LocTable(file, english);
+   foreach (string locale in locales)
+   {
+    string source = locale switch { "esp" => "spa", "ptb" => "por", _ => locale };
+    var local = ReadTable(source, file);
+    var table = new MegaCrit.Sts2.Core.Localization.LocTable(file, local, fallback);
+    Check(english.All(entry => !string.IsNullOrWhiteSpace(table.GetRawText(entry.Key))),
+        $"{locale} resolves all Final Ascent {file} entries");
+   }
+  }
+  foreach (string locale in new[] { "eng", "zhs", "zht" })
+  {
+   var events = ReadTable(locale, "events.json");
+   var monsters = ReadTable(locale, "monsters.json");
+   Check(events["ACT4_MOD_CONFLICT.body"].Contains("{mods}", StringComparison.Ordinal) &&
+       events.ContainsKey("ACT4_MOD_CONFLICT.title") && events.ContainsKey("ACT4_MOD_CONFLICT.dismiss") &&
+       events.ContainsKey("ACT4_MOD_CONFLICT.suppress"), $"{locale} has a complete compatibility popup with its mod-list placeholder");
+   Check(monsters.Keys.Count(key => key.StartsWith("LINKED_SHADOW_FOOL.", StringComparison.Ordinal)) == 4,
+       $"{locale} has Shadow Fool's name and all three moves");
+  }
+ }
+ static void AuditConflictWarnings(Assembly mod)
+ {
+  const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
+  var type = mod.GetType("Act4Placeholder.ModConflictWarningPatch")!;
+  bool IsKnown(string id) => (bool)type.GetMethod("IsSavePathReplacement", flags)!.Invoke(null, new object[] { id })!;
+  bool IsCritical(string owner, string method) => (bool)type.GetMethod("IsCriticalHook", flags)!.Invoke(null, new object[] { owner, method })!;
+  bool CanReplace(string name) => (bool)type.GetMethod("CanReplaceOriginal", flags)!.Invoke(null,
+      new object[] { typeof(ModeIntegrationChecks).GetMethod(name, flags)! })!;
+  string Key(string id, string version, params string[] targets) => (string)type.GetMethod("WarningKey", flags)!.Invoke(null,
+      new object[] { id, version, targets })!;
+  Check(IsKnown("unifiedsavepathforked") && IsKnown("UnifiedSavePath") && !IsKnown("BaseLib"),
+      "Startup warning recognizes standalone save-path mods by ID");
+  Check(IsCritical("RunManager", "CreateRoom") && IsCritical("ClientLoadJoinResponseMessage", "Deserialize") &&
+      !IsCritical("NMainMenu", "_Ready"), "Conflict detection covers gameplay hooks without flagging shared cosmetic UI hooks");
+  Check(CanReplace(nameof(SkipOriginal)) && CanReplace(nameof(ReplaceResult)) &&
+      !CanReplace(nameof(ObserveOriginal)) && !CanReplace(nameof(CaptureState)),
+      "Conflict detection distinguishes replacement prefixes from passive observation");
+  string key = Key("Example", "1.0", "Save", "Map");
+  Check(key == Key("example", "1.0", "Map", "Save", "Save"), "Warning identity is independent of hook order and duplicate hooks");
+  Check(key != Key("Example", "1.1", "Save", "Map") && key != Key("Example", "1.0", "Save"),
+      "New mod versions and different overlaps get their own startup warning");
+  string directory = Path.Combine(Path.GetTempPath(), "ascent-conflict-test-" + Guid.NewGuid().ToString("N"));
+  string path = Path.Combine(directory, "ignored.txt");
+  var read = type.GetMethod("ReadIgnoredWarnings", flags)!;
+  HashSet<string> Read() => (HashSet<string>)read.Invoke(null, new object[] { path })!;
+  try
+  {
+   Check(Read().Count == 0 && !Directory.Exists(directory), "Reading or dismissing warnings does not create preferences");
+   type.GetMethod("WriteIgnoredWarnings", flags)!.Invoke(null, new object[] { path, new HashSet<string> { key } });
+   File.AppendAllText(path, "invalid preference entry" + Environment.NewLine);
+   Check(Read().SetEquals(new[] { key }), "Never show again persists its warning and ignores malformed entries");
+  }
+  finally
+  {
+   if (Directory.Exists(directory)) Directory.Delete(directory, true);
+  }
+ }
+ static void AuditBookChoiceRestore(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  const BindingFlags instance=BindingFlags.NonPublic|BindingFlags.Instance;
+  var support=mod.GetType("Act4Placeholder.ModSupport")!;
+  var liveKey=support.GetMethod("TryBuildLiveRunKey",flags)!;
+  bool Key(RunState? state,long start,out string key)
+  {
+   var args=new object?[]{state,start,null};bool valid=(bool)liveKey.Invoke(null,args)!;key=(string)args[2]!;return valid;
+  }
+  Check(!Key(null,123,out var missing) && missing=="","Book restore safely defers without an active run");
+  var state=(RunState)RuntimeHelpers.GetUninitializedObject(typeof(RunState));
+  Check(!Key(state,123,out _),"Book restore safely defers while run RNG is uninitialized");
+  typeof(RunState).GetProperty("Rng")!.SetValue(state,new RunRngSet("book-restore-test"));
+  Check(!Key(state,123,out _),"Book restore safely defers while player collection is uninitialized");
+  var players=new List<MegaCrit.Sts2.Core.Entities.Players.Player>();
+  typeof(RunState).GetField("_players",instance)!.SetValue(state,players);
+  Check(!Key(state,123,out _),"Book restore waits for at least one player before resolving identity");
+  players.Add((MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player)));
+  Check(!Key(state,0,out _),"Book restore defers until run start time is initialized");
+  typeof(RunState).GetProperty("AscensionLevel")!.SetValue(state,2);
+  Check(Key(state,123456,out string runKey),"Book restore resolves a live run identity without serializing the run");
+  string savedKey=(string)support.GetMethod("BuildAct3SnapshotKey",flags)!.Invoke(null,new object[]{123456L,"book-restore-test",2,1})!;
+  Check(runKey==savedKey,"Live identity matches the existing persisted book-choice key format");
+  Key(state,123457,out string otherRun);
+  Check(otherRun!=runKey,"Replaying the same seed has a distinct book-choice identity");
+  var cache=new Dictionary<string,int>();
+  var settings=mod.GetType("Act4Placeholder.Act4Settings")!;
+  var properties=new[]{"HolyBookChosen","ShadowBookChosen","SilverBookChosen","CursedBookChosen"}.Select(n=>settings.GetProperty(n,flags)!).ToArray();
+  var before=properties.Select(p=>(bool)p.GetValue(null)!).ToArray();
+  void Clear(){foreach(var p in properties)p.SetValue(null,false);}
+  var restore=mod.GetType("Act4Placeholder.BookChoiceRestoration")!.GetMethod("Restore",flags)!;
+  try
+  {
+   cache.Clear();Clear();
+   Check(!(bool)restore.Invoke(null,new object?[]{null,cache})! && !(bool)restore.Invoke(null,new object[]{runKey,cache})! && properties.All(p=>!(bool)p.GetValue(null)!),"No book choice before the library is a clean no-op, not a snapshot fallback");
+   for(int i=0;i<4;i++)
+   {
+    Clear();cache[runKey]=1<<i;
+    bool restored=(bool)restore.Invoke(null,new object[]{runKey,cache})!;
+    Check(restored && properties.Select(p=>(bool)p.GetValue(null)!).SequenceEqual(Enumerable.Range(0,4).Select(j=>j==i)),"Cached book choice restores exactly its saved flag: "+properties[i].Name);
+   }
+   Clear();
+   Check(!(bool)restore.Invoke(null,new object[]{otherRun,cache})! && properties.All(p=>!(bool)p.GetValue(null)!),"A different run cannot inherit a cached library book");
+   properties[0].SetValue(null,true);
+   Check(!(bool)restore.Invoke(null,new object[]{"absent-key",cache})! && (bool)properties[0].GetValue(null)!,"Missing cached choices do not clear an already-restored book flag");
+   var method=support.GetMethod("TryRestoreBookChoicesForActiveRun",flags)!;
+   var il=method.GetMethodBody()!.GetILAsByteArray()!;bool serializes=false;
+   for(int i=0;i<il.Length-4;i++)if(il[i] is 0x28 or 0x6f)
+   {
+    try{var called=method.Module.ResolveMethod(BitConverter.ToInt32(il,i+1));if(called?.Name=="ToSave" && called.DeclaringType==typeof(RunManager))serializes=true;}
+    catch(ArgumentException){}catch(BadImageFormatException){}
+   }
+   Check(!serializes,"Map-ready book restoration never calls RunManager.ToSave while UI is being constructed");
+  }
+  finally
+  {
+   for(int i=0;i<properties.Length;i++)properties[i].SetValue(null,before[i]);
+  }
+ }
+ static void AuditInstalledModConfig(string path)
+ {
+  var assembly=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(path));
+  var api=assembly.GetType("ModConfig.ModConfigApi")!;
+  var entry=assembly.GetType("ModConfig.ConfigEntry")!;
+  var kind=assembly.GetType("ModConfig.ConfigType")!;
+  Check(api.GetMethod("Register",new[]{typeof(string),typeof(string),entry.MakeArrayType()})!=null && api.GetMethod("SetValue",new[]{typeof(string),typeof(string),typeof(object)})!=null,"Installed ModConfig exposes the supported registration and update API");
+  Check(new[]{"Key","Label","Description","Type","Options","DefaultValue","OnChanged"}.All(p=>entry.GetProperty(p)?.CanWrite==true) && Enum.GetNames(kind).Contains("Dropdown"),"Installed ModConfig exposes the expected artwork entry contract");
+ }
+ static void AuditClassicIntentLayout(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  var expected=new Dictionary<string,Dictionary<string,string[]>>{
+   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["ANGER"]=new[]{"BuffIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"}},
+   ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"}},
+   ["Act4BronzeAutomaton"]=new(){["SPAWN_ORBS"]=new[]{"SummonIntent"},["FLAIL"]=new[]{"DynamicMultiAttackIntent"},["BOOST"]=new[]{"DefendIntent","BuffIntent"},["FLAIL_SECOND"]=new[]{"DynamicMultiAttackIntent"},["BOOST_SECOND"]=new[]{"DefendIntent","BuffIntent"},["HYPER_BEAM"]=new[]{"SingleAttackIntent"},["RECOVER"]=new[]{"StunIntent"}},
+   ["Act4TorchHead"]=new(){["TACKLE"]=new[]{"SingleAttackIntent"}},
+   ["Act4BronzeOrb"]=new(){["STASIS"]=new[]{"DebuffIntent"},["BEAM"]=new[]{"SingleAttackIntent"},["SUPPORT_BEAM"]=new[]{"DefendIntent"}}
+  };
+  var layout=mod.GetType("Act4Placeholder.ClassicCreatureLayout")!;
+  var geometryMethod=layout.GetMethod("Geometry",flags)!;
+  var anchorMethod=layout.GetMethod("IntentAnchor",flags)!;
+  foreach(var pair in expected)
+  {
+   var type=mod.GetType("Act4Placeholder."+pair.Key)!;
+   var monster=RuntimeHelpers.GetUninitializedObject(type);
+   var machine=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)type.GetMethod("GenerateMoveStateMachine",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(monster,null)!;
+   var moves=machine.States.Values.OfType<MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState>().ToArray();
+   Check(moves.Length==pair.Value.Count,"Intent audit covers every move for "+pair.Key);
+   foreach(var move in moves)
+    Check(pair.Value[move.Id].SequenceEqual(move.Intents.Select(i=>i.GetType().Name)),"Intent matches move behavior: "+pair.Key+" / "+move.Id);
+   Check((bool)layout.GetMethod("Applies",flags)!.Invoke(null,new[]{monster})!,"Custom bounds and intent anchors cover "+pair.Key);
+   var target=pair.Key=="Act4Champ"?new Godot.Vector2(320,360):(Godot.Vector2)type.GetProperty("BodyDimensions",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(monster)!;
+   var artwork=new Godot.Rect2(58,22,220,390);var canvas=new Godot.Vector2(384,448);
+   var geometry=((float Scale,Godot.Vector2 Position,Godot.Rect2 Bounds))geometryMethod.Invoke(null,new object[]{artwork,canvas,target})!;
+   var transformedStart=(artwork.Position-canvas/2)*geometry.Scale+geometry.Position;
+   var transformedEnd=(artwork.End-canvas/2)*geometry.Scale+geometry.Position;
+   Check(Math.Abs(transformedEnd.Y)<0.01f && Math.Abs((transformedStart.X+transformedEnd.X)/2)<0.01f,"Replacement sprite is centered and grounded: "+pair.Key);
+   Check(artwork.Size.X*geometry.Scale<=target.X+0.01f && artwork.Size.Y*geometry.Scale<=target.Y+0.01f,"Explicit sprite dimensions fit the intended boss/minion size: "+pair.Key);
+   var anchor=(Godot.Vector2)anchorMethod.Invoke(null,new object[]{geometry.Bounds})!;
+   Check(anchor.Y<=transformedStart.Y-43.9f && Math.Abs(anchor.X)<0.01f,"Every intent sits above the visible sprite instead of its face: "+pair.Key);
+  }
+  var refresh=(MethodInfo)layout.GetField("RefreshMethod",flags)!.GetValue(null)!;
+  Check(refresh.DeclaringType==typeof(MegaCrit.Sts2.Core.Nodes.Combat.NCreature) && refresh.GetParameters()[0].ParameterType==typeof(Godot.Node),"Native cached intent/hitbox refresh resolves the correct overload");
+  var offsets=layout.GetMethod("MinionOffset",flags)!;
+  var left=(Godot.Vector2)offsets.Invoke(null,new object[]{0,true})!;var right=(Godot.Vector2)offsets.Invoke(null,new object[]{1,true})!;
+  Check(left.X==-right.X && left.Y==right.Y && left.Y<0,"Bronze Orbs float symmetrically beside the boss above its baseline");
+  var torch=(Godot.Vector2)offsets.Invoke(null,new object[]{0,false})!;
+  Check(torch.Y>=0,"Torch Heads stay on the floor instead of inheriting the Orb hover height");
+ }
+ static void AuditAncientsAndVisuals(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  var pool=mod.GetType("Act4Placeholder.Act4AncientPool")!;
+  var select=pool.GetMethod("Select",flags)!;
+  var ids=new[]{"NEOW","OROBAS","PAEL","TEZCATARA","NONUPEIPE","TANX","VAKUU","DARV"}.Select(n=>new ModelId("EVENT",n)).ToArray();
+  var seen=ids.Take(3).ToArray();
+  ModelId? Pick(string seed,IEnumerable<ModelId>? available=null,IEnumerable<ModelId>? excluded=null)=>(ModelId?)select.Invoke(null,new object[]{seed,available??ids,excluded??seen});
+  Check(Pick("fixed")==Pick("fixed"),"Ancient selection is stable for the same run seed");
+  Check(Pick("fixed")==Pick("fixed",ids.Reverse().Concat(ids),seen.Reverse()),"Ancient selection ignores candidate ordering and duplicate pool entries");
+  var counts=new Dictionary<ModelId,int>();
+  for(int i=0;i<2000;i++)
+  {
+   var chosen=Pick("ancient-"+i)!;
+   if(seen.Contains(chosen))throw new Exception("Repeated an earlier Ancient");
+   counts[chosen]=counts.GetValueOrDefault(chosen)+1;
+  }
+  Check(counts.Count==5 && ids.Skip(3).All(counts.ContainsKey),"Every unseen Ancient, including shared Darv, can appear across run seeds");
+  Check(counts.Values.All(n=>n>300 && n<500),"Unseen Ancient selection has approximately equal frequency");
+  Check(Enumerable.Range(0,20).All(i=>Pick("last-"+i,ids,ids.Take(7))==ids[7]),"The sole unseen Ancient is always chosen");
+  Check(Pick("all-seen",ids,ids)==null,"Exhausted Ancient pools never deliberately select a seen Ancient");
+  Check(!Enumerable.Range(0,100).Select(i=>Pick("locked-"+i,ids.Take(4),Array.Empty<ModelId>())).Any(id=>ids.Skip(4).Contains(id)),"Ancients outside the unlocked pool cannot be selected");
+  var state=(RunState)RuntimeHelpers.GetUninitializedObject(typeof(RunState));
+  typeof(RunState).GetField("<Acts>k__BackingField",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(state,Array.Empty<ActModel>());
+  var history=Enumerable.Range(0,4).Select(_=>new List<MegaCrit.Sts2.Core.Runs.History.MapPointHistoryEntry>()).ToList();
+  for(int i=0;i<4;i++)history[i].Add(new MegaCrit.Sts2.Core.Runs.History.MapPointHistoryEntry{MapPointType=MapPointType.Ancient,Rooms=new(){new(){RoomType=RoomType.Event,ModelId=ids[i]}}});
+  history[1].Add(new MegaCrit.Sts2.Core.Runs.History.MapPointHistoryEntry{MapPointType=MapPointType.Unknown,Rooms=new(){new(){RoomType=RoomType.Event,ModelId=ids[6]}}});
+  typeof(RunState).GetField("_mapPointHistory",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(state,history);
+  var recorded=(HashSet<ModelId>)pool.GetMethod("Seen",flags)!.Invoke(null,new object[]{state})!;
+  Check(recorded.SetEquals(ids.Take(3)),"Ancient exclusion reads actual earlier-act history and ignores ordinary events and Act 4");
+  var fit=mod.GetType("Act4Placeholder.ClassicCityBackground")!.GetMethod("ViewportInParent",flags)!;
+  var viewport=new Godot.Rect2(0,0,1920,1080);
+  var centered=new Godot.Transform2D(0,new Godot.Vector2(960,540));
+  var result=(Godot.Rect2)fit.Invoke(null,new object[]{viewport,centered})!;
+  Check(result.Position==new Godot.Vector2(-960,-540) && result.Size==viewport.Size,"City backdrop compensates for the centered native background parent");
+  var scaled=new Godot.Transform2D(new Godot.Vector2(1.5f,0),new Godot.Vector2(0,1.5f),new Godot.Vector2(960,540));
+  var resized=(Godot.Rect2)fit.Invoke(null,new object[]{viewport,scaled})!;
+  Check(resized.Position.DistanceTo(new Godot.Vector2(-640,-360))<0.01f && resized.Size.DistanceTo(new Godot.Vector2(1280,720))<0.01f,"City backdrop compensates for parent scaling without leaving an uncovered quadrant");
+  var origin=mod.GetType("Act4Placeholder.Act4Champ")!.GetMethod("SpriteOrigin",flags)!;
+  Check((Godot.Vector2)origin.Invoke(null,new object[]{640,512,336,404})! == new Godot.Vector2(-16,-148),"Corrected Champ sheets anchor the skeleton origin to the ground");
+  var death=mod.GetType("Act4Placeholder.ClassicDeathAnimationPatch")!.GetMethod("Applies",flags)!;
+  foreach(var name in new[]{"Act4Champ","Act4Collector","Act4BronzeAutomaton"})
+   Check((bool)death.Invoke(null,new[]{RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder."+name)!)})!,"Death effect includes the rendered classic boss: "+name);
+  Check(!(bool)death.Invoke(null,new object?[]{null})! && !(bool)death.Invoke(null,new[]{RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Models.Monsters.LouseProgenitor))})!,"Classic death effect leaves unrelated monsters alone");
+ }
+ static void AuditArtSettings(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  var settings=mod.GetType("Act4Placeholder.Act4ArtSettings")!;
+  var parse=settings.GetMethod("ParsePreference",flags)!;
+  bool Parse(string json)=>(bool)parse.Invoke(null,new object[]{json})!;
+  Check(Parse("{\"art_style\":\"AI\"}"),"AI artwork preference parses");
+  Check(new[]{"{}","null","[]","bad json","{\"art_style\":true}","{\"art_style\":\"OriginalST1\"}"}.All(s=>!Parse(s)),"Missing, malformed and original preferences default to original artwork");
+  var root=Path.Combine(Path.GetTempPath(),"Act4ArtChecks",Guid.NewGuid().ToString("N"));
+  var resolve=settings.GetMethod("ResolveFor",flags)!;
+  string Resolve(bool ai)=>(string)resolve.Invoke(null,new object[]{root,"champ","Idle.png",ai})!;
+  string original=Path.Combine(root,"champ","Idle.png");
+  Check(Resolve(true)==original,"Missing AI pack falls back to original artwork");
+  var files=(string[])settings.GetField("RequiredAiAssets",flags)!.GetValue(null)!;
+  foreach(var file in files.Take(files.Length-1))
+  {
+   var path=Path.Combine(root,"ai-art",file);Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path,"fixture");
+  }
+  Check(Resolve(true)==original,"Incomplete AI pack cannot mix original and AI assets");
+  File.WriteAllText(Path.Combine(root,"ai-art",files[^1]),"fixture");
+  Check(Resolve(true)==Path.Combine(root,"ai-art","champ","Idle.png"),"Complete AI pack resolves to the selected artwork");
+  Check(Resolve(false)==original,"Original preference overrides an installed AI pack");
+  var backgroundPath=settings.GetMethod("BackgroundPathFor",flags)!;
+  string bgRoot=root+"-backgrounds";
+  string Bg(bool ai)=>(string)backgroundPath.Invoke(null,new object[]{bgRoot,"city.png",ai})!;
+  string originalBg=Path.Combine(bgRoot,"classicArenas","city.png");
+  Check(Bg(true)==originalBg,"Missing AI backgrounds fall back to the original arena");
+  string aiFolder=Path.Combine(bgRoot,"ai-art","classicArenas");Directory.CreateDirectory(aiFolder);
+  File.WriteAllText(Path.Combine(aiFolder,"city.png"),"fixture");
+  Check(Bg(true)==originalBg,"Partial C1/T1 pack falls back as a pair");
+  File.WriteAllText(Path.Combine(aiFolder,"collector.png"),"fixture");
+  Check(Bg(true)==Path.Combine(aiFolder,"city.png"),"Complete C1/T1 backgrounds work independently of AI model assets");
+  Check(Bg(false)==originalBg,"Original artwork selection restores the original background");
+  var parseBackground=settings.GetMethod("ParseBackgroundPreference",flags)!;
+  Check((bool)parseBackground.Invoke(null,new object[]{"{\"art_style\":\"OriginalST1\",\"background_style\":\"AI\"}"})!,"Background preference can enable AI arenas while preserving original models");
+  Check(!(bool)parseBackground.Invoke(null,new object[]{"invalid"})!,"Malformed background preference defaults safely");
+  var bridge=mod.GetType("Act4Placeholder.OptionalModConfig")!;
+  var register=bridge.GetMethod("RegisterWith",flags)!;
+  Check(!(bool)register.Invoke(null,new object?[]{null,null,null})!,"ModConfig absence is a safe no-op");
+  Check(!(bool)register.Invoke(null,new object?[]{typeof(string),typeof(string),typeof(DayOfWeek)})!,"Incompatible ModConfig API is a safe no-op");
+  Check((bool)register.Invoke(null,new object?[]{typeof(FakeModConfigApi),typeof(FakeConfigEntry),typeof(FakeConfigType)})!,"ModConfig public API registers through reflection");
+  Check(FakeModConfigApi.Entries?.Length==1 && FakeModConfigApi.Entries[0].Key=="classicArtwork" && FakeModConfigApi.Entries[0].Type==FakeConfigType.Dropdown,"ModConfig receives the artwork dropdown contract");
+  string effective=(string)FakeModConfigApi.Entries![0].DefaultValue;
+  Check(FakeModConfigApi.Value==effective,"ModConfig mirrors the effective local artwork preference");
+  FakeModConfigApi.Entries![0].OnChanged!("unsupported selection");
+  Check(FakeModConfigApi.Value==effective,"Invalid ModConfig selection restores the effective preference without writing settings");
+  Check(!mod.GetReferencedAssemblies().Any(a=>a.Name!.Contains("ModConfig",StringComparison.OrdinalIgnoreCase)||a.Name!.Contains("Ritsu",StringComparison.OrdinalIgnoreCase)),"ModConfig and RitsuLib are not assembly dependencies");
+ }
+ public enum FakeConfigType { Dropdown }
+ public sealed class FakeConfigEntry
+ {
+  public string Key {get;set;}="";
+  public string Label {get;set;}="";
+  public string Description {get;set;}="";
+  public FakeConfigType Type {get;set;}
+  public string[] Options {get;set;}=Array.Empty<string>();
+  public object DefaultValue {get;set;}="";
+  public Action<object>? OnChanged {get;set;}
+ }
+ public static class FakeModConfigApi
+ {
+  public static FakeConfigEntry[]? Entries;
+  public static string? Value;
+  public static void Register(string id,string name,FakeConfigEntry[] entries)
+  {
+   if(id!="Act4FinalAscent")throw new Exception("Incorrect mod ID");
+   Entries=entries;entries[0].OnChanged!("AI art");
+  }
+  public static void SetValue(string id,string key,object value)
+  {
+   Value=(string)value;Entries![0].OnChanged!(value);
+  }
+ }
  static void Run(string modPath)
  {
   var mod = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(modPath));
   AuditPatchTargets(mod);
+  AuditClassicPool(mod);
+  AuditArtSettings(mod);
+  AuditAncientsAndVisuals(mod);
+  AuditClassicIntentLayout(mod);
+  AuditBookChoiceRestore(mod);
+  AuditConflictWarnings(mod);
+  AuditLocalization(modPath);
+  Check(!mod.GetReferencedAssemblies().Any(reference => reference.Name?.StartsWith("UnifiedSavePath", StringComparison.OrdinalIgnoreCase) == true),
+      "Final Ascent has no Unified Save Path assembly dependency");
+  var saveType = mod.GetType("Act4Placeholder.UnifiedSavePathPatches")!;
+  var savePath = saveType.GetMethod("GetProfileSavesRelativePath", BindingFlags.Static | BindingFlags.NonPublic)!;
+  bool originalSaveMode = UserDataPathProvider.IsRunningModded;
+  try
+  {
+   UserDataPathProvider.IsRunningModded = true;
+   Check((string)savePath.Invoke(null, new object[] { 2, false })! == "profile2/saves" &&
+       UserDataPathProvider.IsRunningModded, "Vanilla save destination is explicit while modded mode stays active");
+   UserDataPathProvider.IsRunningModded = false;
+   Check((string)savePath.Invoke(null, new object[] { 2, true })! == "modded/profile2/saves" &&
+       !UserDataPathProvider.IsRunningModded, "Modded save destination is explicit while vanilla mode stays active");
+  }
+  finally { UserDataPathProvider.IsRunningModded = originalSaveMode; }
+  var finalRewards=mod.GetType("Act4Placeholder.ArchitectFinalRewardsPatch")!.GetMethod("FilterRewards",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var architect=(EncounterModel)RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder.Act4ArchitectBossEncounter")!);
+  var cardReward=(MegaCrit.Sts2.Core.Rewards.CardReward)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Rewards.CardReward));
+  var goldReward=(MegaCrit.Sts2.Core.Rewards.GoldReward)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Rewards.GoldReward));
+  var rewards=new List<MegaCrit.Sts2.Core.Rewards.Reward>{cardReward,goldReward};
+  finalRewards.Invoke(null,new object?[]{rewards,null});
+  Check(rewards.Count==2,"Unrelated reward sets retain their card rewards");
+  finalRewards.Invoke(null,new object?[]{rewards,architect});
+  Check(rewards.Count==1 && ReferenceEquals(rewards[0],goldReward),"Architect rewards remove cards and preserve non-card rewards");
+  rewards.Add(cardReward);
+  finalRewards.Invoke(null,new object?[]{rewards,architect});
+  Check(rewards.Count==1,"Architect filtering also removes cards appended by later reward hooks");
+  var champType=mod.GetType("Act4Placeholder.Act4Champ")!;
+  var champ=RuntimeHelpers.GetUninitializedObject(champType);
+  var champEncounter=(EncounterModel)RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder.Act4ChampEncounter")!);
+  Check(champEncounter.RoomType==RoomType.Elite,"Champ mid-act encounter retains elite routing and does not end the act");
+  rewards.Add(cardReward);
+  finalRewards.Invoke(null,new object?[]{rewards,champEncounter});
+  Check(rewards.Count==2,"Architect-only card filter leaves miniboss reward handling to its own override");
+  var machine=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)champType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(champ,null)!;
+  Check(new[]{"HEAVY_SLASH","FACE_SLAP","DEFENSIVE_STANCE","GLOAT","ANGER","EXECUTE"}.All(machine.States.ContainsKey),"Champ state machine contains all six combat moves");
+  var anger=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)machine.States["ANGER"];
+  Check(anger.FollowUpState?.Id=="EXECUTE","Champ always telegraphs Execute immediately after Anger");
+  Check(machine.States.Values.OfType<MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState>().All(m=>m.FollowUpState!=null && machine.States.ContainsKey(m.FollowUpState.Id)),"Every Champ move has a registered continuation");
   AuditReconnectTrailer(mod);
   AuditProgressBackup(mod);
     var initializer=mod.GetType("Act4Placeholder.ModEntry")!.GetMethod("Init",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic)!;
@@ -148,6 +501,154 @@ internal static class ModeIntegrationChecks
   Check((string)label.Invoke(null,new object[]{run})! == "Blitz Run","Saved Blitz runs are labelled correctly");
  }
 
+ static void AuditClassicPool(Assembly mod)
+ {
+  var pool=mod.GetType("Act4Placeholder.ClassicMinibossPool")!;
+  var arena=mod.GetType("Act4Placeholder.ClassicCityBackground")!.GetMethod("StyleFor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  foreach(var pair in new[]{("Act4ChampEncounter","city"),("Act4CollectorEncounter","collector"),("Act4BronzeAutomatonEncounter","city"),("Act4ArchitectBossEncounter",(string?)null)})
+  {
+   var encounter=RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder."+pair.Item1)!);
+   Check((string?)arena.Invoke(null,new[]{encounter})==pair.Item2,"Original City arena is scoped correctly: "+pair.Item1);
+  }
+  var index=pool.GetMethod("SeededIndex",BindingFlags.Static|BindingFlags.NonPublic)!;
+  int Pick(string seed,int row=6)=>(int)index.Invoke(null,new object[]{seed,row,3,3})!;
+  Check(Pick("fixed-seed")==Pick("fixed-seed"),"Classic miniboss selection is stable for the same seed and map slot");
+  var recorded=pool.GetMethod("RecordedIndex",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var icons=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("IconStem",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var fitIcon=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("ArtworkRect",BindingFlags.Static|BindingFlags.NonPublic)!;
+  foreach(var size in new[]{new Godot.Vector2I(1200,1200),new Godot.Vector2I(600,1200),new Godot.Vector2I(1200,600),new Godot.Vector2I(1,5000)})
+  {
+   var rect=(Godot.Rect2I)fitIcon.Invoke(null,new object[]{size})!;
+   Check(Math.Max(rect.Size.X,rect.Size.Y)==176 && rect.Size.X>0 && rect.Size.Y>0,"Custom icon visible extent matches the revised in-game size: "+size);
+   Check(Math.Abs(rect.Position.X*2+rect.Size.X-256)<=1 && Math.Abs(rect.Position.Y*2+rect.Size.Y-256)<=1,"Custom icon artwork stays centered without changing its control or hitbox: "+size);
+  }
+  var square=(Godot.Rect2I)fitIcon.Invoke(null,new object[]{new Godot.Vector2I(1254,1254)})!;
+  Check(square==new Godot.Rect2I(40,40,176,176),"Square custom icons retain moderate transparent padding");
+  var tall=(Godot.Rect2I)fitIcon.Invoke(null,new object[]{new Godot.Vector2I(600,1200)})!;
+  Check(tall.Size==new Godot.Vector2I(88,176),"Tall custom symbols retain their aspect ratio");
+  var fitRole=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("ArtworkRectFor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var architectRect=(Godot.Rect2I)fitRole.Invoke(null,new object[]{new Godot.Vector2I(1000,1254),true})!;
+  Check(architectRect.Size.Y==224 && architectRect.Position.Y==16,"Architect compensates for the smaller native boss-icon slot");
+  Check((Godot.Rect2I)fitRole.Invoke(null,new object[]{new Godot.Vector2I(1254,1254),false})! == square,"All three classic minibosses share the same revised sizing policy");
+  var outlineMethod=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("OutlinePixels",BindingFlags.Static|BindingFlags.NonPublic)!;
+  byte[] Mask(byte[] pixels,int radius)=>(byte[])outlineMethod.Invoke(null,new object[]{pixels,7,7,radius})!;
+  var source=new byte[7*7*4];source[(3*7+3)*4+3]=255;
+  var border=Mask(source,1);
+  Check(Enumerable.Range(0,49).Count(i=>border[i*4+3]>0)==9 && border[(3*7+3)*4+3]==255,"Native-style outline is a filled expanded silhouette, not a hollow colored rim");
+  Check(Enumerable.Range(0,49).All(i=>border[i*4]==255 && border[i*4+1]==255 && border[i*4+2]==255),"Outline pixels are white so native UI modulation supplies their color");
+  Check(Enumerable.Range(0,49).Count(i=>source[i*4+3]>0)==1 && Enumerable.Range(0,49).All(i=>Mask(source,0)[i*4+3]==source[i*4+3]),"Outline generation leaves icon alpha intact and zero-radius masks preserve it");
+  var soft=new byte[7*7*4];soft[3]=128;var edge=Mask(soft,1);
+  Check(Enumerable.Range(0,49).Count(i=>edge[i*4+3]>0)==4 && edge[3]==128,"Outline generation clips at image edges and preserves antialiased alpha");
+  Check(Enumerable.Range(0,49).All(i=>Mask(new byte[7*7*4],1)[i*4+3]==0),"Transparent icon regions do not produce opaque outline backgrounds");
+  Check(architectRect.Position.X>=6 && architectRect.Position.Y>=6 && architectRect.End.X<=250 && architectRect.End.Y<=250,"Architect outline has sufficient transparent margin to avoid clipping");
+  var outlineEdge=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("OutlineEdge",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var sides=new[]{Godot.Side.Left,Godot.Side.Top,Godot.Side.Right,Godot.Side.Bottom};
+  var anchors=new[]{0f,0f,1f,1f};var offsets=new[]{-20f,-20f,20f,20f};
+  var childEdges=sides.Select((side,i)=>((float Anchor,float Offset))outlineEdge.Invoke(null,new object[]{true,side,anchors[i],offsets[i]})!).ToArray();
+  Check(childEdges.Select(e=>e.Anchor).SequenceEqual(anchors) && childEdges.All(e=>e.Offset==0),"Native child outlines fill the icon itself without applying its outer padding twice");
+  var siblingEdges=sides.Select((side,i)=>((float Anchor,float Offset))outlineEdge.Invoke(null,new object[]{false,side,anchors[i],offsets[i]})!).ToArray();
+  Check(siblingEdges.Select(e=>e.Anchor).SequenceEqual(anchors) && siblingEdges.Select(e=>e.Offset).SequenceEqual(offsets),"Sibling outlines retain icon offsets when both controls share a parent");
+  var identities=new[]{("ACT4_CHAMP_ENCOUNTER","champ"),("ACT4_COLLECTOR_ENCOUNTER","collector"),("ACT4_BRONZE_AUTOMATON_ENCOUNTER","automaton")};
+  foreach(var identity in identities)
+  {
+   int bossIndex=(int)recorded.Invoke(null,new object[]{identity.Item1})!;
+   Check((string)icons.Invoke(null,new object[]{bossIndex})! == identity.Item2,"Saved encounter maps to the correct boss portrait: "+identity.Item2);
+  }
+  var mapState=(RunState)RuntimeHelpers.GetUninitializedObject(typeof(RunState));
+  var coord=new MapPoint(3,6).coord;
+  typeof(RunState).GetField("_currentActIndex",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(mapState,3);
+  typeof(RunState).GetField("_visitedMapCoords",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(mapState,new List<MapCoord>{coord,new MapPoint(3,9).coord});
+  var history=Enumerable.Range(0,4).Select(_=>new List<MegaCrit.Sts2.Core.Runs.History.MapPointHistoryEntry>()).ToList();
+  for(int i=0;i<=6;i++)history[3].Add(new MegaCrit.Sts2.Core.Runs.History.MapPointHistoryEntry());
+  var savedRoom=new MegaCrit.Sts2.Core.Runs.History.MapPointRoomHistoryEntry{RoomType=RoomType.Elite,ModelId=new ModelId("ENCOUNTER","ACT4_CHAMP_ENCOUNTER")};
+  history[3][6].Rooms.Add(savedRoom);
+  typeof(RunState).GetField("_mapPointHistory",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(mapState,history);
+  var pointIcon=pool.GetMethod("IndexForPoint",BindingFlags.Static|BindingFlags.NonPublic)!;
+  Check((int)pointIcon.Invoke(null,new object[]{mapState,coord})! == 0,"Visited legacy Champ fight uses its recorded portrait without rerolling");
+  savedRoom.ModelId=new ModelId("ENCOUNTER","ACT4_COLLECTOR_ENCOUNTER");
+  Check((int)pointIcon.Invoke(null,new object[]{mapState,coord})! == 1,"Visited Collector fight resolves its saved icon");
+  savedRoom.ModelId=new ModelId("ENCOUNTER","OTHER_ELITE");
+  Check((int)pointIcon.Invoke(null,new object[]{mapState,coord})! == -1,"Previously visited ordinary elites retain their native icons");
+  var counts=new int[3];for(int i=0;i<1200;i++)counts[Pick("seed-"+i)]++;
+  Check(counts.All(n=>n>300 && n<500),"Seeded pool reaches all three minibosses with approximately equal frequency");
+  var isBoss=pool.GetMethod("IsMiniboss",BindingFlags.Static|BindingFlags.NonPublic)!;
+  foreach(string type in new[]{"Act4ChampEncounter","Act4CollectorEncounter","Act4BronzeAutomatonEncounter"})
+  {
+   var encounter=(EncounterModel)RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder."+type)!);
+   Check((bool)isBoss.Invoke(null,new object[]{encounter})! && encounter.RoomType==RoomType.Elite,"Classic miniboss retains elite rewards and continues the route: "+type);
+  }
+  Check(!(bool)isBoss.Invoke(null,new object?[]{null})!,"Unrelated rooms cannot receive classic miniboss rewards");
+  AuditRestoredMinibossRewards(mod);
+  var collectorType=mod.GetType("Act4Placeholder.Act4Collector")!;
+  var collector=RuntimeHelpers.GetUninitializedObject(collectorType);
+  var cm=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)collectorType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(collector,null)!;
+  collectorType.GetField("_turn",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(collector,3);
+  Check(cm.States["CHOOSE"].GetNextState(null!,null!)=="MEGA_DEBUFF","Collector prioritizes Mega Debuff on turn four");
+  var autoType=mod.GetType("Act4Placeholder.Act4BronzeAutomaton")!;
+  var automaton=RuntimeHelpers.GetUninitializedObject(autoType);
+  var am=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)autoType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(automaton,null)!;
+  string next="SPAWN_ORBS";var actual=new List<string>();for(int i=0;i<8;i++){actual.Add(next);next=((MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)am.States[next]).FollowUpState!.Id;}
+  Check(actual.SequenceEqual(new[]{"SPAWN_ORBS","FLAIL","BOOST","FLAIL_SECOND","BOOST_SECOND","HYPER_BEAM","RECOVER","FLAIL"}),"Automaton keeps its telegraphed Hyper Beam/recovery cycle");
+ }
+ static void AuditRestoredMinibossRewards(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  const BindingFlags instance=BindingFlags.NonPublic|BindingFlags.Instance;
+  var patch=mod.GetType("Act4Placeholder.ClassicMinibossRewardsPatch")!;
+  var scope=patch.GetMethod("IsRareCardReward",flags)!;
+  foreach(var name in new[]{"Act4ChampEncounter","Act4CollectorEncounter","Act4BronzeAutomatonEncounter"})
+  {
+   var encounter=(EncounterModel)RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder."+name)!);
+   Check((bool)scope.Invoke(null,new object[]{3,encounter,CardCreationSource.Encounter})!,"Rare-only card reward includes "+name);
+   Check(!(bool)scope.Invoke(null,new object[]{2,encounter,CardCreationSource.Encounter})! && !(bool)scope.Invoke(null,new object[]{3,encounter,CardCreationSource.Shop})! && !(bool)scope.Invoke(null,new object[]{3,encounter,CardCreationSource.Other})!,"Rare miniboss reward cannot affect earlier acts, shops or event rewards: "+name);
+  }
+  var architect=(EncounterModel)RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder.Act4ArchitectBossEncounter")!);
+  Check(!(bool)scope.Invoke(null,new object[]{3,architect,CardCreationSource.Encounter})!,"Architect finale remains outside the restored card reward");
+  var options=new CardCreationOptions(Array.Empty<CardPoolModel>(),CardCreationSource.Encounter,CardRarityOddsType.EliteEncounter).WithFlags(CardCreationFlags.IsFromCombat);
+  var rng=new MegaCrit.Sts2.Core.Random.Rng(123);options.WithRngOverride(rng);
+  var rare=(CardCreationOptions)patch.GetMethod("RareOptions",flags)!.Invoke(null,new object[]{options})!;
+  Check(rare.RarityOdds==CardRarityOddsType.BossEncounter && rare.Source==CardCreationSource.Encounter,"Restored reward uses native rare-only boss card odds");
+  Check(ReferenceEquals(rare,options) && ReferenceEquals(rare.RngOverride,rng) && rare.Flags.HasFlag(CardCreationFlags.IsFromCombat),"Rare reward preserves combat flags and RNG for native upgrades and rerolls");
+  var state=(RunState)RuntimeHelpers.GetUninitializedObject(typeof(RunState));
+  typeof(RunState).GetField("_currentActIndex",instance)!.SetValue(state,3);
+  typeof(RunState).GetProperty("GameMode")!.SetValue(state,GameMode.Blitz);
+  var player=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player));
+  player.GetType().GetField("_runState",instance)!.SetValue(player,state);
+  var combat=(MegaCrit.Sts2.Core.Combat.CombatState)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Combat.CombatState));
+  var champ=(EncounterModel)RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder.Act4ChampEncounter")!);
+  combat.GetType().GetField("_encounter",instance)!.SetValue(combat,champ);
+  var room=(CombatRoom)RuntimeHelpers.GetUninitializedObject(typeof(CombatRoom));
+  typeof(CombatRoom).GetField("<CombatState>k__BackingField",instance)!.SetValue(room,combat);
+  typeof(RunState).GetField("_currentRooms",instance)!.SetValue(state,new List<AbstractRoom>{room});
+  var prefix=patch.GetMethod("Prefix",flags)!;
+  var args=new object[]{player,room,true};
+  Check(!(bool)prefix.Invoke(null,args)! && !(bool)args[2],"Classic Blitz miniboss bypasses the two-relic override and falls through to native elite rewards");
+  combat.GetType().GetField("_encounter",instance)!.SetValue(combat,architect);
+  Check((bool)prefix.Invoke(null,new object[]{player,room,true})!,"Blitz override remains active for unrelated encounters");
+  combat.GetType().GetField("_encounter",instance)!.SetValue(combat,champ);
+  var hook=mod.GetType("Act4Placeholder.HookModifyCardRewardCreationOptionsPatch")!.GetMethod("Postfix",flags)!;
+  foreach(var mode in new[]{GameMode.Standard,GameMode.Blitz})
+  {
+   typeof(RunState).GetProperty("GameMode")!.SetValue(state,mode);
+   var cardOptions=new CardCreationOptions(Array.Empty<CardPoolModel>(),CardCreationSource.Encounter,CardRarityOddsType.EliteEncounter);
+   var hookArgs=new object[]{state,player,cardOptions};hook.Invoke(null,hookArgs);
+   Check(((CardCreationOptions)hookArgs[2]).RarityOdds==CardRarityOddsType.BossEncounter,"Actual card-generation hook forces rare cards in "+mode);
+  }
+  var set=(MegaCrit.Sts2.Core.Rewards.RewardsSet)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Rewards.RewardsSet));
+  typeof(MegaCrit.Sts2.Core.Rewards.RewardsSet).GetField("<Player>k__BackingField",instance)!.SetValue(set,player);
+  typeof(MegaCrit.Sts2.Core.Rewards.RewardsSet).GetField("<Room>k__BackingField",instance)!.SetValue(set,room);
+  var rewardList=new List<MegaCrit.Sts2.Core.Rewards.Reward>();
+  typeof(MegaCrit.Sts2.Core.Rewards.RewardsSet).GetField("<Rewards>k__BackingField",instance)!.SetValue(set,rewardList);
+  var gold=(MegaCrit.Sts2.Core.Rewards.GoldReward)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Rewards.GoldReward));
+  foreach(var type in new[]{typeof(MegaCrit.Sts2.Core.Rewards.CardReward),typeof(MegaCrit.Sts2.Core.Rewards.RelicReward),typeof(MegaCrit.Sts2.Core.Rewards.PotionReward)})rewardList.Add((MegaCrit.Sts2.Core.Rewards.Reward)RuntimeHelpers.GetUninitializedObject(type));
+  rewardList.Add(gold);
+  var after=mod.GetType("Act4Placeholder.ArchitectFinalRewardsPatch")!.GetMethod("AfterGeneration",flags)!;
+  ((System.Threading.Tasks.Task)after.Invoke(null,new object[]{set,System.Threading.Tasks.Task.CompletedTask})!).GetAwaiter().GetResult();
+  Check(rewardList.Count==3 && !rewardList.Contains(gold),"Late reward hooks cannot retain Blitz gold; relic, potion and card rewards survive");
+  typeof(RunState).GetProperty("GameMode")!.SetValue(state,GameMode.Standard);rewardList.Add(gold);
+  ((System.Threading.Tasks.Task)after.Invoke(null,new object[]{set,System.Threading.Tasks.Task.CompletedTask})!).GetAwaiter().GetResult();
+  Check(rewardList.Count==4 && rewardList.Contains(gold),"Standard miniboss reward keeps gold and all other native reward types");
+ }
  static void AuditPatchTargets(Assembly mod)
  {
   var resolver=typeof(Harmony).Assembly.GetType("HarmonyLib.PatchTools")!.GetMethod("GetOriginalMethod",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic)!;

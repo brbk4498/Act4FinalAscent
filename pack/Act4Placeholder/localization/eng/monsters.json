@@ -48,5 +48,9 @@
   "LINKED_SHADOW_NECROBINDER.name": "Shadow Necrobinder",
   "LINKED_SHADOW_NECROBINDER.moves.HEAVY.title": "Sever Soul",
   "LINKED_SHADOW_NECROBINDER.moves.MULTI.title": "Bone Hail",
-  "LINKED_SHADOW_NECROBINDER.moves.BUFF.title": "Dark Shield"
+  "LINKED_SHADOW_NECROBINDER.moves.BUFF.title": "Dark Shield",
+  "LINKED_SHADOW_FOOL.name": "Shadow Fool",
+  "LINKED_SHADOW_FOOL.moves.HEAVY.title": "Shadow Shot",
+  "LINKED_SHADOW_FOOL.moves.MULTI.title": "Dark Volley",
+  "LINKED_SHADOW_FOOL.moves.BUFF.title": "Dark Shield"
 }

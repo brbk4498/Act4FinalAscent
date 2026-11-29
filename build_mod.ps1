@@ -314,6 +314,13 @@ if (-not (Test-Path $legacyLocalizationRoot)) {
 
 New-Item -ItemType Directory -Force -Path $artifactLocalizationRoot | Out-Null
 Copy-Item (Join-Path $legacyLocalizationRoot "*") $artifactLocalizationRoot -Recurse -Force
+# The game resolves mod tables by exact locale code.
+foreach ($alias in @{ ptb = "por"; esp = "spa" }.GetEnumerator()) {
+    $target = Join-Path $artifactLocalizationRoot $alias.Key
+    if (-not (Test-Path -LiteralPath $target)) {
+        Copy-Item -LiteralPath (Join-Path $artifactLocalizationRoot $alias.Value) -Destination $target -Recurse
+    }
+}
 Sync-LocalizationFallbackKeys -LocalizationRoot $artifactLocalizationRoot
 
 $legacyModImage = Join-Path $legacyPackResourceRoot "mod_image.png"

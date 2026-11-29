@@ -45,7 +45,7 @@ internal static class HookModifyDamagePatch
 		}
 		AbstractRoom? currentRoom = val.CurrentRoom;
 		CombatRoom? val2 = currentRoom as CombatRoom;
-		if (val2 != null && (int)((AbstractRoom)val2).RoomType == 2)
+		if (dealer.Monster is not Act4Champ && dealer.Monster is not ClassicAnimatedMonster && val2 != null && (int)((AbstractRoom)val2).RoomType == 2)
 		{
 			MapCoord? currentMapCoord = val.CurrentMapCoord;
 			if (val.GameMode == GameMode.Blitz || (currentMapCoord.HasValue && currentMapCoord.GetValueOrDefault().row == 4))

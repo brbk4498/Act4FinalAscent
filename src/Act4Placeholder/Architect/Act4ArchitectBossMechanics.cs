@@ -1011,9 +1011,9 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		((Control)val2).Position = ((Control)val).Position + val4;
 	}
 
-	/// EN: Summon all 5 Phase 4 Linked Shadows (one of each class) on the left side of the screen.
+	/// EN: Summon all six Phase 4 Linked Shadows (one of each class).
 	///     Each uses a 3-state loop (HEAVY→MULTI→BUFF) at 50% damage; starting state varies per type.
-	/// ZH: 召唤全部5种四阶段连结之影（各一），降落于屏幕左侧。各以50%伤害进行3态循环（单击→多段→格挡），起始态因类型而异。
+	/// ZH: 召唤全部6种四阶段连结之影（各一）。各以50%伤害进行3态循环（单击→多段→格挡），起始态因类型而异。
 	private async Task SummonPhaseFourLinkedShadowsAsync()
 	{
 		MonsterModel[] linked = new MonsterModel[]
@@ -1023,6 +1023,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			((MonsterModel)ModelDb.Monster<LinkedShadowDefect>()).ToMutable(),
 			((MonsterModel)ModelDb.Monster<LinkedShadowRegent>()).ToMutable(),
 			((MonsterModel)ModelDb.Monster<LinkedShadowNecrobinder>()).ToMutable(),
+			((MonsterModel)ModelDb.Monster<LinkedShadowFool>()).ToMutable(),
 		};
 		int index = 0;
 		foreach (MonsterModel model in linked)
@@ -1088,21 +1089,17 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			return;
 		}
 
-		// Ironclad (0), Silent (1), Necrobinder (4): far-left side of the screen.
-		// Triangle formation: 1 top center, 2 bottom row. Moved up so they
-		// don't overlap the player's hand card area at the bottom.
-		Vector2 archGlobal = ((Control)archNode).GlobalPosition;
-
-		// Map: index 0=Ironclad (top), 1=Silent, 4=Necrobinder.
-		// Latest tuning:
-		// - Silent shifted 5px left.
-		// - Necrobinder shifted 15px left.
-		// Ironclad gets ZIndex 1 so he stays visually in front.
-		int leftSlot = (index == 0) ? 0 : (index == 1) ? 1 : 2;
-		float[] xPositions = new float[] { 155f, 445f, 280f }; // Ironclad unchanged, Silent -5, Necrobinder -30
-		float[] yOffsets   = new float[] { -150f, -85f, 10f }; // Silent up 35
-		((Control)shadowNode).GlobalPosition = new Vector2(xPositions[leftSlot], archGlobal.Y + yOffsets[leftSlot]);
-		((CanvasItem)shadowNode).ZIndex = (leftSlot == 0) ? 1 : 0;
+		// Left-side formation, with the Fool below Ironclad and left of Necrobinder.
+		Vector2 offsetFromLeft = index switch
+		{
+			0 => new Vector2(155f, -150f), // Ironclad
+			1 => new Vector2(445f, -85f),  // Silent
+			4 => new Vector2(280f, 10f),   // Necrobinder
+			5 => new Vector2(125f, 65f),   // Fool
+			_ => throw new ArgumentOutOfRangeException(nameof(index)),
+		};
+		((Control)shadowNode).GlobalPosition = new Vector2(offsetFromLeft.X, ((Control)archNode).GlobalPosition.Y + offsetFromLeft.Y);
+		((CanvasItem)shadowNode).ZIndex = index == 0 ? 1 : 0;
 	}
 
 	/// EN: At Phase 3→4 transition, smoothly reposition the Architect further right and
@@ -1159,7 +1156,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	}
 
 	/// EN: Called by each dying Phase4LinkedShadow. Accumulates HP drain so that
-	///     concurrent deaths (e.g. AoE killing all 5) are batched and applied in
+	///     concurrent deaths (e.g. AoE killing all shadows) are batched and applied in
 	///     one pass  -  avoiding race conditions from reading CurrentHp simultaneously.
 	/// ZH: 被每个死亡的连结之影调用。积累HP消耗，防止并发死亡导致竞态条件。
 	public void AccumulateLinkedShadowDrainHp(int amount)

@@ -25,7 +25,8 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.2";
+	public const string ModVersion = "0.3.24";
+	internal const string HarmonyId = "act4placeholder.mod";
 
 	private static readonly MegaCrit.Sts2.Core.Logging.Logger Logger =
 		new MegaCrit.Sts2.Core.Logging.Logger("Act4Placeholder", (LogType)0);
@@ -295,7 +296,7 @@ public static class ModEntry
 			Act4Logger.Warn($"  Could not read game assembly version: {ex.Message}");
 		}
 
-		Harmony harmony = new Harmony("act4placeholder.mod");
+		Harmony harmony = new Harmony(HarmonyId);
 		int success = 0;
 		int fail = 0;
 
@@ -305,6 +306,7 @@ public static class ModEntry
 		Log.Info("[Act4Placeholder] Patching Group 1: Main Menu UI...", 2);
 		Act4Logger.Info("Patching Group 1: Main Menu UI (SaveSync + RunSlots)");
 
+		if (TryPatch(harmony, typeof(ModConflictWarningPatch), "Compatibility warning - NMainMenu._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(UnifiedSavePathPatches).GetNestedType("NMainMenuReadyPatch", BindingFlags.NonPublic | BindingFlags.Static), "SaveSync - NMainMenu._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(UnifiedSavePathPatches).GetNestedType("NMainMenuOnSubmenuStackChangedPatch", BindingFlags.NonPublic | BindingFlags.Static), "SaveSync - NMainMenu.OnSubmenuStackChanged")) success++; else fail++;
 		if (TryPatch(harmony, typeof(SingleplayerRunSlotsPatches).GetNestedType("NMainMenuReadyPatch", BindingFlags.NonPublic | BindingFlags.Static), "RunSlots - NMainMenu._Ready")) success++; else fail++;
@@ -342,10 +344,12 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(HookModifyUnknownMapPointRoomTypesAct4RewardPatch), "Map - Hook.ModifyUnknownMapPointRoomTypes")) success++; else fail++;
 		if (TryPatch(harmony, typeof(RunManagerCreateRoomAct4TreasurePatch), "Map - RunManager.CreateRoom")) success++; else fail++;
 		if (TryPatch(harmony, typeof(RewardsSetWithRewardsFromRoomPatch), "Rewards - RewardsSet.WithRewardsFromRoom")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ArchitectFinalRewardsPatch), "Rewards - Architect final rewards")) success++; else fail++;
 		if (TryPatch(harmony, typeof(HookModifyCardRewardCreationOptionsPatch), "Rewards - Hook.ModifyCardRewardCreationOptions")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconPathPatch), "Icons - ImageHelper.GetRoomIconPath")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconOutlinePathPatch), "Icons - ImageHelper.GetRoomIconOutlinePath")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NBossMapPointReadyPatch), "Icons - NBossMapPoint._Ready")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicMinibossIconsPatch), "Icons - Classic miniboss map portraits")) success++; else fail++;
         if (TryPatch(harmony, typeof(BlitzAscentIconsPatch), "Icons - Blitz top bar events and Architect")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NMapScreenOpenPatch), "Map - NMapScreen.Open")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NMapScreenReadyPatch), "Map - NMapScreen._Ready")) success++; else fail++;
@@ -364,6 +368,9 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(CombatManagerAddCreaturePatch), "Combat - CombatManager.AddCreature")) success++; else fail++;
 		if (TryPatch(harmony, typeof(CombatManagerAfterCreatureAddedPatch), "Combat - CombatManager.AfterCreatureAdded")) success++; else fail++;
 		if (TryPatch(harmony, typeof(Act4ArchitectBackgroundPatch), "Combat - EncounterModel.CreateBackground")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicDeathAnimationPatch), "Combat - Classic sprite death fade")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicCreatureBoundsPatch), "Combat - Classic creature intent and bounds anchors")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicMinibossRewardsPatch), "Rewards - Restore classic miniboss elite payout")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NRestSiteCharacterReadyAct4Patch), "Rest - NRestSiteCharacter._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectStunLimitPatch), "Combat - Creature.StunInternal (Architect once-per-phase stun cap)")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NPlayerHandReturnHolderToHandPatch), "Combat - NPlayerHand.ReturnHolderToHand")) success++; else fail++;

@@ -209,11 +209,11 @@ internal static class Act4Config
 	/// EN: Shadow Champion target HP (solo).                      | ZH: 单人暗影冠军目标HP。
 	internal const int     ArchitectShadowHp              = 420;
 	/// EN: Phase 4 Linked Shadow HP per character type (solo, 5 summoned simultaneously). | ZH: 四阶段连结之影各角色单人HP（同时5只）。
-	internal const int     LinkedShadowIroncladHp         = 160;
-	internal const int     LinkedShadowSilentHp           = 110;
-	internal const int     LinkedShadowDefectHp           = 125;
-	internal const int     LinkedShadowNecrobinderHp      = 140;
-	internal const int     LinkedShadowRegentHp           = 150;
+	internal const int     LinkedShadowIroncladHp         = 145;
+	internal const int     LinkedShadowSilentHp           = 95;
+	internal const int     LinkedShadowDefectHp           = 110;
+	internal const int     LinkedShadowNecrobinderHp      = 125;
+	internal const int     LinkedShadowRegentHp           = 130;
 	/// EN: Shadow HP multiplier at 2 players (base).              | ZH: 2人联机暗影HP倍率（基础值）。
 	internal const decimal ShadowMp2pBase            = 0.8m;
 	/// EN: Additional shadow HP multiplier per player above 2.    | ZH: 超过2人时每位玩家增加的暗影HP倍率。

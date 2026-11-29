@@ -80,7 +80,7 @@ public abstract class Phase4LinkedShadow : ArchitectShadowChampion
 	}
 
 	// Whether this shadow stands on the right side of the arena (near the Architect).
-	// Left-side shadows (Ironclad, Silent, Necrobinder) get ← arrow.
+	// Left-side shadows (Ironclad, Silent, Necrobinder, Fool) get ← arrow.
 	// Right-side shadows (Defect, Regent) stand near the Architect and get → arrow.
 	protected virtual bool IsRightSideShadow => false;
 

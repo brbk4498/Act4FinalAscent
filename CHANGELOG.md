@@ -2,6 +2,126 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.24 - 2026-11-29
+
+- Show a dismissible startup warning when a loaded mod may override shared route, save, or multiplayer hooks. Players can hide the same warning permanently.
+- Localize the compatibility warning and Shadow Fool in Simplified and Traditional Chinese. Use English fallback for missing translations.
+- Keep vanilla and modded save paths separate. The optional Save Sync tool resolves each destination explicitly without changing the game-wide save mode.
+
+## 0.3.23 — 2026-11-28
+
+- Added Shadow Fool as the Architect’s sixth phase-four Linked Shadow, using the base game’s Fool model.
+- Spread 685 solo HP across the six Linked Shadows. Each shadow drains 10% of the Architect's max HP when defeated.
+
+## 0.3.22 — 2026-11-28
+
+- Remove the full RunManager.ToSave fallback from map-ready Grand Library book restoration. Missing per-run book entries are expected before the library and now leave flags unchanged rather than snapshotting a run while its map/drawing UI is being constructed.
+- Resolve restoration directly from the existing persisted run key. Defer safely when RNG, players or start time are not initialized, and retry read-only restoration when the map opens.
+- Extract UI-independent book-flag application/restoration logic, preserving the existing lowest-set-bit policy. Keep book-choice file format, initial save-load restoration, multiplayer join synchronization and choice persistence intact.
+- Include exception type/stack in any future unexpected restoration warning for diagnosis.
+- Add 16 checks for incomplete identities, saved-key compatibility, missing choices, all four book flags, cross-run isolation, flag preservation and absence of ToSave calls from map-ready restoration.
+
+## 0.3.21 — 2026-11-28
+
+- Fix oversized, upward-shifted custom icon shadows. Inspection of the native Blitz, Standard and boss-map scene files showed that Outline is a child of Icon; copying Icon's outer offsets into the child applied padding twice.
+- Use full-parent anchors and zero offsets for child outline controls, while retaining offset copying for sibling layouts. Keep native shadow color/opacity and all approved icon artwork/sizing unchanged.
+- Add child/sibling coordinate-space regression checks.
+
+## 0.3.20 — 2026-11-28
+
+- Inspect the installed game's actual map_monster, map_elite, map_unknown and outline textures rather than using screenshots alone. Use native elite plum/dusty-rose color relationships for the three classic midboss emblems and the native muted-gold palette for the Architect tower, preserving their approved identities.
+- Replace broad dry-brush strokes and polished shading with compact cutout-like facets, irregular chipped contours and restrained native-style texture.
+- Restore outlines for all four custom boss icons. Generate a cached white silhouette expanded by six pixels at the 256-pixel working size, matching the native outline-asset convention. Preserve native map tint/hover/travel modulation rather than baking white or dark borders into that mask.
+- Align outline anchors/offsets with each icon so the Architect's different Blitz slot is handled correctly. Use the same texture/outline application helper on Standard maps and the Blitz top bar.
+- Add six outline tests for dilation, fill/color, transparency, antialiased alpha, source preservation and padding.
+
+## 0.3.19 — 2026-11-28
+
+- Revise the approved four map symbols to use muted matte paint, irregular brown contours and worn brush edges instead of the overly smooth polished finish. Preserve each selected emblem's identity.
+- Increase classic miniboss visible extent from 136 to 176 pixels in the cached 256-pixel canvas. Give the Architect a separate 224-pixel extent to compensate for the smaller native final-boss slot. Keep aspect ratio, centering and transparent padding.
+- Update sizing checks and add separate boss-slot/miniboss-slot regressions. Full visual comparison in the running game remains outstanding.
+
+## 0.3.18 — 2026-11-28
+
+- Add the user-approved C1 and T1 faithful-cleanup AI backgrounds for the shared Champ/Automaton City arena and Collector throne arena. Preserve the original files and package the enhanced pair separately under ai-art/classicArenas.
+- Add an independent AI-backgrounds choice to the built-in artwork dropdown and optional ModConfig integration. Boss model animation assets remain original. The complete AI-model option still requires a finished model pack.
+- Save background preference separately from model preference. Missing/incomplete enhanced arena pairs fall back to originals. Use the enhanced images' baked lighting instead of layering the original glow masks over redrawn pixels.
+- Add six background pack/persistence/fallback checks.
+
+## 0.3.17 — 2026-11-28
+
+- Fit Champ, Collector, Automaton, Torch Head and Bronze Orb sprites from their actual idle alpha bounds to explicit model dimensions, preserving aspect ratio and placing their visible baseline on the creature origin. Keep attack lunges and Orb hover offsets relative to the fitted resting position.
+- Rebuild targeting bounds, VFX center and intent anchors around the replacement artwork, then explicitly refresh NCreature's cached hitbox/reticle/intent/health-bar layout. Redirect later hidden-scaffold bound updates to the replacement geometry so intent icons no longer sit on boss faces or float far above summons.
+- Remove the additional 0.75 minion shrink. Give Bronze Orbs a 155-unit target height and raise their row beside Automaton; retain grounded Torch Heads. Space summons symmetrically and clamp their spawn positions away from viewport edges.
+- Generate mipmaps and explicitly enable linear mipmapped filtering on both City arena layers. Preserve the original STS1 artwork; this corrects sampling and does not claim to add detail beyond the source textures.
+- Audit all 21 moves across the three bosses and two summon types, including summon/buff/debuff/stun and single/multi-hit intents. Add checks for sprite grounding, target dimensions, intent clearance, native cache refresh and summon row placement.
+
+## 0.3.16 — 2026-11-28
+
+- Normalize all four approved custom map symbols to the native monster icon's visible proportions: 68 pixels maximum visible extent in a 128-pixel canvas (136 in the cached 256-pixel texture). Crop source transparency, preserve aspect ratio and center the resized artwork on a transparent canvas before mipmap generation.
+- Share the normalization between Champ, Collector, Bronze Automaton and Architect on both Blitz's top bar and Standard maps. Keep native controls, hitboxes and layout sizes intact; the Automaton no longer fills the entire icon slot.
+- Add ten size, centering, padding and aspect-ratio regression checks.
+
+## 0.3.15 — 2026-11-28
+
+- Restore the original elite reward structure for Champ, Collector and Bronze Automaton: one native random relic, a card choice and the native potion roll. Remove the custom 21-relic whitelist, Circlet fallback and reward-list clearing.
+- Change the card choice to three rare cards using the native boss rarity odds in both modes. Keep combat flags, character/pool modifiers and RNG intact; rerolls go through the same rarity hook. Scope this to encounter card rewards in Act 4 classic miniboss rooms.
+- In Blitz, bypass its special two-relic elite replacement for these three fights so the original one-relic/potion-roll structure applies. Remove gold before offering, including gold appended by late reward hooks.
+- Standard keeps native elite gold plus the original Final Ascent extra 110–160 gold. Leave ordinary fights and the Architect's no-card finale behavior in place.
+- Add regression checks for all three bosses, mode/source/act scope, native Blitz override fallback, rare-generation hooks, reroll flags/RNG and preservation of relic/potion/card rewards through final filtering.
+
+## 0.3.14 — 2026-11-28
+
+- Replace the three classic boss symbols with the user-approved C1 Champ, L1 Collector and B1 Automaton designs, and replace the Architect mask with the approved A1 golden tower. Use transparent PNGs on Standard maps and the Blitz top bar. Remove mismatched old STS1 outlines; generate mipmaps for small-scale rendering. These approved UI icons apply to both model-art preferences.
+- Choose Act 4's Ancient from all unlocked act pools plus unlocked shared Ancients, rather than Glory's three candidates alone. Exclude the first three acts' scheduled Ancients and actual Ancient room history; deduplicate and sort candidates before a separate seed-stable draw. No reroll on reload and no deliberate fallback to a seen Ancient. Existing generated Act 4s retain their saved choice.
+- Fit the City arena against the actual viewport in its parent's coordinate system, compensating for the centered native background origin and parent scale. Refit on viewport resize and detach the resize handler on exit.
+- Re-export the Champ using the corrected rotated-atlas converter. Restore the missing shield-side arm segment. Record the baked skeleton origin and use it when placing the sprite so its ground position stays correct across clips.
+- Add a scoped fade/downward death effect for the rendered classic bosses and minions. Stop sprite playback and Torch Head particles on death. This is a Godot effect; the original Champ skeleton contains no dedicated death clip.
+- Add Ancient-pool, history, backdrop transform, sprite-origin and death-effect scope regression checks.
+
+## 0.3.13 — 2026-11-28
+
+- Add a local, persistent Original STS1 art / AI art selector in the built-in Act 4 settings. Original art is the default. AI selection requires a complete approved animation, portrait, and arena pack; preview concepts are not installed.
+- Add optional ModConfig integration for the same artwork preference through its public reflection API. ModConfig is not required and there is no RitsuLib dependency or integration.
+- Keep the local preference authoritative when ModConfig is installed or removed. Missing or incomplete AI assets fall back together to the original art, avoiding mixed animation packs.
+
+## 0.3.12 — 2026-11-28
+
+- Reassemble the original STS1 City arena from the locally installed game's atlas, preserving layer trim offsets, floor, ceiling, midground, and foreground artwork. The Collector gets the original throne layer; Champ and Automaton share the regular City variant as in STS1.
+- Add original glow artwork with subtle additive pulsing. Fit/crop the 1920x1080 composition to the background area and keep all artwork behind actors/UI. This is an adapted composition, without STS1's randomized pillars or firefly simulation.
+- Limit the replacement to the three classic miniboss encounters; preserve the Architect arena and other fights. Add four scope regression checks.
+- Include the four converted arena PNGs in the local package; no game archive or runtime dependency is shipped.
+
+## 0.3.11 — 2026-11-28
+
+- Use the original STS1 Champ, Collector, and Bronze Automaton map portraits and outlines for the mid-act encounter on both Standard maps and the Blitz top bar.
+- Predict unvisited encounters using the same run seed and exact map coordinates as the encounter selector. Resolve current/visited encounters from their actual IDs so older saved Champ fights retain matching icons; leave previously visited vanilla elites alone.
+- Package the six locally extracted icon textures without changing native map assets or the Architect finale icon.
+- Added six icon identity/history regression checks and registered the normal-map icon patch in the explicit initializer.
+
+## 0.3.10 — 2026-11-28
+
+- Act 4's elite slot selects The Champ, The Collector or Bronze Automaton with equal seeded odds. Selection is stable for a run/map coordinate and does not consume gameplay RNG; saved rooms retain their encounter IDs.
+- Added Collector with Torch Heads, resummoning, a turn-four Mega Debuff and team Strength buffs. Added Bronze Automaton with Artifact, two Bronze Orbs, Stasis card capture/return, and its Flail/Boost/Hyper Beam/recovery cycle. These are adapted, preliminarily tuned encounters.
+- Miniboss victories give exactly one unowned returning STS1 relic from a 21-relic whitelist already present in STS2. Remove card/gold/potion/extra relic rewards, including additions from generation hooks. Circlet is the repeatable classic fallback when every eligible classic is owned.
+- No gold-dependent or rest-site relics are in this reward pool. The Architect's terminal card-reward suppression is retained.
+- Converted locally installed Collector, Automaton and Torch Head animation data. Bronze Orb uses its original static image with a hover effect. Recreated Torch Head fire particles. Compact 20 FPS sheets and shared weak frame caches limit duplicate texture allocations.
+- Fixed rotated atlas region handling in the conversion tool and fit all animation poses inside the exported frame bounds.
+- Added regression checks for deterministic/equal-weight selection, reward normalization, relic availability, and the Collector/Automaton move schedules.
+
+## 0.3.9 — 2026-11-28
+
+- Added The Champ as the Act 4 mid-act encounter in Standard and Blitz, retaining elite routing/rewards so he does not end the act. The Architect remains the finale.
+- Added Heavy Slash, Face Slap, Defensive Stance, Gloat, Anger, and two-hit Execute. At half health he cleanses debuffs, gains Strength, and telegraphs Execute. Uses a predictable adapted rotation and native Plating rather than STS1 Metallicize.
+- Initial solo HP targets: 300 Blitz / 420 Standard. These are preliminary tuning values; multiplayer uses the existing Act 4 scaling. Champ bypasses the old flat elite damage reduction so his intents remain meaningful.
+- Converted original STS1 Idle, Attack, and Hit animations to 30 FPS sprite sheets using the user's locally installed game runtime. Converted assets remain local and are not added to source control or uploaded to Workshop.
+- Added five encounter/state-machine checks and exact model IDs for progress cleanup.
+- Corrected the internal logged version to match the manifest.
+
+## 0.3.8 — 2026-11-28
+
+- Suppress card rewards after the custom Architect encounter in Standard and Blitz, including card rewards added by reward-generation hooks. Preserve other encounters and non-card rewards.
+
 ## 0.3.7 — 2026-11-27
 
 - Added an offline removal utility and PowerShell wrapper with read-only preview as the default.

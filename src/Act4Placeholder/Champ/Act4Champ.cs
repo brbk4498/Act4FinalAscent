@@ -1,0 +1,148 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Linq;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Godot;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
+
+namespace Act4Placeholder;
+
+public sealed class Act4ChampEncounter : EncounterModel
+{
+    // Mid-act boss difficulty, elite route/reward semantics: never ends the act.
+    public override RoomType RoomType => RoomType.Elite;
+    public override IEnumerable<MonsterModel> AllPossibleMonsters => new[]{ModelDb.Monster<Act4Champ>()};
+    protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() =>
+        new (MonsterModel,string?)[]{(ModelDb.Monster<Act4Champ>().ToMutable(),null)};
+}
+
+public sealed class Act4Champ : MonsterModel
+{
+    private bool _enraged;
+    private int _stances;
+    private int _cycle;
+    private AnimatedSprite2D? _sprite;
+    // Native visual scaffold supplies targeting, hitboxes and death effects. Its body is hidden.
+    protected override string VisualsPath => "res://scenes/creature_visuals/ironclad.tscn";
+    private bool Blitz => RunManager.Instance?.DebugOnlyGetState()?.GameMode==GameMode.Blitz;
+    public override bool HasDeathSfx => false;
+    public override int MinInitialHp => Blitz ? 300 : 420;
+    public override int MaxInitialHp => MinInitialHp;
+    private int SlashDamage => Blitz ? 14 : 18;
+    private int SlapDamage => Blitz ? 10 : 12;
+    private int ExecuteDamage => Blitz ? 8 : 10;
+    internal static void EnsureLocalization()
+    {
+        LocManager.Instance.GetTable("monsters").MergeWith(new Dictionary<string,string>{
+            ["ACT4_CHAMP.name"]="The Champ",
+            ["ACT4_CHAMP.moves.HEAVY_SLASH.title"]="Heavy Slash",
+            ["ACT4_CHAMP.moves.FACE_SLAP.title"]="Face Slap",
+            ["ACT4_CHAMP.moves.DEFENSIVE_STANCE.title"]="Defensive Stance",
+            ["ACT4_CHAMP.moves.GLOAT.title"]="Gloat",
+            ["ACT4_CHAMP.moves.ANGER.title"]="Anger",
+            ["ACT4_CHAMP.moves.EXECUTE.title"]="Execute"});
+        LocManager.Instance.GetTable("encounters").MergeWith(new Dictionary<string,string>{
+            ["ACT4_CHAMP_ENCOUNTER.title"]="The Champ",
+            ["ACT4_CHAMP_ENCOUNTER.loss"]="{character} was defeated by [gold]{encounter}[/gold]."});
+    }
+    public override async Task AfterAddedToRoom()
+    {
+        await base.AfterAddedToRoom();
+        EnsureLocalization();
+        var node=NCombatRoom.Instance?.GetCreatureNode(Creature);
+        if(node?.Visuals==null)return;
+        var frames=new SpriteFrames();frames.RemoveAnimation("default");
+        string metadata=Act4ArtSettings.AssetPath("champ","clips.json");
+        var clips=File.Exists(metadata)?JsonSerializer.Deserialize<Dictionary<string,int>>(File.ReadAllText(metadata))!:new Dictionary<string,int>();
+        int width=clips.GetValueOrDefault("_width",640),height=clips.GetValueOrDefault("_height",512);
+        foreach(var clip in new[]{("Idle",39), ("Attack",32), ("Hit",11)})
+        {
+            string path=Act4ArtSettings.AssetPath("champ",clip.Item1+".png");
+            using var image=Image.LoadFromFile(path);
+            if(image==null || image.IsEmpty())throw new InvalidDataException("Missing Champ animation: "+path);
+            var sheet=ImageTexture.CreateFromImage(image);
+            frames.AddAnimation(clip.Item1);frames.SetAnimationSpeed(clip.Item1,clips.GetValueOrDefault("_fps",30));frames.SetAnimationLoop(clip.Item1,clip.Item1=="Idle");
+            for(int i=0;i<clips.GetValueOrDefault(clip.Item1,clip.Item2);i++)frames.AddFrame(clip.Item1,new AtlasTexture{Atlas=sheet,Region=new Rect2((i%8)*width,(i/8)*height,width,height)});
+        }
+        _sprite=new AnimatedSprite2D{SpriteFrames=frames,Position=SpriteOrigin(width,height,clips.GetValueOrDefault("_origin_x",320),clips.GetValueOrDefault("_origin_y",488))};
+        node.Visuals.AddChild(_sprite);
+        node.Visuals.Body.Visible=false;
+        ClassicCreatureLayout.Fit(node,_sprite,"Idle",new Vector2(320,360));
+        _sprite.AnimationFinished+=()=>{if(GodotObject.IsInstanceValid(_sprite))_sprite.Play("Idle");};
+        _sprite.Play("Idle");
+    }
+    internal static Vector2 SpriteOrigin(int width,int height,int x,int y)=>new Vector2(width/2f-x,height/2f-y);
+    private void Animate(string clip){if(GodotObject.IsInstanceValid(_sprite))_sprite!.Play(clip);}
+    protected override MonsterMoveStateMachine GenerateMoveStateMachine()
+    {
+        var slash=new MoveState("HEAVY_SLASH",Slash,new SingleAttackIntent(()=>SlashDamage));
+        var slap=new MoveState("FACE_SLAP",Slap,new SingleAttackIntent(()=>SlapDamage),new DebuffIntent());
+        var stance=new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent());
+        var gloat=new MoveState("GLOAT",Gloat,new BuffIntent());
+        var anger=new MoveState("ANGER",Anger,new BuffIntent());
+        var execute=new MoveState("EXECUTE",Execute,new DynamicMultiAttackIntent(()=>ExecuteDamage,()=>2));
+        var choose=new ConditionalBranchState("CHOOSE");
+        choose.AddState(anger,()=>!_enraged && Creature.CurrentHp<=Creature.MaxHp/2m);
+        choose.AddState(execute,()=>_enraged && _cycle%3==0);
+        choose.AddState(stance,()=>!_enraged && _stances<2 && _cycle%4==0);
+        choose.AddState(gloat,()=>_cycle%4==2);
+        choose.AddState(slap,()=>_cycle%2==1);
+        choose.AddState(slash,()=>true);
+        foreach(var move in new[]{slash,slap,stance,gloat,execute})move.FollowUpState=choose;
+        anger.FollowUpState=execute;
+        return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,anger,execute,choose},stance);
+    }
+    private async Task Strike(int damage,int hits=1)
+    {
+        Animate("Attack");
+        await DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this).WithHitFx("vfx/vfx_giant_horizontal_slash").Execute(new BlockingPlayerChoiceContext());
+        _cycle++;
+    }
+    private Task Slash(IReadOnlyList<Creature> _) => Strike(SlashDamage);
+    private Task Execute(IReadOnlyList<Creature> _) => Strike(ExecuteDamage,2);
+    private async Task Slap(IReadOnlyList<Creature> targets)
+    {
+        await Strike(SlapDamage);
+        foreach(var target in targets){await PowerCmd.Apply<WeakPower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);await PowerCmd.Apply<VulnerablePower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);}
+    }
+    private async Task Stance(IReadOnlyList<Creature> _)
+    {
+        _stances++;_cycle++;
+        await CreatureCmd.GainBlock(Creature,Blitz?12:15,ValueProp.Unpowered,null);
+        await PowerCmd.Apply<PlatingPower>(new BlockingPlayerChoiceContext(),Creature,Blitz?3:5,Creature,null);
+    }
+    private async Task Gloat(IReadOnlyList<Creature> _)
+    {
+        _cycle++;await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,2,Creature,null);
+    }
+    private async Task Anger(IReadOnlyList<Creature> _)
+    {
+        _enraged=true;_cycle=0;
+        foreach(var power in Creature.Powers.Where(p=>p.Type==PowerType.Debuff).ToArray())await PowerCmd.Remove(power);
+        await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,Blitz?4:6,Creature,null);
+    }
+    public override Task AfterCurrentHpChanged(Creature creature,decimal delta)
+    {
+        if(creature==Creature && delta<0 && Creature.IsAlive)
+        {
+            Animate("Hit");
+            if(!IsPerformingMove && !_enraged && Creature.CurrentHp<=Creature.MaxHp/2m && NextMove.Id!="ANGER")
+                SetMoveImmediate((MoveState)MoveStateMachine!.States["ANGER"],true);
+        }
+        return Task.CompletedTask;
+    }
+}

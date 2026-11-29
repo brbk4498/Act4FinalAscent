@@ -55,7 +55,10 @@ public sealed class Act4PlaceholderMapTemplate : ActModel
 
 	public override IEnumerable<EncounterModel> GenerateAllEncounters()
 	{
-		return ((ActModel)GloryAct).AllEncounters;
+		foreach (var encounter in ((ActModel)GloryAct).AllEncounters) yield return encounter;
+		yield return ModelDb.Encounter<Act4ChampEncounter>();
+		yield return ModelDb.Encounter<Act4CollectorEncounter>();
+		yield return ModelDb.Encounter<Act4BronzeAutomatonEncounter>();
 	}
 
 	public override IEnumerable<AncientEventModel> GetUnlockedAncients(UnlockState unlockState)

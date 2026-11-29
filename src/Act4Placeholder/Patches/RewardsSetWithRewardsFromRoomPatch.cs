@@ -4,6 +4,7 @@
 // ZH: 补丁修改RewardsSet.WithRewardsFromRoom，在第四幕非Boss战斗奖励中追加金币：普通战55-90金，精英战110-160金。
 //=============================================================================
 using System;
+using System.Threading.Tasks;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
@@ -16,6 +17,7 @@ internal static class RewardsSetWithRewardsFromRoomPatch
 {
 	private static void Postfix(RewardsSet __instance, AbstractRoom room)
 	{
+		ArchitectFinalRewardsPatch.RemoveCardRewards(__instance, room);
 		IRunState runState = __instance.Player.RunState;
 		RunState? val = runState as RunState;
 		if (AscentBalance.IsBlitzAscent(val))
@@ -33,5 +35,30 @@ internal static class RewardsSetWithRewardsFromRoomPatch
 				__instance.Rewards.Add((Reward)new GoldReward(val3.Item1, val3.Item2, __instance.Player, false));
 			}
 		}
+	}
+}
+
+// Apply after reward hooks too: modifiers and relics may append card rewards during generation.
+[HarmonyPatch(typeof(RewardsSet), nameof(RewardsSet.GenerateWithoutOffering))]
+internal static class ArchitectFinalRewardsPatch
+{
+	internal static void RemoveCardRewards(RewardsSet rewards, AbstractRoom? room)
+	{
+		FilterRewards(rewards.Rewards, (room as CombatRoom)?.Encounter);
+	}
+	internal static void FilterRewards(System.Collections.Generic.List<Reward> rewards, MegaCrit.Sts2.Core.Models.EncounterModel? encounter)
+	{
+		if (encounter is Act4ArchitectBossEncounter) rewards.RemoveAll(reward => reward is CardReward);
+	}
+	private static void Postfix(RewardsSet __instance, ref Task __result)
+	{
+		__result = AfterGeneration(__instance, __result);
+	}
+	private static async Task AfterGeneration(RewardsSet rewards, Task generation)
+	{
+		await generation;
+		RemoveCardRewards(rewards, rewards.Room);
+		if (AscentBalance.IsBlitzAscent(rewards.Player.RunState as RunState))
+			rewards.Rewards.RemoveAll(reward=>reward is GoldReward);
 	}
 }

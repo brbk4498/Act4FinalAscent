@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.7 · Target game: STS2 v0.114.0 on Windows.**
+**Fork version: 0.3.24 · Target game: STS2 v0.114.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -19,7 +19,7 @@ The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4
 - Filters unsuitable Blitz rewards and provides preliminary Architect tuning.
 - Corrects event/map icons, save/history handling, reconnect parsing, and logging.
 - Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
-- Includes 128 isolated managed checks, covering 63 declared/custom Harmony targets, plus 12 removal safety checks.
+- Includes 293 isolated managed checks covering Harmony targets, routing, rewards, Ancient selection, library-book restoration, classic monster intents and visual placement, plus 12 removal safety checks.
 - Provides a backup-first [safe removal tool](UNINSTALL.md) that preserves native progress and archives mod-dependent runs.
 
 The original project supplies the custom Act 4, multi-phase Architect boss, summons, powers, reward events, Grand Library books, and original presentation. [CHANGELOG.md](CHANGELOG.md) distinguishes those foundations from fork maintenance.
@@ -38,6 +38,8 @@ Solo level-zero, non-Brutal Blitz Architect phase HP targets are **240 / 336 / 3
 
 Existing saves keep their saved route. Older Blitz layouts resolve supply events from saved node order. Generate a new Act 4 to receive the latest layout.
 
+The Champ, Collector and Bronze Automaton use the original elite reward structure: one relic from the game's normal eligible pool, a choice of three rare cards, and the native elite potion chance. Standard also awards native elite gold plus the original mod's extra 110–160 gold. Blitz awards no gold. The former restricted 21-relic pool has been removed. The Architect finale still awards no card reward.
+
 ## Install
 
 Close STS2, extract the built `Act4FinalAscent` folder into the game's `mods` directory, then enable **Act 4: Final Ascent** in Installed Mods.
@@ -47,6 +49,12 @@ C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\Act4FinalAsc
 ```
 
 The folder needs `Act4FinalAscent.dll`, `Act4FinalAscent.json`, and `Act4FinalAscent.pck`. Back up an existing installation before replacing it. Use one active copy and check the loader's displayed version if a Workshop copy is also installed.
+
+## Artwork settings
+
+Open the built-in Act 4 settings panel on the main menu to choose the classic bosses' and arenas' artwork. **AI backgrounds (C1 / T1)** uses the approved faithful-cleanup City and Collector arenas while keeping original animated models. **Original STS1 art** restores the original arenas. AI model art is unavailable until a finished animation pack is installed. Preferences are local to this device and apply to the next encounter. The separately approved C1/L1/B1/A1 map icons apply to all settings.
+
+If [ModConfig](https://github.com/xhyrzldf/ModConfig-STS2) is installed, the same artwork selector appears in **Settings → Mods → Act 4: Final Ascent**. ModConfig is optional. Removing it keeps your saved artwork preference and the built-in menu working. RitsuLib is not required or integrated.
 
 ## Remove safely
 
@@ -83,6 +91,16 @@ Use a disposable singleplayer run and open the console with backtick.
 | `ascent admin` | Enable the original mod's administrator test boosts |
 
 Commands modify the active run, mark it custom, and reject combat, transitions, and multiplayer. Repeating supply commands can grant repeated rewards. Only `ascent admin` grants cheat boosts: at least 6 energy, +50 max/current HP, combat powers, and test cards. Repeated administrator activation does not stack its initial bonus.
+
+## Mod compatibility
+
+Final Ascent runs on its own and uses the native modded save directory. Vanilla saves stay separate during normal play. The built-in Save Sync panel copies between profiles only when you explicitly request a transfer.
+
+At startup, Final Ascent warns about Unified Save Path and Unified Save Path Forked because they replace the save separation its save tools expect. It also warns when another loaded mod may override a route, save, or reconnect hook that Final Ascent patches. The Final Ascent log lists the detected overlap.
+
+**Dismiss** closes the warning for this session. **Never show again** remembers the listed overlaps for those mod versions. A changed version or a new overlap can produce a new warning. To reset saved choices on Windows, delete `%APPDATA%\SlayTheSpire2\Act4FinalAscent\ignored-mod-conflicts.txt`.
+
+The detection covers known save-path replacements and selected Harmony patches. Compatibility with a particular set of mods still depends on testing the relevant gameplay.
 
 ## Validation limits
 

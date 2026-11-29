@@ -722,7 +722,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		NPowerUpVfx.CreateGhostly(((MonsterModel)this).Creature);
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 		// Surrounded: Architect gets → arrow (right side), players get the flanked debuff.
-		// The 5 shadows get ← arrows in Phase4LinkedShadow.AfterAddedToRoom.
+		// Each shadow gets a directional arrow in Phase4LinkedShadow.AfterAddedToRoom.
 		if (!((MonsterModel)this).Creature.HasPower<BackAttackRightPower>())
 			await PowerCmd.Apply<BackAttackRightPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		foreach (Player p4player in CombatState.Players)
@@ -733,7 +733,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// Entry speech first  -  the Architect's defiant reaction to being forced into Phase 4.
 		ShowArchitectSpeech(GetPhaseFourEntrySpeech(), VfxColor.Black, 3.2);
 		await Cmd.Wait(1.2f, false);
-		// Summon all 5 Linked Shadows  -  creating the dire situation the Merchant reacts to.
+		// Summon all six Linked Shadows  -  creating the dire situation the Merchant reacts to.
 		await SummonPhaseFourLinkedShadowsAsync();
 		await Cmd.Wait(0.3f, false);
 		// As shadows materialize: Architect taunts.

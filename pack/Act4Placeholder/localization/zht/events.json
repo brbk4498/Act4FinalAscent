@@ -1,0 +1,6 @@
+{
+  "ACT4_MOD_CONFLICT.title": "最終攀登相容性提示",
+  "ACT4_MOD_CONFLICT.body": "以下模組可能與最終攀登的路線、存檔或多人遊戲功能衝突。你可以繼續遊戲，詳情請查看最終攀登日誌。\n\n{mods}",
+  "ACT4_MOD_CONFLICT.dismiss": "關閉",
+  "ACT4_MOD_CONFLICT.suppress": "不再顯示"
+}

@@ -18,6 +18,11 @@ internal static class HookModifyCardRewardCreationOptionsPatch
 	private static void Postfix(IRunState runState, Player player, ref CardCreationOptions __result)
 	{
 		RunState? val = runState as RunState;
+		if (ClassicMinibossRewardsPatch.IsRareCardReward(runState.CurrentActIndex,(runState.CurrentRoom as MegaCrit.Sts2.Core.Rooms.CombatRoom)?.Encounter,__result.Source))
+		{
+			__result=ClassicMinibossRewardsPatch.RareOptions(__result);
+			return;
+		}
 		if (val == null || val.GameMode == GameMode.Blitz || !ModSupport.IsAct4Placeholder(val) || (object)player.RunState != val || (int)__result.Source != 1 || __result.CardPoolFilter != null)
 		{
 			return;

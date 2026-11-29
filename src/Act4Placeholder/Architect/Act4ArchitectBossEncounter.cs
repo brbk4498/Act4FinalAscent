@@ -33,6 +33,7 @@ public sealed class Act4ArchitectBossEncounter : EncounterModel
 		ModelDb.Monster<LinkedShadowDefect>(),
 		ModelDb.Monster<LinkedShadowRegent>(),
 		ModelDb.Monster<LinkedShadowNecrobinder>(),
+		ModelDb.Monster<LinkedShadowFool>(),
 	};
 
 	protected override IReadOnlyList<ValueTuple<MonsterModel, string?>> GenerateMonsters()

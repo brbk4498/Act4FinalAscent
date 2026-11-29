@@ -1,0 +1,6 @@
+{
+  "ACT4_MOD_CONFLICT.title": "最终攀登兼容性提示",
+  "ACT4_MOD_CONFLICT.body": "以下模组可能与最终攀登的路线、存档或多人游戏功能冲突。你可以继续游戏，详情请查看最终攀登日志。\n\n{mods}",
+  "ACT4_MOD_CONFLICT.dismiss": "关闭",
+  "ACT4_MOD_CONFLICT.suppress": "不再显示"
+}

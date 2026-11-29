@@ -37,5 +37,9 @@
   "ACT4_ROYAL_TREASURY.pages.STAGE_2.description": "With a quiet nod, the trader lifts another velvet lining. The next offerings gleam in the dim light.",
   "ACT4_ROYAL_TREASURY.pages.STAGE_3.description": "The final compartment opens. The trader says nothing now, leaving the last choice entirely in your hands.",
   "ACT4_ROYAL_TREASURY.pages.STAGE_4.description": "The hoard is not yet exhausted. One last layer unfolds, as if the trader had been saving a final test for those who actually survived this far.",
-  "ACT4_ROYAL_TREASURY.title": "Royal Treasury"
+  "ACT4_ROYAL_TREASURY.title": "Royal Treasury",
+  "ACT4_MOD_CONFLICT.title": "Final Ascent compatibility",
+  "ACT4_MOD_CONFLICT.body": "These mods may overlap with Final Ascent’s route, save, or multiplayer changes. You can still continue. See the Final Ascent log for details.\n\n{mods}",
+  "ACT4_MOD_CONFLICT.dismiss": "Dismiss",
+  "ACT4_MOD_CONFLICT.suppress": "Never show again"
 }

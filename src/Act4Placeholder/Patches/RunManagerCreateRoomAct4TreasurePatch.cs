@@ -24,6 +24,12 @@ internal static class RunManagerCreateRoomAct4TreasurePatch
 		{
 			return true;
 		}
+		if (roomType == RoomType.Elite || mapPointType == MapPointType.Elite)
+		{
+			ClassicBossLocalization.Ensure();
+			__result = new CombatRoom(ClassicMinibossPool.Select(state), state);
+			return false;
+		}
 		if (roomType == RoomType.Boss || mapPointType == MapPointType.Boss)
 		{
 			__result = new CombatRoom(ModelDb.Encounter<Act4ArchitectBossEncounter>().ToMutable(), state);

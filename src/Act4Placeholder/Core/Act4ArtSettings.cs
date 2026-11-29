@@ -1,0 +1,72 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+
+namespace Act4Placeholder;
+internal static class Act4ArtSettings
+{
+    private static readonly string Root=Path.GetDirectoryName(typeof(Act4ArtSettings).Assembly.Location)!;
+    private static readonly string Prefs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"SlayTheSpire2","Act4FinalAscent","art-settings.json");
+    private static bool _loaded;
+    private static bool _preferAi;
+    private static bool _preferAiBackgrounds;
+    internal static readonly string[] RequiredAiAssets={
+        "champ/Idle.png","champ/Attack.png","champ/Hit.png","champ/clips.json",
+        "collector/idle.png","collector/clips.json","automaton/idle.png","automaton/clips.json",
+        "torchHead/idle.png","torchHead/halberd_slam.png","torchHead/clips.json","bronzeOrb/orb.png",
+        "classicArenas/city.png","classicArenas/city-glow.png","classicArenas/collector.png","classicArenas/collector-glow.png"};
+    internal static bool ParsePreference(string json)
+    {
+        try {using var doc=JsonDocument.Parse(json);return doc.RootElement.ValueKind==JsonValueKind.Object && doc.RootElement.TryGetProperty("art_style",out var style) && style.ValueKind==JsonValueKind.String && style.GetString()=="AI";}
+        catch(JsonException){return false;}
+    }
+    private static void Load()
+    {
+        if(_loaded)return;_loaded=true;
+        try{if(File.Exists(Prefs)){string json=File.ReadAllText(Prefs);_preferAi=ParsePreference(json);_preferAiBackgrounds=ParseBackgroundPreference(json)||_preferAi;}}
+        catch(IOException){_preferAi=false;}catch(UnauthorizedAccessException){_preferAi=false;}
+    }
+    internal static bool HasCompletePack(string root)=>RequiredAiAssets.All(file=>File.Exists(Path.Combine(root,file)));
+    internal static bool AiAvailable=>HasCompletePack(Path.Combine(Root,"ai-art"));
+    internal static bool PreferAi {get{Load();return _preferAi;}}
+    internal static bool ParseBackgroundPreference(string json)
+    {
+        try{using var doc=JsonDocument.Parse(json);return doc.RootElement.ValueKind==JsonValueKind.Object && doc.RootElement.TryGetProperty("background_style",out var style) && style.ValueKind==JsonValueKind.String && style.GetString()=="AI";}
+        catch(JsonException){return false;}
+    }
+    internal static bool HasBackgroundPack(string root)=>File.Exists(Path.Combine(root,"city.png")) && File.Exists(Path.Combine(root,"collector.png"));
+    internal static bool AiBackgroundsAvailable=>HasBackgroundPack(Path.Combine(Root,"ai-art","classicArenas"));
+    internal static bool UseAiBackgrounds {get{Load();return _preferAiBackgrounds && AiBackgroundsAvailable;}}
+    internal static int Mode=>PreferAi && AiAvailable?2:UseAiBackgrounds?1:0;
+    internal static string BackgroundPathFor(string root,string file,bool preferAi)=>Path.Combine(preferAi && HasBackgroundPack(Path.Combine(root,"ai-art","classicArenas"))?Path.Combine(root,"ai-art"):root,"classicArenas",file);
+    internal static string BackgroundPath(string file)=>BackgroundPathFor(Root,file,UseAiBackgrounds);
+    internal static string ResolveFor(string root,string folder,string file,bool preferAi)
+    {
+        string ai=Path.Combine(root,"ai-art");
+        return Path.Combine(preferAi && HasCompletePack(ai)?ai:root,folder,file);
+    }
+    internal static string AssetPath(string folder,string file)=>ResolveFor(Root,folder,file,PreferAi);
+    internal static bool TrySet(bool ai)
+    {
+        Load();return TrySave(ai,_preferAiBackgrounds);
+    }
+    internal static bool TrySetMode(int mode)
+    {
+        if(mode<0 || mode>2 || (mode==1 && !AiBackgroundsAvailable))return false;
+        return TrySave(mode==2,mode!=0);
+    }
+    private static bool TrySave(bool ai,bool backgrounds)
+    {
+        Load();if(ai && !AiAvailable)return false;
+        string temporary=Prefs+".tmp";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Prefs)!);
+            File.WriteAllText(temporary,JsonSerializer.Serialize(new{art_style=ai?"AI":"OriginalST1",background_style=backgrounds?"AI":"OriginalST1"}));
+            File.Move(temporary,Prefs,true);_preferAi=ai;_preferAiBackgrounds=backgrounds;OptionalModConfig.Sync();return true;
+        }
+        catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
+        finally {try{if(File.Exists(temporary))File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}}
+    }
+}
