@@ -40,21 +40,7 @@ Commands reject combat, room transitions and multiplayer. They mark the run cust
 
 ## Build
 
-Install a .NET SDK and the .NET 9 runtime, then run in PowerShell:
-
-```powershell
-.\build_current.ps1 -RunChecks
-```
-
-Supply `-GameDir` for another Steam library. The script supports the installed .NET 8 SDK compiler by referencing the game's .NET 9 assemblies. The SDK project targets .NET 9 for IDE use. No game assemblies are copied into output or source control.
-
-Package using the unchanged asset pack from an existing Final Ascent installation:
-
-```powershell
-.\build_current.ps1 -RunChecks -AssetPack 'C:\path\to\Act4FinalAscent.pck'
-```
-
-The ZIP is under `artifacts`. This script does not install the mod or alter saves. The original Godot asset-building workflow remains in `build_mod.ps1`.
+Follow the [README build instructions](README.md#build-and-validate) for compilation, automated checks, and packaging. The ZIP build needs both the matching release PCK and the asset folders listed there.
 
 ## Verification limits
 

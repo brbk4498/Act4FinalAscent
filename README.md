@@ -62,19 +62,43 @@ Close the game and follow [UNINSTALL.md](UNINSTALL.md) before removing the mod. 
 
 ## Build and validate
 
-Requirements: Windows, PowerShell, a .NET SDK, the .NET 9 runtime, and an installed game. The current script supports the .NET 8 SDK compiler using the game's .NET 9 reference assemblies. The IDE project targets .NET 9.
+Run these commands in PowerShell from the repository root. You need Windows, an installed Slay the Spire 2 **Public Beta v0.114.0**, a .NET SDK, and the .NET 9 runtime. The build was verified using SDK 8.0.422 and runtime 9.0.22.
+
+### Compile and run checks
 
 ```powershell
 .\build_current.ps1 -RunChecks
 ```
 
-Use `-GameDir` for another game installation. To package with an existing Final Ascent asset pack:
+This writes the mod DLL to `artifacts\Act4FinalAscent.dll`. It uses game assemblies from the default Steam installation. For another library, add `-GameDir 'D:\SteamLibrary\steamapps\common\Slay the Spire 2'` to the build command.
+
+### Create an installable ZIP
+
+Use the matching **0.3.24** release as the asset source. Point `$releaseAssets` at the installed Workshop item's folder or the extracted release folder that directly contains `Act4FinalAscent.pck` and the asset subfolders. In the default Steam library, the Workshop folder is `C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3846899355`. The checkout needs the folders as well as the PCK.
 
 ```powershell
-.\build_current.ps1 -RunChecks -AssetPack 'C:\path\to\Act4FinalAscent.pck'
+$releaseAssets = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3846899355'
+$assetPack = Join-Path $releaseAssets 'Act4FinalAscent.pck'
+$folders = @('champ', 'collector', 'automaton', 'torchHead', 'bronzeOrb',
+             'classicIcons', 'classicArenas', 'ai-art')
+
+if (-not (Test-Path -LiteralPath $assetPack -PathType Leaf)) {
+    throw "No Act4FinalAscent.pck in $releaseAssets"
+}
+
+New-Item -ItemType Directory -Path '.\artifacts' -Force | Out-Null
+foreach ($folder in $folders) {
+    $source = Join-Path $releaseAssets $folder
+    if (-not (Test-Path -LiteralPath $source -PathType Container)) {
+        throw "Missing release asset folder: $source"
+    }
+    Copy-Item -LiteralPath $source -Destination '.\artifacts' -Recurse -Force -ErrorAction Stop
+}
+
+.\build_current.ps1 -RunChecks -AssetPack $assetPack
 ```
 
-The versioned ZIP is written under `artifacts/`. This script does not install the mod or alter saves. Game DLLs are local references and are not packaged. The original asset-building workflow remains in `build_mod.ps1` and requires Godot 4.5 Mono.
+The ZIP is written to `artifacts\Act4FinalAscent-0.3.24.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 
 ## Test shortcuts
 
@@ -104,7 +128,7 @@ The detection covers known save-path replacements and selected Harmony patches. 
 
 ## Validation limits
 
-Version 0.3.6 compiles with **zero warnings and zero errors**, with warnings treated as errors. Its 128 checks cover hook targets, route/save topology, event identity, mode/ascension scope, reconnect parsing, progress backups, concurrent logging, and selected missing-data cases.
+Version 0.3.24 compiled with warnings treated as errors and passed **407 automated checks** from a fresh checkout. The checks cover route and save behavior, hook targets, localization fallback, and removal safety.
 
 Complete boss combat, victory/save-resume, live multiplayer, controller navigation, and Steam Link layout still require gameplay testing. Passing these checks does not establish that every runtime path is correct.
 
