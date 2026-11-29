@@ -124,10 +124,10 @@ The internal `Act4Placeholder` name is retained for compatibility.
 
 ## Credits and license
 
-- **Original Ascent mod and custom Architect boss fight:** [kphxgames and the Act 4: Final Ascent contributors](https://github.com/kphxgames/Act4FinalAscent).
-- **Fork maintenance:** compatibility, Blitz integration, and fixes in [CHANGELOG.md](CHANGELOG.md).
-- **Original game:** [Slay the Spire 2 by Mega Crit](https://www.megacrit.com/). The base game and game-derived assets remain the property of Mega Crit and their respective rights holders.
-- The upstream [MIT license and copyright notices](LICENSE) are preserved. Game-derived content is not re-licensed by this fork.
-- This is an unofficial fan project, not affiliated with or endorsed by Mega Crit or the upstream maintainers.
+- **Games and original game artwork:** [Mega Crit](https://www.megacrit.com/) developed Slay the Spire and Slay the Spire 2. Credit for the original characters, enemy designs, sprites, animations, arena artwork, and UI artwork used or referenced here belongs to Mega Crit and the original game artists.
+- **Original Final Ascent:** [kphxgames and the original Act 4: Final Ascent contributors](https://github.com/kphxgames/Act4FinalAscent) created the original mod, its custom Architect encounter, and the original mod artwork and effects carried forward in this fork.
+- **Compatibility and Blitz fork:** brbk4498 maintains the fork. Its optional AI-enhanced arena backgrounds and AI-assisted map icons are based on Mega Crit’s original designs.
+- The upstream [MIT license and copyright notices](LICENSE) are preserved. Game-derived artwork remains the property of its respective rights holders.
+- This is an unofficial fan project. Mega Crit and the upstream maintainers do not endorse it.
 
-Upstream documents GitHub Copilot assistance in developing the original mod. This fork also uses AI-assisted coding and review; the validation limits above apply to those changes.
+Upstream documents GitHub Copilot assistance in developing the original mod. This fork also uses AI-assisted coding and review.
