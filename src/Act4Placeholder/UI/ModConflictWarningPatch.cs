@@ -119,9 +119,6 @@ internal static class ModConflictWarningPatch
             .ToLookup(pair => pair.assembly, pair => pair.mod);
         var overlaps = new Dictionary<Mod, HashSet<string>>();
 
-        foreach (Mod mod in otherMods.Where(mod => IsSavePathReplacement(mod.manifest!.id!)))
-            overlaps[mod] = new HashSet<string>(StringComparer.Ordinal) { "Replaces the separate vanilla and modded save paths" };
-
         foreach (MethodBase method in Harmony.GetAllPatchedMethods())
         {
             string? type = method.DeclaringType?.Name;

@@ -61,7 +61,7 @@ public sealed class Act4Collector : ClassicSummoner
 {
     private int _turn;
     protected override string ClassicFolder=>"collector";
-    public override int MinInitialHp=>IsBlitz?230:300;
+    public override int MinInitialHp=>IsBlitz?270:300;
     private int Damage=>IsBlitz?16:20;
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
@@ -96,7 +96,7 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
 {
     protected override string ClassicFolder=>"automaton";
     protected override Vector2 BodyDimensions=>new Vector2(245,396);
-    public override int MinInitialHp=>IsBlitz?240:320;
+    public override int MinInitialHp=>IsBlitz?288:320;
     private int FlailDamage=>IsBlitz?5:7;
     private int HyperDamage=>IsBlitz?28:40;
     public override async Task AfterAddedToRoom(){await base.AfterAddedToRoom();await PowerCmd.Apply<ArtifactPower>(new BlockingPlayerChoiceContext(),Creature,3,Creature,null);}

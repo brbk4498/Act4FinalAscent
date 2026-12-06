@@ -7,8 +7,8 @@ using MegaCrit.Sts2.Core.Runs;
 
 namespace Act4Placeholder;
 
-// The original Act 4 elite payout: one native relic, a potion roll and a card
-// choice. Let RewardsSet generate that payout instead of Blitz's two-relic one.
+// Generate native elite rewards so the potion roll and encounter card hooks apply.
+// The Act 4 Blitz reward patch adds the second relic afterward.
 [HarmonyPatch(typeof(BlitzRunModel),nameof(BlitzRunModel.TryReplaceDefaultRoomRewards))]
 internal static class ClassicMinibossRewardsPatch
 {

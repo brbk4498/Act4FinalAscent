@@ -1089,16 +1089,30 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			return;
 		}
 
-		// Left-side formation, with the Fool below Ironclad and left of Necrobinder.
+		// Left-side formation, with the Fool to the right of the other shadows.
 		Vector2 offsetFromLeft = index switch
 		{
 			0 => new Vector2(155f, -150f), // Ironclad
 			1 => new Vector2(445f, -85f),  // Silent
 			4 => new Vector2(280f, 10f),   // Necrobinder
-			5 => new Vector2(125f, 65f),   // Fool
+			5 => new Vector2(650f, -85f),  // Fool
 			_ => throw new ArgumentOutOfRangeException(nameof(index)),
 		};
 		((Control)shadowNode).GlobalPosition = new Vector2(offsetFromLeft.X, ((Control)archNode).GlobalPosition.Y + offsetFromLeft.Y);
+		if (shadow.Monster is LinkedShadowFool)
+		{
+			// Keep the shadow's hitbox left of every player and pet after the party has moved.
+			var allies = room!.CreatureNodes.Where(node => node.Entity.IsPlayer || node.Entity.IsPet)
+				.Where(node => node.Hitbox != null && GodotObject.IsInstanceValid(node.Hitbox)).ToArray();
+			if (allies.Length > 0 && shadowNode.Hitbox != null)
+			{
+				float leftmostAlly = allies.Min(node => node.Hitbox.GetGlobalRect().Position.X);
+				Rect2 foolBounds = shadowNode.Hitbox.GetGlobalRect();
+				float overlap = foolBounds.End.X + 35f - leftmostAlly;
+				if (overlap > 0f)
+					shadowNode.GlobalPosition -= new Vector2(overlap, 0f);
+			}
+		}
 		((CanvasItem)shadowNode).ZIndex = index == 0 ? 1 : 0;
 	}
 

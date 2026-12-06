@@ -3,7 +3,7 @@
   "name": "Act 4: Final Ascent",
   "author": "Act 4: Final Ascent Contributors",
   "description": "Final Ascent for STS2 0.114: Blitz uses native Ancient, supplies, two fights, two shops before the elite, treasury, rest, library, and Architect. Blitz-only gold rewards are removed and boss phases shortened.",
-  "version": "0.3.24",
+  "version": "0.3.30",
   "has_dll": true,
   "has_pck": true,
   "affects_gameplay": true,

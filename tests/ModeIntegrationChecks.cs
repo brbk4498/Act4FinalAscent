@@ -81,7 +81,7 @@ internal static class ModeIntegrationChecks
   string Key(string id, string version, params string[] targets) => (string)type.GetMethod("WarningKey", flags)!.Invoke(null,
       new object[] { id, version, targets })!;
   Check(IsKnown("unifiedsavepathforked") && IsKnown("UnifiedSavePath") && !IsKnown("BaseLib"),
-      "Startup warning recognizes standalone save-path mods by ID");
+      "Save Sync identifies standalone save-path mods by ID");
   Check(IsCritical("RunManager", "CreateRoom") && IsCritical("ClientLoadJoinResponseMessage", "Deserialize") &&
       !IsCritical("NMainMenu", "_Ready"), "Conflict detection covers gameplay hooks without flagging shared cosmetic UI hooks");
   Check(CanReplace(nameof(SkipOriginal)) && CanReplace(nameof(ReplaceResult)) &&
@@ -641,6 +641,15 @@ internal static class ModeIntegrationChecks
   typeof(MegaCrit.Sts2.Core.Rewards.RewardsSet).GetField("<Rewards>k__BackingField",instance)!.SetValue(set,rewardList);
   var gold=(MegaCrit.Sts2.Core.Rewards.GoldReward)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Rewards.GoldReward));
   foreach(var type in new[]{typeof(MegaCrit.Sts2.Core.Rewards.CardReward),typeof(MegaCrit.Sts2.Core.Rewards.RelicReward),typeof(MegaCrit.Sts2.Core.Rewards.PotionReward)})rewardList.Add((MegaCrit.Sts2.Core.Rewards.Reward)RuntimeHelpers.GetUninitializedObject(type));
+  rewardList.Add(gold);
+  typeof(RunState).GetProperty("GameMode")!.SetValue(state,GameMode.Blitz);
+  var rewardPostfix=mod.GetType("Act4Placeholder.RewardsSetWithRewardsFromRoomPatch")!.GetMethod("Postfix",flags)!;
+  rewardPostfix.Invoke(null,new object[]{set,room});
+  Check(rewardList.Count(reward=>reward is MegaCrit.Sts2.Core.Rewards.RelicReward)==2 &&
+      rewardList.Count(reward=>reward is MegaCrit.Sts2.Core.Rewards.CardReward)==1 &&
+      rewardList.Count(reward=>reward is MegaCrit.Sts2.Core.Rewards.PotionReward)==1 && !rewardList.Contains(gold),
+      "Blitz classic elite adds a second relic and preserves the native card and potion rewards without gold");
+  rewardList.Remove(rewardList.Last(reward=>reward is MegaCrit.Sts2.Core.Rewards.RelicReward));
   rewardList.Add(gold);
   var after=mod.GetType("Act4Placeholder.ArchitectFinalRewardsPatch")!.GetMethod("AfterGeneration",flags)!;
   ((System.Threading.Tasks.Task)after.Invoke(null,new object[]{set,System.Threading.Tasks.Task.CompletedTask})!).GetAwaiter().GetResult();

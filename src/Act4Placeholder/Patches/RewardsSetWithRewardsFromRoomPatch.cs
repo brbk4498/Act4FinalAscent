@@ -22,6 +22,8 @@ internal static class RewardsSetWithRewardsFromRoomPatch
 		RunState? val = runState as RunState;
 		if (AscentBalance.IsBlitzAscent(val))
 		{
+			if (room is CombatRoom combat && ClassicMinibossRewardsPatch.Applies(val!.CurrentActIndex, combat.Encounter))
+				__instance.Rewards.Add(new RelicReward(__instance.Player));
 			__instance.Rewards.RemoveAll(reward => reward is GoldReward);
 			return;
 		}

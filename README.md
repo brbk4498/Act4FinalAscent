@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.24 · Target game: STS2 v0.114.0 on Windows.**
+**Fork version: 0.3.30 · Target game: STS2 v0.114.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -120,7 +120,7 @@ Commands modify the active run, mark it custom, and reject combat, transitions, 
 
 Final Ascent runs on its own and uses the native modded save directory. Vanilla saves stay separate during normal play. The built-in Save Sync panel copies between profiles only when you explicitly request a transfer.
 
-At startup, Final Ascent warns about Unified Save Path and Unified Save Path Forked because they replace the save separation its save tools expect. It also warns when another loaded mod may override a route, save, or reconnect hook that Final Ascent patches. The Final Ascent log lists the detected overlap.
+When Unified Save Path or Unified Save Path Forked is loaded, the built-in Save Sync tab is disabled and Act 4 settings remain available. At startup, Final Ascent warns when another loaded mod may override a route, save, or reconnect hook that Final Ascent patches. The Final Ascent log lists the detected overlap.
 
 **Dismiss** closes the warning for this session. **Never show again** remembers the listed overlaps for those mod versions. A changed version or a new overlap can produce a new warning. To reset saved choices on Windows, delete `%APPDATA%\SlayTheSpire2\Act4FinalAscent\ignored-mod-conflicts.txt`.
 

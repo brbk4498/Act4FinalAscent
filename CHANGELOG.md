@@ -2,6 +2,31 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.30 - 2026-12-06
+
+- Remove an outdated card-return guard that failed on the current game version. The game now safely handles the hand insertion itself.
+
+## 0.3.29 - 2026-12-06
+
+- Blitz classic midbosses now award two relics, a choice of three rare cards, and the native elite potion chance.
+
+## 0.3.28 - 2026-12-06
+
+- Increase Blitz Champ, Collector, and Bronze Automaton base HP to 90% of their Standard values.
+
+## 0.3.27 - 2026-12-06
+
+- Move Shadow Fool away from player and pet hitboxes when the multiplayer formation overlaps it.
+
+## 0.3.26 - 2026-11-29
+
+- Disable the built-in Save Sync tab when Unified Save Path is loaded, while keeping Act 4 settings available.
+- Remove the save-path conflict warning for this combination.
+
+## 0.3.25 - 2026-11-29
+
+- Move Shadow Fool to the open space to the right of the left-side shadows.
+
 ## 0.3.24 - 2026-11-29
 
 - Show a dismissible startup warning when a loaded mod may override shared route, save, or multiplayer hooks. Players can hide the same warning permanently.

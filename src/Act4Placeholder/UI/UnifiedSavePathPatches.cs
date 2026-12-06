@@ -16,6 +16,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -181,12 +182,19 @@ internal static class UnifiedSavePathPatches
 		}
 	}
 
+	private static bool IsExternalSavePathActive() => ModManager.GetLoadedMods().Any(mod =>
+		mod.manifest?.id is string id && mod.assemblies.Count > 0 &&
+		ModConflictWarningPatch.IsSavePathReplacement(id));
+
 	private static void EnsureUi(NMainMenu mainMenu)
 	{
 		if (((Node)mainMenu).GetNodeOrNull<Control>(RootName) != null)
 		{
 			return;
 		}
+		bool saveSyncDisabled = IsExternalSavePathActive();
+		if (saveSyncDisabled) _act4TabActive = true;
+
 		// EN: This panel is cheap enough to rebuild whenever the menu scene wakes up.
 		//     That is much less fragile than assuming one old Godot node will survive every fade,
 		//     reload, and third-party patch intact.
@@ -332,6 +340,7 @@ internal static class UnifiedSavePathPatches
 		((Node)saveSyncTabBtn).AddChild(ssTabLbl, false, Node.InternalMode.Disabled);
 		((GodotObject)saveSyncTabBtn).Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(OnSaveSyncTabReleased), 0u);
 		((Node)tabBar).AddChild(saveSyncTabBtn, false, Node.InternalMode.Disabled);
+		saveSyncTabBtn.Visible = !saveSyncDisabled;
 
 		NButton act4TabBtn = new NButton
 		{
@@ -544,6 +553,7 @@ internal static class UnifiedSavePathPatches
 
 	private static void SwitchToTab(NMainMenu? mainMenu, bool toAct4Tab)
 	{
+		if (!toAct4Tab && IsExternalSavePathActive()) return;
 		_act4TabActive = toAct4Tab;
 		if (mainMenu == null || !GodotObject.IsInstanceValid(mainMenu)) return;
 		Control root = ((Node)mainMenu).GetNodeOrNull<Control>(RootName);
@@ -1265,6 +1275,7 @@ internal static class UnifiedSavePathPatches
 
 	private static string CopySaveDataInternal(bool fromVanillaToModded, int sourceProfileId, int destinationProfileId)
 	{
+		if (IsExternalSavePathActive()) return "Save Sync is unavailable while Unified Save Path is active.";
 		// EN: Real file mutation lives here so callers can safely kick it off-thread.
 		//     The order matters more than it first appears: back up destination first, mirror source second,
 		//     then copy files, and only after that refresh profile-facing state.

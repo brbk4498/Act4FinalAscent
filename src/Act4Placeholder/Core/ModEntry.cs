@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.24";
+	public const string ModVersion = "0.3.30";
 	internal const string HarmonyId = "act4placeholder.mod";
 
 	private static readonly MegaCrit.Sts2.Core.Logging.Logger Logger =
@@ -373,7 +373,6 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ClassicMinibossRewardsPatch), "Rewards - Restore classic miniboss elite payout")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NRestSiteCharacterReadyAct4Patch), "Rest - NRestSiteCharacter._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectStunLimitPatch), "Combat - Creature.StunInternal (Architect once-per-phase stun cap)")) success++; else fail++;
-		if (TryPatch(harmony, typeof(NPlayerHandReturnHolderToHandPatch), "Combat - NPlayerHand.ReturnHolderToHand")) success++; else fail++;
 
 		// ────────────────────────────────────────────────────────
 		// Group 5: Save State & History

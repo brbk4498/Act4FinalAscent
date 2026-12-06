@@ -40,7 +40,7 @@ public sealed class Act4Champ : MonsterModel
     protected override string VisualsPath => "res://scenes/creature_visuals/ironclad.tscn";
     private bool Blitz => RunManager.Instance?.DebugOnlyGetState()?.GameMode==GameMode.Blitz;
     public override bool HasDeathSfx => false;
-    public override int MinInitialHp => Blitz ? 300 : 420;
+    public override int MinInitialHp => Blitz ? 378 : 420;
     public override int MaxInitialHp => MinInitialHp;
     private int SlashDamage => Blitz ? 14 : 18;
     private int SlapDamage => Blitz ? 10 : 12;
