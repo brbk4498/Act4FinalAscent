@@ -82,6 +82,14 @@ internal static class ModeIntegrationChecks
       new object[] { id, version, targets })!;
   Check(IsKnown("unifiedsavepathforked") && IsKnown("UnifiedSavePath") && !IsKnown("BaseLib"),
       "Save Sync identifies standalone save-path mods by ID");
+  var audited=type.GetMethod("IsAuditedRitsuMapOptimization",flags)!;
+  bool Suppress(string id,string version,string target,string patch) => (bool)audited.Invoke(null,new object?[]{id,version,"Hook",target,"STS2RitsuLib.Performance.Patches.HookListenerIndexPatches+HookMethodQueryScopePatch",patch})!;
+  Check(Suppress("STS2-RitsuLib","0.6.17","ModifyGeneratedMap","Transpiler") &&
+      !Suppress("STS2-RitsuLib","0.6.18","ModifyGeneratedMap","Transpiler") &&
+      !Suppress("STS2-RitsuLib","0.6.17","CreateRoom","Transpiler") &&
+      !Suppress("OtherMod","0.6.17","ModifyGeneratedMap","Transpiler") &&
+      !Suppress("STS2-RitsuLib","0.6.17","ModifyGeneratedMap","Prefix"),
+      "Only the audited RitsuLib map optimization is excluded from compatibility warnings");
   Check(IsCritical("RunManager", "CreateRoom") && IsCritical("ClientLoadJoinResponseMessage", "Deserialize") &&
       !IsCritical("NMainMenu", "_Ready"), "Conflict detection covers gameplay hooks without flagging shared cosmetic UI hooks");
   Check(CanReplace(nameof(SkipOriginal)) && CanReplace(nameof(ReplaceResult)) &&

@@ -139,6 +139,9 @@ internal static class ModConflictWarningPatch
             {
                 foreach (Mod mod in owners[patch.PatchMethod.Module.Assembly])
                 {
+                    if (IsAuditedRitsuMapOptimization(mod.manifest?.id, mod.manifest?.version,
+                        type, method.Name, patch.PatchMethod.DeclaringType?.FullName, patch.PatchMethod.Name))
+                        continue;
                     if (!overlaps.TryGetValue(mod, out var targets))
                         overlaps[mod] = targets = new HashSet<string>(StringComparer.Ordinal);
 
@@ -157,6 +160,12 @@ internal static class ModConflictWarningPatch
             yield return new Conflict(name, WarningKey(manifest.id!, manifest.version, sortedTargets), sortedTargets);
         }
     }
+
+    internal static bool IsAuditedRitsuMapOptimization(string? modId, string? version, string? targetType,
+        string targetMethod, string? patchType, string patchMethod) =>
+        string.Equals(modId, "STS2-RitsuLib", StringComparison.OrdinalIgnoreCase) && version == "0.6.17" &&
+        targetType == "Hook" && targetMethod == "ModifyGeneratedMap" && patchMethod == "Transpiler" &&
+        patchType == "STS2RitsuLib.Performance.Patches.HookListenerIndexPatches+HookMethodQueryScopePatch";
 
     internal static bool IsSavePathReplacement(string modId) =>
         string.Equals(modId, "UnifiedSavePathForked", StringComparison.OrdinalIgnoreCase) ||
