@@ -138,18 +138,7 @@ internal static class ProgressSaveManagerLoadProgressSanitizePatch
 			MaxMultiplayerAscension = progress.MaxMultiplayerAscension,
 			TestSubjectKills = progress.TestSubjectKills,
 			PendingCharacterUnlock = progress.PendingCharacterUnlock,
-			CharStats = charStats.OrderBy(stat => stat.Id?.ToString(), StringComparer.Ordinal).Select(stat => new CharacterStats
-			{
-				Id = stat.Id,
-				MaxAscension = stat.MaxAscension,
-				PreferredAscension = stat.PreferredAscension,
-				TotalWins = stat.TotalWins,
-				TotalLosses = stat.TotalLosses,
-				FastestWinTime = stat.FastestWinTime,
-				BestWinStreak = stat.BestWinStreak,
-				CurrentWinStreak = stat.CurrentWinStreak,
-				Playtime = stat.Playtime
-			}).ToList(),
+			CharStats = charStats.OrderBy(stat => stat.Id?.ToString(), StringComparer.Ordinal).ToList(),
 			CardStats = cardStats.OrderBy(stat => stat.Id?.ToString(), StringComparer.Ordinal).Select(stat => new CardStats
 			{
 				Id = stat.Id,

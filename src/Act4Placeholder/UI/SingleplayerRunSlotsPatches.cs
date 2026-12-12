@@ -464,8 +464,9 @@ internal static class SingleplayerRunSlotsPatches
 		}
 		try
 		{
+			int dreadStreak = AscensionHelper.GetDreadStreak(run);
 			SaveManager.Instance.UpdateProgressWithRunData(run, victory: false);
-			RunHistoryUtilities.CreateRunHistoryEntry(run, victory: false, isAbandoned: true, run.PlatformType);
+			RunHistoryUtilities.CreateRunHistoryEntry(run, victory: false, isAbandoned: true, dreadStreak, run.PlatformType);
 			if (run.DailyTime.HasValue)
 			{
 				int score = ModSupport.CalculateScoreSafe(run, won: false);

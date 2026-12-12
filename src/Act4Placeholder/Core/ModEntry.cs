@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.31";
+	public const string ModVersion = "0.3.33";
 	internal const string HarmonyId = "act4placeholder.mod";
 
 	private static readonly MegaCrit.Sts2.Core.Logging.Logger Logger =

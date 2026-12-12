@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.31 · Target game: STS2 v0.114.0 on Windows.**
+**Fork version: 0.3.33 · Target game: STS2 v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -62,7 +62,7 @@ Close the game and follow [UNINSTALL.md](UNINSTALL.md) before removing the mod. 
 
 ## Build and validate
 
-Run these commands in PowerShell from the repository root. You need Windows, an installed Slay the Spire 2 **Public Beta v0.114.0**, a .NET SDK, and the .NET 9 runtime. The build was verified using SDK 8.0.422 and runtime 9.0.22.
+Run these commands in PowerShell from the repository root. You need Windows, an installed Slay the Spire 2 **Public Beta v0.115.0**, a .NET SDK, and the .NET 9 runtime. The build was verified using SDK 8.0.422 and runtime 9.0.22.
 
 ### Compile and run checks
 

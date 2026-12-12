@@ -1254,11 +1254,6 @@ internal static class UnifiedSavePathPatches
 				return true;
 			}
 			SerializableProgress saveData = readSaveResult.SaveData;
-			if (saveData.NumberOfRuns <= 0 && saveData.TotalPlaytime <= 0L)
-			{
-				warningText = ModLoc.T("Source has zero runs and zero playtime and may be near-empty.", "来源存档的局数和游玩时长均为 0，可能接近空白。");
-				return true;
-			}
 			if (saveData.TotalPlaytime <= 0L)
 			{
 				warningText = ModLoc.T("Source profile playtime is 00:00:00 and may be an empty or placeholder save.", "来源档案的游玩时长为 00:00:00，可能是空存档或占位存档。");

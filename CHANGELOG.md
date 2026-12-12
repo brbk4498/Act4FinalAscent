@@ -2,6 +2,15 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.33 - 2026-12-11
+
+- Ignore RitsuLib in the potential hook-overlap warning.
+
+## 0.3.32 - 2026-12-11
+
+- Update character statistics, run history and save checks for STS2 Public Beta v0.115.0.
+- Recognize the reviewed RitsuLib 0.6.19 map-listener optimization in compatibility warnings.
+
 ## 0.3.31 - 2026-12-07
 
 - Avoid a compatibility warning for the reviewed RitsuLib 0.6.17 map-listener optimization. Other overlaps remain subject to detection.
