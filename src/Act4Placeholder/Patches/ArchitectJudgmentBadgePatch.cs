@@ -1,5 +1,6 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.addons.mega_text;
 
@@ -8,9 +9,10 @@ namespace Act4Placeholder;
 [HarmonyPatch(typeof(NPower), nameof(NPower._Ready))]
 internal static class ArchitectJudgmentBadgePatch
 {
-    private static void Postfix(NPower __instance)
+    private static void Postfix(NPower __instance, PowerModel? ____model)
     {
-        if (__instance.Model is not ArchitectJudgmentPower ||
+        // Some power tiles enter the scene before they have a model.
+        if (____model is not ArchitectJudgmentPower ||
             __instance.GetNodeOrNull<TextureRect>("%Icon") is not { } icon ||
             __instance.GetNodeOrNull<MegaLabel>("%AmountLabel") is not { } amount)
             return;

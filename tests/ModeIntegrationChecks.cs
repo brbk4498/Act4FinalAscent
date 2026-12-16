@@ -470,6 +470,11 @@ internal static class ModeIntegrationChecks
   int JudgmentRemaining(int hp,int damage)=>(int)remainingJudgmentDamage.Invoke(null,new object[]{hp,damage})!;
   Check(JudgmentRemaining(600,0)==121 && JudgmentRemaining(600,120)==1 && JudgmentRemaining(600,121)==0 &&
    JudgmentRemaining(603,120)==1 && JudgmentRemaining(603,130)==0,"Judgment shows the exact damage needed to exceed its threshold");
+  var judgmentBadgeReady=mod.GetType("Act4Placeholder.ArchitectJudgmentBadgePatch")!
+   .GetMethod("Postfix",BindingFlags.NonPublic|BindingFlags.Static)!;
+  judgmentBadgeReady.Invoke(null,new object?[]{null,null});
+  Check(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NPower).GetField("_model",BindingFlags.NonPublic|BindingFlags.Instance)?.FieldType
+    == judgmentBadgeReady.GetParameters()[1].ParameterType,"Judgment badge skips power tiles whose model has not been assigned");
   AuditLogger(mod);
   var balance = mod.GetType("Act4Placeholder.AscentBalance")!;
   var phase=balance.GetMethod("PhaseHpMultiplier",BindingFlags.Static|BindingFlags.NonPublic)!;

@@ -353,7 +353,7 @@ public abstract class Act4RewardEventBase : EventModel
 		return (hash == 0) ? 1u : hash;
 	}
 
-	protected static LocString PlainText(string text)
+	protected internal static LocString PlainText(string text)
 	{
 		ModSupport.EnsureAct4DynamicTextLocalizationReady();
 		LocString val = new LocString("events", "ACT4_DYNAMIC_TEXT");

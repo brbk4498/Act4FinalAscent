@@ -187,7 +187,16 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 		//     and applied deterministically at Architect boss fight start on both machines.
 		// ZH: 最弱玩家无额外界面——增益已在Act4EmpyrealCache中静默记录，
 		//     并将在双方机器上于建筑师Boss战开始时同步生效。
-		SetEventFinished(L10NLookup(EventPrefix + ".pages.FINISH.description"));
+		SetEventFinished(PlainText(ModLoc.T(
+			"The trader closes the chest. \"That should see you to the summit.\"",
+			"商人合上宝箱。“这些应该够你登顶了。”",
+			fra: "Le marchand referme le coffre. « Ça devrait suffire pour atteindre le sommet. »",
+			deu: "Der Händler schließt die Truhe. „Damit solltest du den Gipfel erreichen.“",
+			jpn: "商人は宝箱を閉じた。「これで頂上まで行けるだろう」",
+			kor: "상인이 상자를 닫는다. “이 정도면 정상까지 갈 수 있겠지.”",
+			por: "O mercador fecha o baú. “Isso deve bastar para chegar ao cume.”",
+			rus: "Торговец закрывает сундук. «Этого должно хватить, чтобы добраться до вершины».",
+			spa: "El mercader cierra el cofre. «Con esto deberías llegar a la cima».")));
 		await Task.CompletedTask;
 	}
 

@@ -272,7 +272,9 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 		};
 
 		bool canChoose = state.Players.Count == 1 || Owner.NetId == state.Players[0].NetId;
-		string heading = ModLoc.T($"The Architect’s Wager\nUpcoming midboss: {boss}", $"建筑师的赌约\n即将面对的精英：{boss}");
+		string heading = ModLoc.T(
+			$"\"[gold]{boss}[/gold] guards the way ahead. Care to make a wager?\"",
+			$"“[gold]{boss}[/gold]守在前方。要打个赌吗？”");
 		var options = new List<EventOption>();
 		if (canChoose)
 		{
@@ -300,7 +302,16 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 		return Task.CompletedTask;
 	}
 
-	private void FinishCache() => SetEventFinished(L10NLookup(EventPrefix + ".pages.FINISH.description"));
+	private void FinishCache() => SetEventFinished(PlainText(ModLoc.T(
+		"The trader shuts the last case and slips into the dark.",
+		"商人合上最后一只箱子，消失在黑暗中。",
+		fra: "Le marchand ferme la dernière caisse et disparaît dans l’ombre.",
+		deu: "Der Händler schließt die letzte Kiste und verschwindet im Dunkeln.",
+		jpn: "商人は最後の箱を閉じ、闇の中へ消えた。",
+		kor: "상인이 마지막 상자를 닫고 어둠 속으로 사라진다.",
+		por: "O mercador fecha a última caixa e desaparece na escuridão.",
+		rus: "Торговец закрывает последний ящик и скрывается в темноте.",
+		spa: "El mercader cierra la última caja y desaparece en la oscuridad.")));
 
 	private bool ShouldOfferWeakestBonus()
 	{

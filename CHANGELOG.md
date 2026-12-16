@@ -2,6 +2,11 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.42 - 2026-12-16
+
+- Fixed a Judgment badge error that could occur when power icons loaded during combat.
+- Cleaned up the Act 4 difficulty choices, Empyreal Cache, and Royal Treasury text.
+
 ## 0.3.41 - 2026-12-16
 
 - Raised the midboss HP bonus to 40% for new wagers and removed the card upgrade. The bonus rare relic remains.
