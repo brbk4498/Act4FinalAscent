@@ -1175,6 +1175,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 被每个死亡的连结之影调用。积累HP消耗，防止并发死亡导致竞态条件。
 	public void AccumulateLinkedShadowDrainHp(int amount)
 	{
+		DelayOblivionForFirstShadowDeath();
 		_pendingLinkedShadowDrainHp += amount;
 		if (!_linkedShadowDrainScheduled)
 		{
@@ -1579,7 +1580,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_phaseThreeJudgmentTriggered = false;
 		_phaseThreeJudgmentTriggeredAttackers.Clear();
 		_currentPlayerRoundDamageTaken = 0;
-		await PowerCompatibility.SetAmount<ArchitectJudgmentPower>(((MonsterModel)this).Creature, 20m, ((MonsterModel)this).Creature, (CardModel?)null);
+		await PowerCompatibility.SetAmount<ArchitectJudgmentPower>(Creature,
+			ArchitectJudgmentPower.RemainingDamage(Creature.MaxHp, 0), Creature, null);
 		EnsurePhaseThreeJudgmentAuraVfx();
 		ShowArchitectSpeech("Judgment.", VfxColor.Black, 2.8);
 	}
@@ -1639,13 +1641,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		if (((MonsterModel)this).Creature.CombatState?.CurrentSide != CombatSide.Player || PhaseNumber != 2)
 		{
 			// Phase 3 Judgment: trigger when cumulative damage this player turn exceeds 20% of Max HP.
-			if (((MonsterModel)this).Creature.CombatState?.CurrentSide == CombatSide.Player && PhaseNumber == 3 && ((MonsterModel)this).Creature.GetPower<ArchitectJudgmentPower>() != null)
+			if (Creature.CombatState?.CurrentSide == CombatSide.Player && PhaseNumber == 3 &&
+				Creature.GetPower<ArchitectJudgmentPower>() is { } judgment)
 			{
-				int damagePct = (int)Math.Ceiling((double)(_currentPlayerRoundDamageTaken * 100m / Math.Max(1m, (decimal)((MonsterModel)this).Creature.MaxHp)));
-				if (!_phaseThreeJudgmentTriggered && damagePct > 20)
-					_phaseThreeJudgmentTriggered = true;
-				int remaining = Math.Max(1, 20 - damagePct);
-				await PowerCompatibility.SetAmount<ArchitectJudgmentPower>(((MonsterModel)this).Creature, (decimal)remaining, ((MonsterModel)this).Creature, (CardModel?)null);
+				int remaining = ArchitectJudgmentPower.RemainingDamage(Creature.MaxHp, _currentPlayerRoundDamageTaken);
+				_phaseThreeJudgmentTriggered |= remaining == 0;
+				// Keep the icon at zero until Judgment resolves at the start of the enemy turn.
+				judgment.SetAmount(remaining);
 			}
 			return;
 		}

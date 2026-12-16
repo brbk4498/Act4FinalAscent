@@ -464,6 +464,12 @@ internal static class ModeIntegrationChecks
    Check((int)eventIndex.Invoke(null,new object[]{state})! == pair.Item2,"Legacy saved Blitz event identity at row "+pair.Item1);
   }
   state.Map=map;
+  AuditWager(mod, state, map);
+  var remainingJudgmentDamage=mod.GetType("Act4Placeholder.ArchitectJudgmentPower")!
+   .GetMethod("RemainingDamage",BindingFlags.NonPublic|BindingFlags.Static)!;
+  int JudgmentRemaining(int hp,int damage)=>(int)remainingJudgmentDamage.Invoke(null,new object[]{hp,damage})!;
+  Check(JudgmentRemaining(600,0)==121 && JudgmentRemaining(600,120)==1 && JudgmentRemaining(600,121)==0 &&
+   JudgmentRemaining(603,120)==1 && JudgmentRemaining(603,130)==0,"Judgment shows the exact damage needed to exceed its threshold");
   AuditLogger(mod);
   var balance = mod.GetType("Act4Placeholder.AscentBalance")!;
   var phase=balance.GetMethod("PhaseHpMultiplier",BindingFlags.Static|BindingFlags.NonPublic)!;
@@ -504,6 +510,36 @@ internal static class ModeIntegrationChecks
   Check(history.GameMode==GameMode.Blitz,"Act 3 history snapshots preserve Blitz mode");
   var label=mod.GetType("Act4Placeholder.SingleplayerRunSlotsPatches")!.GetMethod("GetRunTypeLabel",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((string)label.Invoke(null,new object[]{run})! == "Blitz Run","Saved Blitz runs are labelled correctly");
+ }
+
+ static void AuditWager(Assembly mod, RunState state, BlitzActMap blitzMap)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  var wager=mod.GetType("Act4Placeholder.ArchitectWager")!;
+  var upcoming=wager.GetMethod("UpcomingElite",flags)!;
+  var marker=wager.GetMethod("ChoiceMarker",flags)!;
+  var coords=new List<MapCoord>{new(3,1)};
+  typeof(RunState).GetField("_visitedMapCoords",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(state,coords);
+  var blitzElite=(MapPoint)upcoming.Invoke(null,new object[]{state})!;
+  Check(blitzElite.coord.row==6,"The Cache previews the upcoming Blitz midboss slot");
+
+  typeof(RunState).GetField("_players",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(state,new List<MegaCrit.Sts2.Core.Entities.Players.Player>());
+  state.Map=(ActMap)Activator.CreateInstance(mod.GetType("Act4Placeholder.ShortAct4Map")!,state)!;
+  var standardElite=(MapPoint)upcoming.Invoke(null,new object[]{state})!;
+  Check(standardElite.coord.row==4,"The Cache previews the Standard midboss after the branching paths");
+  coords.Add(standardElite.coord);
+  Check(upcoming.Invoke(null,new object[]{state})==null,"The wager does not offer a fight after the midboss slot");
+
+  string key=(string)marker.Invoke(null,new object[]{standardElite.coord})!;
+  var choice=new MegaCrit.Sts2.Core.Runs.History.EventOptionHistoryEntry {
+   Title=new MegaCrit.Sts2.Core.Localization.LocString("events","ACT4_DYNAMIC_TEXT"),
+   Variables=new Dictionary<string,object>{{key,true}}
+  };
+  string json=System.Text.Json.JsonSerializer.Serialize(choice);
+  var restored=System.Text.Json.JsonSerializer.Deserialize<MegaCrit.Sts2.Core.Runs.History.EventOptionHistoryEntry>(json);
+  Check(restored.Variables?.ContainsKey(key)==true,"The wager's event-history marker survives saving and loading");
+  state.Map=blitzMap;
+  coords.Clear();
  }
 
  static void AuditClassicPool(Assembly mod)

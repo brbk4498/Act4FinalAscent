@@ -457,7 +457,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 					EnsureMushroomVfx();
 				}
 				bool armedRetaliationStatus = false;
-				if (IsPhaseFour && (_phaseFourOblivionUnlocked || _phaseFourOblivionCastCount > 0) && _phaseFourOblivionState != null)
+				if (IsPhaseFour && !_phaseFourDeferOblivionThisTurn && (_phaseFourOblivionUnlocked || _phaseFourOblivionCastCount > 0) && _phaseFourOblivionState != null)
 				{
 					((MonsterModel)this).SetMoveImmediate(_phaseFourOblivionState, true);
 				}
@@ -552,6 +552,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			_currentPlayerRoundDamageTaken = 0;
 			if (IsPhaseFour)
 			{
+				_phaseFourDeferOblivionThisTurn = _phaseFourDeferOblivionNextTurn;
+				_phaseFourDeferOblivionNextTurn = false;
 				await TickPhaseFourOblivionAsync();
 				if (((MonsterModel)this).Creature.IsDead)
 				{

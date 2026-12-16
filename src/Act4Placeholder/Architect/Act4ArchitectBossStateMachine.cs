@@ -671,6 +671,10 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_phaseFourOblivionChargeSpeechTriggered = false;
 		_phaseFourOblivionUnlocked = false;
 		_phaseFourOblivionCountdownBuffsApplied = false;
+		_phaseFourShadowDelayUsed = false;
+		_phaseFourSkipNextChargeDamage = false;
+		_phaseFourDeferOblivionThisTurn = false;
+		_phaseFourDeferOblivionNextTurn = false;
 		_phaseThreeJudgmentTriggeredAttackers.Clear();
 		_armPhaseTwoAllOrNothingOnEnemyTurnStart = false;
 		_armPhaseThreeJudgmentOnEnemyTurnStart = false;

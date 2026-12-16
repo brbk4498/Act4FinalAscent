@@ -37,9 +37,11 @@ internal static class ClassicMinibossPool
         byte[] hash=SHA256.HashData(Encoding.UTF8.GetBytes($"final-ascent-classics-v1|{seed}|{row}|{column}"));
         return new Rng(BinaryPrimitives.ReadUInt64LittleEndian(hash)).NextInt(count);
     }
-    internal static EncounterModel Select(RunState state)
+    internal static EncounterModel Select(RunState state) => SelectAt(state, state.CurrentMapCoord ?? new MapCoord(0, 0));
+
+    internal static EncounterModel SelectAt(RunState state, MapCoord coord)
     {
-        int index=SeededIndex(state.Rng.StringSeed,state.CurrentMapCoord?.row??0,state.CurrentMapCoord?.col??0,3);
+        int index=SeededIndex(state.Rng.StringSeed,coord.row,coord.col,3);
         return index switch {0=>ModelDb.Encounter<Act4ChampEncounter>().ToMutable(),1=>ModelDb.Encounter<Act4CollectorEncounter>().ToMutable(),_=>ModelDb.Encounter<Act4BronzeAutomatonEncounter>().ToMutable()};
     }
 }

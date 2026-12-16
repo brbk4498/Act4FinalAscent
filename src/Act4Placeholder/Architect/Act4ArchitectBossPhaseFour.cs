@@ -57,6 +57,10 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	private bool _phaseFourOblivionUnlocked;
 
 	private bool _phaseFourOblivionCountdownBuffsApplied;
+	private bool _phaseFourShadowDelayUsed;
+	private bool _phaseFourSkipNextChargeDamage;
+	private bool _phaseFourDeferOblivionThisTurn;
+	private bool _phaseFourDeferOblivionNextTurn;
 
 	private bool _phaseFourHalfSpeechTriggered;
 
@@ -110,13 +114,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			return;
 		}
 		// After OBLIVION has been cast once, force it every enemy turn.
-		if (_phaseFourOblivionUnlocked || _phaseFourOblivionCastCount > 0)
+		if (!_phaseFourDeferOblivionThisTurn && (_phaseFourOblivionUnlocked || _phaseFourOblivionCastCount > 0))
 		{
 			((MonsterModel)this).SetMoveImmediate(_phaseFourOblivionState, true);
 			return;
 		}
 		ArchitectOblivionPower? oblivionPower = ((MonsterModel)this).Creature.GetPower<ArchitectOblivionPower>();
-		if (oblivionPower != null && ((PowerModel)oblivionPower).Amount <= 0)
+		if (!_phaseFourDeferOblivionThisTurn && oblivionPower != null && ((PowerModel)oblivionPower).Amount <= 0)
 		{
 			((MonsterModel)this).SetMoveImmediate(_phaseFourOblivionState, true);
 			return;
@@ -136,6 +140,31 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		_phaseFourRotationIndex = (_phaseFourRotationIndex + 1) % 2;
 		((MonsterModel)this).SetMoveImmediate(nextState, true);
+	}
+
+	private void DelayOblivionForFirstShadowDeath()
+	{
+		if (!IsPhaseFour || _phaseFourShadowDelayUsed)
+			return;
+
+		_phaseFourShadowDelayUsed = true;
+		if (!_phaseFourOblivionUnlocked && Creature.GetPower<ArchitectOblivionPower>() is { Amount: > 0 } countdown)
+		{
+			countdown.SetAmount(countdown.Amount + 1);
+			_phaseFourSkipNextChargeDamage = true;
+			UpdatePhaseFourBackgroundOverlayOpacity();
+			UpdatePhaseFourOblivionAuraScale();
+		}
+		else if (Creature.CombatState?.CurrentSide == CombatSide.Player)
+		{
+			_phaseFourDeferOblivionThisTurn = true;
+			ScheduleNextPhaseFourMove();
+		}
+		else
+		{
+			_phaseFourDeferOblivionNextTurn = true;
+		}
+		ShowArchitectSpeech(ModLoc.T("Oblivion delayed.", "湮灭推迟。"), VfxColor.Black, 2.8);
 	}
 
 	private int GetPhaseFourOblivionDamage()
@@ -176,6 +205,12 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		await PowerCompatibility.SetAmount<ArchitectOblivionPower>(((MonsterModel)this).Creature, (decimal)nextAmount, ((MonsterModel)this).Creature, (CardModel?)null);
 		UpdatePhaseFourBackgroundOverlayOpacity();
 		UpdatePhaseFourOblivionAuraScale();
+		// Keep the total cost of charging Oblivion the same during the extra turn.
+		if (_phaseFourSkipNextChargeDamage && nextAmount > 0)
+		{
+			_phaseFourSkipNextChargeDamage = false;
+			return;
+		}
 		int selfDamage = Math.Max(1, (int)Math.Ceiling((decimal)((MonsterModel)this).Creature.MaxHp * 0.05m));
 		int nextHp = Math.Max(1, ((MonsterModel)this).Creature.CurrentHp - selfDamage);
 		if (nextHp < ((MonsterModel)this).Creature.CurrentHp)

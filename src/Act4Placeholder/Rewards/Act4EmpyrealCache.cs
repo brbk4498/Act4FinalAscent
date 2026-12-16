@@ -184,7 +184,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 			{
 				Act4RewardEventBase.CreateSimpleOption(this, () =>
 				{
-					SetEventFinished(L10NLookup(EventPrefix + ".pages.FINISH.description"));
+					ShowWagerOrFinish();
 					return Task.CompletedTask;
 				}, buffKey, buffTitle, buffDesc)
 			};
@@ -232,7 +232,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 						var cardReward2 = new CardReward(rareOpts, 3, cardOwner);
 						await RewardsCmd.OfferCustom(cardOwner, new List<Reward> { cardReward1, cardReward2 });
 					}
-					SetEventFinished(L10NLookup(EventPrefix + ".pages.FINISH.description"));
+					ShowWagerOrFinish();
 				}, buffKey, buffTitle, buffDesc)
 			};
 			SetEventState(Act4RewardEventBase.PlainText(ModLoc.T(
@@ -249,10 +249,58 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 		}
 		else
 		{
-			SetEventFinished(L10NLookup(EventPrefix + ".pages.FINISH.description"));
+			ShowWagerOrFinish();
 		}
 		await Task.CompletedTask;
 	}
+
+	private void ShowWagerOrFinish()
+	{
+		if (Owner?.RunState is not RunState state || ArchitectWager.UpcomingElite(state) is not { } elite)
+		{
+			FinishCache();
+			return;
+		}
+
+		var encounter = ClassicMinibossPool.SelectAt(state, elite.coord);
+		string boss = encounter switch
+		{
+			Act4ChampEncounter => ModLoc.T("The Champ", "冠军勇士"),
+			Act4CollectorEncounter => ModLoc.T("The Collector", "收藏家"),
+			Act4BronzeAutomatonEncounter => ModLoc.T("Bronze Automaton", "铜制机械人偶"),
+			_ => throw new InvalidOperationException("The wager requires a classic Act 4 midboss.")
+		};
+
+		bool canChoose = state.Players.Count == 1 || Owner.NetId == state.Players[0].NetId;
+		string heading = ModLoc.T($"The Architect’s Wager\nUpcoming midboss: {boss}", $"建筑师的赌约\n即将面对的精英：{boss}");
+		var options = new List<EventOption>();
+		if (canChoose)
+		{
+			var title = PlainText(ModLoc.T("Accept the Wager", "接受赌约"));
+			title.Add(ArchitectWager.ChoiceMarker(elite.coord), true);
+			string reward = state.Players.Count == 1
+				? ModLoc.T("Win to gain a bonus rare relic.", "获胜后额外获得一件稀有遗物。")
+				: ModLoc.T("If you win, each player earns a bonus rare relic.", "获胜后，每位玩家额外获得一件稀有遗物。");
+			int bonus = ArchitectWager.CurrentHpBonusPercent;
+			var description = PlainText(ModLoc.T($"{boss} has {bonus}% more Max HP. ", $"{boss}的最大生命值提高{bonus}%。") + reward);
+			options.Add(new EventOption(this, FinishWagerChoiceAsync, title, description,
+				"ACT4_EMPYREAL_CACHE_ACCEPT_WAGER", Array.Empty<IHoverTip>()));
+		}
+		options.Add(CreateSimpleOption(this, FinishWagerChoiceAsync, "ACT4_EMPYREAL_CACHE_CONTINUE",
+			ModLoc.T("Continue", "继续"), canChoose
+				? ModLoc.T("Take the usual fight and rewards.", "按原计划迎战并获得常规奖励。")
+				: ModLoc.T("The host chooses whether to accept the wager.", "由房主决定是否接受赌约。"))
+			.ThatWontSaveToChoiceHistory());
+		SetEventState(PlainText(heading), options);
+	}
+
+	private Task FinishWagerChoiceAsync()
+	{
+		FinishCache();
+		return Task.CompletedTask;
+	}
+
+	private void FinishCache() => SetEventFinished(L10NLookup(EventPrefix + ".pages.FINISH.description"));
 
 	private bool ShouldOfferWeakestBonus()
 	{

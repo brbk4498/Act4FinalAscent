@@ -2,6 +2,39 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.41 - 2026-12-16
+
+- Raised the midboss HP bonus to 40% for new wagers and removed the card upgrade. The bonus rare relic remains.
+
+## 0.3.40 - 2026-12-13
+
+- Moved the Judgment damage counter beneath its icon and sized it to fit the power slot.
+
+## 0.3.39 - 2026-12-13
+
+- The first linked shadow kill delays full Oblivion by one turn. Each kill still drains 10% of the Architect's max HP.
+- Judgment now shows the exact HP damage remaining before it strips player buffs.
+
+## 0.3.38 - 2026-12-13
+
+- Raised the Architect's heavy attacks by 2 base damage in all four phases, in Standard and Blitz.
+
+## 0.3.37 - 2026-12-13
+
+- Raised the midboss HP bonus for new wagers to 30% and added a bonus rare relic alongside the card upgrade.
+
+## 0.3.36 - 2026-12-13
+
+- Added the Architect’s Wager to the Empyreal Cache in Standard and Blitz. Accept to fight the named midboss with 15% more Max HP and earn a card upgrade on victory.
+
+## 0.3.35 - 2026-12-13
+
+- Fixed the Act 4 entry banner showing the act number twice.
+
+## 0.3.34 - 2026-12-13
+
+- Use the native act-entry banner for Final Ascent.
+
 ## 0.3.33 - 2026-12-11
 
 - Ignore RitsuLib in the potential hook-overlap warning.

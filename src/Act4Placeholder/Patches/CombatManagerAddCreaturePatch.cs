@@ -18,6 +18,7 @@ internal static class CombatManagerAddCreaturePatch
 		if (creature.IsEnemy)
 		{
 			ModSupport.ScaleAct4Enemy(creature);
+			ArchitectWager.ApplyHp(creature);
 		}
 		else
 		{

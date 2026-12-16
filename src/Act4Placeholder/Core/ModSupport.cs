@@ -2838,9 +2838,16 @@ internal static class ModSupport
 		GodotTreeExtensions.QueueFreeSafely(node);
 	}
 
-	internal static async Task ShowAct4EnterTextAsync()
+	internal static async Task ShowAct4EnterTextAsync(RunState runState)
 	{
-		await ShowPinnedFullscreenTextAsync("ACT 4 FINAL ASCENT", 2f);
+		// Standard enters the native map room, which creates its own act banner.
+		// Blitz enters its Ancient directly, so show the same native banner here.
+		if (runState.GameMode != GameMode.Blitz || NGame.Instance == null) return;
+		Act4NativeBannerPatch.EnsureTitle();
+		NActBanner? banner = NActBanner.Create(ModelDb.Act<Act4PlaceholderMapTemplate>(), 3);
+		if (banner == null) return;
+		GodotTreeExtensions.AddChildSafely(NGame.Instance, banner);
+		await Cmd.Wait(2f, false);
 	}
 
 	// Grant the next ascension level unlock the moment a player commits to entering Act 4.
@@ -2893,7 +2900,7 @@ internal static class ModSupport
 		SetAct4Brutal(runState, brutal);
 		SaveAct3SnapshotFromRunState(runState);
 		GrantAscensionForAct4Transition(runState);
-		await ShowAct4EnterTextAsync();
+		await ShowAct4EnterTextAsync(runState);
 		AppendAct4Placeholder(runState);
 		Act4TransitionPending = false;
 		EnsureAct4ArchitectBossConfigured(runState, 3);

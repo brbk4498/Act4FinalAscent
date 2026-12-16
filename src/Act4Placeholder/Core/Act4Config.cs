@@ -113,10 +113,10 @@ internal static class Act4Config
 	// =========================================================================
 
 	// -- Heavy-attack (single-target) damage bases ----------------------------
-	internal const int ArchitectP1HeavyDamage = 9;
-	internal const int ArchitectP2HeavyDamage = 14;
-	internal const int ArchitectP3HeavyDamage = 13;
-	internal const int ArchitectP4HeavyDamage = 10;
+	internal const int ArchitectP1HeavyDamage = 11;
+	internal const int ArchitectP2HeavyDamage = 16;
+	internal const int ArchitectP3HeavyDamage = 15;
+	internal const int ArchitectP4HeavyDamage = 12;
 
 	// -- Multi-hit attack per-hit damage bases --------------------------------
 	internal const int ArchitectP1MultiDamage = 3;

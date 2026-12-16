@@ -4,8 +4,10 @@
 // ZH: 补丁修改RewardsSet.WithRewardsFromRoom，在第四幕非Boss战斗奖励中追加金币：普通战55-90金，精英战110-160金。
 //=============================================================================
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -25,9 +27,8 @@ internal static class RewardsSetWithRewardsFromRoomPatch
 			if (room is CombatRoom combat && ClassicMinibossRewardsPatch.Applies(val!.CurrentActIndex, combat.Encounter))
 				__instance.Rewards.Add(new RelicReward(__instance.Player));
 			__instance.Rewards.RemoveAll(reward => reward is GoldReward);
-			return;
 		}
-		if (val != null && ModSupport.IsAct4Placeholder(val) && room is CombatRoom && (int)room.RoomType != 3)
+		else if (val != null && ModSupport.IsAct4Placeholder(val) && room is CombatRoom && (int)room.RoomType != 3)
 		{
 			RoomType roomType = room.RoomType;
 			ValueTuple<int, int> val2 = (((int)roomType == 1) ? new ValueTuple<int, int>(55, 90) : (((int)roomType != 2) ? new ValueTuple<int, int>(0, 0) : new ValueTuple<int, int>(110, 160)));
@@ -37,6 +38,17 @@ internal static class RewardsSetWithRewardsFromRoomPatch
 				__instance.Rewards.Add((Reward)new GoldReward(val3.Item1, val3.Item2, __instance.Player, false));
 			}
 		}
+
+		if (val == null || room is not CombatRoom { IsPreFinished: true } wagerRoom)
+			return;
+
+		int wagerBonus = ArchitectWager.AcceptedHpBonus(val, wagerRoom);
+		if (wagerBonus == 0)
+			return;
+		if (wagerBonus is ArchitectWager.CurrentHpBonusPercent or ArchitectWager.LegacyRareRelicHpBonusPercent)
+			__instance.Rewards.Add(new RelicReward(RelicRarity.Rare, __instance.Player));
+		if (wagerBonus != ArchitectWager.CurrentHpBonusPercent && __instance.Player.Deck.Cards.Any(card => card.IsUpgradable))
+			__instance.Rewards.Add(new CardUpgradeReward(__instance.Player));
 	}
 }
 
