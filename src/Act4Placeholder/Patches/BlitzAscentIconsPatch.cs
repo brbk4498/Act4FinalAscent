@@ -27,6 +27,7 @@ internal static class BlitzAscentIconsPatch
    if (outline != null) outline.Texture = ResourceLoader.Load<Texture2D>(NNormalMapPoint.OutlinePath(NNormalMapPoint.IconName(MapPointType.Unknown)));
   } else if (point == state!.Map.BossMapPoint) {
    ClassicMinibossIcons.ApplyTextures(icon,outline,"architect-boss.png");
+   icon.SelfModulate = Colors.White;
   }
  }
 }

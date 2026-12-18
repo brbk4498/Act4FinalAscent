@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Potions;
@@ -283,7 +284,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 			string reward = state.Players.Count == 1
 				? ModLoc.T("Win to gain a bonus rare relic.", "获胜后额外获得一件稀有遗物。")
 				: ModLoc.T("If you win, each player earns a bonus rare relic.", "获胜后，每位玩家额外获得一件稀有遗物。");
-			int bonus = ArchitectWager.CurrentHpBonusPercent;
+			int bonus = ArchitectWager.HpBonusForPlayers(state.Players.Count);
 			var description = PlainText(ModLoc.T($"{boss} has {bonus}% more Max HP. ", $"{boss}的最大生命值提高{bonus}%。") + reward);
 			options.Add(new EventOption(this, FinishWagerChoiceAsync, title, description,
 				"ACT4_EMPYREAL_CACHE_ACCEPT_WAGER", Array.Empty<IHoverTip>()));
@@ -297,6 +298,34 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 	}
 
 	private Task FinishWagerChoiceAsync()
+	{
+		if (Owner?.RunState is RunState state && BlitzAscentRoute.SoloRestSwapCandidate(state) is { } shop)
+		{
+			SetEventState(PlainText(ModLoc.T(
+				"One last fork. You can take a shortcut to the campfire before your fight.",
+				"前方还有一个岔路。你可以抄近路，在战斗前到营火歇息。")),
+				new[]
+				{
+					CreateSimpleOption(this, FinishRouteChoiceAsync, "ACT4_CACHE_KEEP_SHOPS",
+						ModLoc.T("Keep both shops", "保留两个商店"),
+						ModLoc.T("Visit both merchants before the elite.", "在精英战前拜访两位商人。")),
+					CreateSimpleOption(this, () =>
+					{
+						shop.PointType = MapPointType.RestSite;
+						RunManager.Instance?.InvokeMapChanged(clearDrawings: false);
+						return FinishRouteChoiceAsync();
+					}, "ACT4_CACHE_REPLACE_SHOP", ModLoc.T("Take the campfire route", "走营火路线"),
+						ModLoc.T("Replace the second shop with a Rest Site before the elite.", "把精英战前的第二个商店换成休息处。"))
+				});
+		}
+		else
+		{
+			FinishCache();
+		}
+		return Task.CompletedTask;
+	}
+
+	private Task FinishRouteChoiceAsync()
 	{
 		FinishCache();
 		return Task.CompletedTask;

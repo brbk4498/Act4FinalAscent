@@ -2,6 +2,47 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.49 - 2026-12-17
+
+- Fixed Final Ascent replacing another mod's fourth-act map and boss.
+- Fixed the Architect victory banner being able to stall the end of a run.
+- Fixed hovering over a power icon before it finishes loading.
+- Preloaded the Architect's fight background, summons, power icons, and effects.
+
+## 0.3.48 - 2026-12-17
+
+- Standard solo players choose a full heal, 15% more max HP with a matching heal, or a card copy at the end of the Royal Treasury.
+- In Standard co-op, the Architect delays its phase 3 multi-hit once if it lines up with Shadow Ironclad's multi-hit.
+- Blitz solo players can swap the second shop for a rest site before the midboss.
+- The Royal Treasury gives 25% more max HP and a full heal in Blitz co-op.
+
+## 0.3.47 - 2026-12-17
+
+- Increased the Champ's Blitz Heavy Slash from 14 to 16 damage and Execute from 8 to 9 damage per hit.
+- The Champ now uses Heavy Slash before gaining Strength on his Anger turn.
+
+## 0.3.46 - 2026-12-17
+
+- Used the native act banner style and animation for the Architect victory text.
+
+## 0.3.45 - 2026-12-16
+
+- Reduced Architect HP by 10% in the first two phases in co-op.
+- Replaced the instant phase 3 opening laser with a defensive setup turn followed by a telegraphed multi-hit.
+
+## 0.3.44 - 2026-12-16
+
+- Fixed Act 3 snapshot saving when entering Act 4.
+- Preloaded the Architect map and run history icons.
+- Fixed missing Fogmog and shadow sound references and guarded against missing copied animations during the Architect fight.
+
+## 0.3.43 - 2026-12-16
+
+- The Champ opens with Heavy Slash and attacks more often.
+- Reduced the co-op Wager HP bonus to 20%. Solo remains at 40%.
+- Restarted native elite music for the Act 4 midbosses and moved co-op players away from the edge of the arena.
+- Kept the Architect map icon visible when the room is selected.
+
 ## 0.3.42 - 2026-12-16
 
 - Fixed a Judgment badge error that could occur when power icons loaded during combat.

@@ -114,7 +114,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		get
 		{
-			return Math.Max(1, (int)Math.Ceiling(GetPhaseOneTargetHp()));
+			return Math.Max(1, (int)Math.Ceiling(GetPhaseOneTargetHp() * AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), 1)));
 		}
 	}
 
@@ -339,12 +339,14 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		//     早于AfterAddedToRoom。由于GetPhaseOneTargetHp()已包含我们的人数缩放逻辑，
 		//     此处会发生双重缩放，需将HP重置为预期值。
 		{
-			int intendedHp = Math.Max(1, (int)Math.Ceiling(GetPhaseOneTargetHp()));
+			decimal baselineHp = GetPhaseOneTargetHp();
+			// Later phases scale from the original baseline, so cutting phase one does not also cut phases three and four.
+			PhaseOneMaxHpSnapshot = Math.Max(1, (int)Math.Ceiling(baselineHp));
+			int intendedHp = Math.Max(1, (int)Math.Ceiling(baselineHp * AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), 1)));
 			((MonsterModel)this).Creature.SetMaxHpInternal((decimal)intendedHp);
 			((MonsterModel)this).Creature.SetCurrentHpInternal((decimal)intendedHp);
 			LogArchitect($"AfterAddedToRoom:hp-corrected intended={intendedHp} was={((MonsterModel)this).Creature.MaxHp}");
 		}
-		PhaseOneMaxHpSnapshot = ((MonsterModel)this).Creature.MaxHp;
 		ExternalStunUsedThisPhase = false;
 		await PowerCmd.Apply<Act4ArchitectRevivalPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		LogArchitect($"AfterAddedToRoom:revival-applied phaseOneMaxHp={PhaseOneMaxHpSnapshot}");
@@ -587,6 +589,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			{
 				LogArchitect("AfterSideTurnStart:summon-intent-scheduled");
 			}
+			TryStaggerPhaseThreeMultiHit(combatState);
 			await RefreshPreAttackTrackerAsync();
 			LogArchitectKey($"Round side=Player hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} phase={PhaseNumber} move={((MonsterModel)this).NextMove.Id}");
 		}

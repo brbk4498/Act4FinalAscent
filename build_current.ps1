@@ -60,6 +60,15 @@ try {
             New-Item -ItemType Directory -Force $aiDestination | Out-Null
             Copy-Item -LiteralPath (Join-Path $aiBackgrounds 'city.png'),(Join-Path $aiBackgrounds 'collector.png') -Destination $aiDestination
         }
+        # The package folder is also the Workshop payload. Keep tools and scripts outside it.
+        $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt')
+        foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {
+            $relative = $file.FullName.Substring($package.Length).TrimStart('\')
+            $allowedArt = $relative -match '^(champ|collector|automaton|torchHead|bronzeOrb|classicIcons|classicArenas|ai-art\\classicArenas)\\[^\\]+\.(png|json)$'
+            if ($relative -notin $payloadRootFiles -and (!$allowedArt -or $file.Name -match 'uninstall|removal')) {
+                throw "Unexpected file in mod payload: $relative"
+            }
+        }
         $archivePath = Join-Path artifacts ("Act4FinalAscent-$version.zip")
         Compress-Archive -Path $package -DestinationPath $archivePath -Force
         Write-Host "Package: $archivePath"

@@ -71,6 +71,10 @@ internal sealed class ArchitectSummonedFogmog : MonsterModel
 
 	protected override string VisualsPath => SceneHelper.GetScenePath("creature_visuals/fogmog");
 
+	protected override string AttackSfx => "event:/sfx/enemy/enemy_attacks/fogmog/fogmog_attack";
+
+	public override string DeathSfx => "event:/sfx/enemy/enemy_attacks/fogmog/fogmog_die";
+
 	public override int MinInitialHp => FogmogHp;
 
 	public override int MaxInitialHp => MinInitialHp;

@@ -62,6 +62,8 @@ public abstract class ArchitectShadowChampion : MonsterModel
 
 	protected override string VisualsPath => ShadowVisualsPath;
 
+	public override bool HasDeathSfx => false;
+
 	public override int MinInitialHp => 170;
 
 	public override int MaxInitialHp => ((MonsterModel)this).MinInitialHp;

@@ -21,6 +21,8 @@ namespace Act4Placeholder;
 public sealed class Act4RoyalTreasury : Act4RewardEventBase
 {
 	private const decimal FinalMaxHpBonusRatio = 0.5m; // EN: ratio tuning value, ZH: 比例参数
+	private const decimal SoloFortifyRatio = 0.15m;
+	private const decimal BlitzCoOpMaxHpRatio = 0.25m;
 
 	private enum RoyalFinalBonus
 	{
@@ -72,6 +74,11 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 
 	protected override string EventPrefix => "ACT4_ROYAL_TREASURY";
 
+	private bool UsesSoloBlessingChoice => Owner?.RunState is { GameMode: GameMode.Standard, Players.Count: 1 };
+
+	private decimal CombinedBlessingRatio => IsBlitz && Owner?.RunState.Players.Count > 1
+		? BlitzCoOpMaxHpRatio : FinalMaxHpBonusRatio;
+
 	protected override int TotalStages => (ModSupport.IsBrutalAct4(((EventModel)this).Owner?.RunState as RunState) ? 1 : 3) + (Act4Settings.ExtraRewardsActiveForCurrentRun ? 1 : 0);
 
 	protected override IReadOnlyList<RewardOfferDefinition> OfferPool { get; } = new RewardOfferDefinition[16]
@@ -96,7 +103,7 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 
 	protected override async Task FinishBonusAsync()
 	{
-		await GainFinalMaxHpBonusAsync();
+		await GainFinalMaxHpBonusAsync(CombinedBlessingRatio);
 		await GainFinalFullHealAsync();
 	}
 
@@ -105,7 +112,11 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 		StageIndex++;
 		if (StageIndex >= TotalStages)
 		{
-			if (!_hasShownDuplicateChoice)
+			if (UsesSoloBlessingChoice)
+			{
+				ShowSoloBlessingChoice();
+			}
+			else if (!_hasShownDuplicateChoice)
 			{
 				ShowDuplicateCardScreen();
 			}
@@ -119,6 +130,34 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 			SetEventState(L10NLookup($"{EventPrefix}.pages.STAGE_{StageIndex + 1}.description"), BuildStageOptions());
 		}
 		return Task.CompletedTask;
+	}
+
+	private void ShowSoloBlessingChoice()
+	{
+		var options = new List<EventOption>
+		{
+			CreateSimpleOption(this, async () =>
+			{
+				await GainFinalFullHealAsync();
+				await TryHandleWeakestBonusOrFinishAsync();
+			}, "ACT4_ROYAL_TREASURY_RECOVER", ModLoc.T("Recover", "恢复"), ModLoc.T("Fully heal.", "完全恢复生命。")),
+			CreateSimpleOption(this, async () =>
+			{
+				await GainFinalMaxHpBonusAsync(SoloFortifyRatio);
+				await TryHandleWeakestBonusOrFinishAsync();
+			}, "ACT4_ROYAL_TREASURY_FORTIFY", ModLoc.T("Fortify", "强健"),
+				ModLoc.T("Gain 15% Max HP and heal by the same amount.", "提高15%最大生命值，并恢复等量生命。"))
+		};
+		if (Owner?.Deck.Cards.Any(card => (int)card.Type != 6) == true)
+		{
+			options.Add(CreateSimpleOption(this, async () =>
+			{
+				await DuplicateChosenCardAsync();
+				await TryHandleWeakestBonusOrFinishAsync();
+			}, "ACT4_ROYAL_TREASURY_DUPLICATE_CARD", ModLoc.T("Duplicate a Card", "复制一张牌"),
+				ModLoc.T("Choose a card from your deck to duplicate.", "从牌组中选择一张牌进行复制。")));
+		}
+		SetEventState(PlainText(ModLoc.T("The trader offers one last gift. Choose carefully.", "商人送上最后一份礼物。请慎重选择。")), options);
 	}
 
 	private void ShowDuplicateCardScreen()
@@ -160,7 +199,8 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 		{
 			Act4RewardEventBase.CreateSimpleOption(this, FinishFinalDuplicateChoiceAsync, "ACT4_ROYAL_TREASURY_FINAL_BLESSING",
 				ModLoc.T("Claim the final blessing", "领取最终祝福", fra: "Reclamer la derniere benediction", deu: "Die letzte Segnung annehmen", jpn: "最後の祝福を受け取る", kor: "마지막 축복을 받기", por: "Reivindicar a bencao final", rus: "Получить последнее благословение", spa: "Reclamar la bendicion final"),
-				ModLoc.T("Gain +50% Max HP and fully heal.", "最大生命值 +50%，并完全恢复生命。", fra: "Gagnez +50% de PV max et recuperez tous vos PV.", deu: "Erhalte +50% Max. LP und heile vollstandig.", jpn: "最大HP +50%、完全回復。", kor: "최대 HP +50%, 완전 회복.", por: "Obtenha +50% de HP max. e cure completamente.", rus: "+50% к макс. ОЗ и полное лечение.", spa: "Gana +50% de HP max. y cura completamente."))
+				ModLoc.T("Gain +50% Max HP and fully heal.", "最大生命值 +50%，并完全恢复生命。", fra: "Gagnez +50% de PV max et recuperez tous vos PV.", deu: "Erhalte +50% Max. LP und heile vollstandig.", jpn: "最大HP +50%、完全回復。", kor: "최대 HP +50%, 완전 회복.", por: "Obtenha +50% de HP max. e cure completamente.", rus: "+50% к макс. ОЗ и полное лечение.", spa: "Gana +50% de HP max. y cura completamente.")
+					.Replace("50%", CombinedBlessingRatio == BlitzCoOpMaxHpRatio ? "25%" : "50%", StringComparison.Ordinal))
 		});
 	}
 
@@ -213,12 +253,12 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 		return _weakestBonusEligible;
 	}
 
-	private async Task GainFinalMaxHpBonusAsync()
+	private async Task GainFinalMaxHpBonusAsync(decimal ratio)
 	{
 		Player? owner = ((EventModel)this).Owner;
 		if (owner?.Creature != null)
 		{
-			await CreatureCmd.GainMaxHp(owner.Creature, GetRoundedFinalMaxHpBonus(owner.Creature.MaxHp));
+			await CreatureCmd.GainMaxHp(owner.Creature, Math.Max(1m, Math.Ceiling(owner.Creature.MaxHp * ratio)));
 		}
 	}
 
@@ -235,11 +275,6 @@ public sealed class Act4RoyalTreasury : Act4RewardEventBase
 		{
 			await CreatureCmd.Heal(creature, missingHp, false);
 		}
-	}
-
-	private static decimal GetRoundedFinalMaxHpBonus(decimal maxHp)
-	{
-		return Math.Max(1m, Math.Ceiling(maxHp * FinalMaxHpBonusRatio));
 	}
 
 	// NOTE: Intentionally disconnected - part of the extra relic draft flow that may be reconnected in a future update.

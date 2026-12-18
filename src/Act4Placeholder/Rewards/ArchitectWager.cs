@@ -13,6 +13,8 @@ internal static class ArchitectWager
     internal const int LegacyRareRelicHpBonusPercent = 30;
     private const int OriginalHpBonusPercent = 15;
 
+    internal static int HpBonusForPlayers(int playerCount) => playerCount > 1 ? 20 : CurrentHpBonusPercent;
+
     internal static MapPoint? UpcomingElite(RunState state)
     {
         if (!ModSupport.IsAct4Placeholder(state) || state.CurrentMapCoord is not { } current)
@@ -62,6 +64,8 @@ internal static class ArchitectWager
         int bonusPercent = AcceptedHpBonus(state, room);
         if (bonusPercent == 0)
             return;
+        if (bonusPercent == CurrentHpBonusPercent)
+            bonusPercent = HpBonusForPlayers(state.Players.Count);
 
         int hp = BoostHp(creature.MaxHp, bonusPercent);
         creature.SetMaxHpInternal(hp);

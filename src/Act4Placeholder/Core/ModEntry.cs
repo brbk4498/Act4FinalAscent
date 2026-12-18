@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.42";
+	public const string ModVersion = "0.3.49";
 	internal const string HarmonyId = "act4placeholder.mod";
 
 	private static readonly MegaCrit.Sts2.Core.Logging.Logger Logger =
@@ -184,18 +184,16 @@ public static class ModEntry
 	[HarmonyPatch(typeof(NPower), "OnHovered")]
 	private static class NPowerOnHoveredPatch
 	{
-		private static bool Prefix(NPower __instance)
+		private static bool Prefix(NPower __instance, PowerModel? ____model)
 		{
-			if (__instance?.Model?.Owner?.Monster is not Act4ArchitectBoss)
-			{
-				return true;
-			}
-			if (__instance.Model.HoverTips == null)
+			if (____model == null)
+				return false;
+			if (____model.Owner?.Monster is not Act4ArchitectBoss)
 			{
 				return true;
 			}
 			NHoverTipSet.Remove(__instance);
-			NHoverTipSet? nHoverTipSet = NHoverTipSet.CreateAndShow(__instance, __instance.Model.HoverTips, HoverTipAlignment.Right);
+			NHoverTipSet? nHoverTipSet = NHoverTipSet.CreateAndShow(__instance, ____model.HoverTips, HoverTipAlignment.Right);
 			if (nHoverTipSet == null)
 			{
 				return true;
@@ -225,9 +223,11 @@ public static class ModEntry
 	[HarmonyPatch(typeof(NPower), "OnUnhovered")]
 	private static class NPowerOnUnhoveredPatch
 	{
-		private static bool Prefix(NPower __instance)
+		private static bool Prefix(NPower __instance, PowerModel? ____model)
 		{
-			if (__instance?.Model?.Owner?.Monster is not Act4ArchitectBoss)
+			if (____model == null)
+				return false;
+			if (____model.Owner?.Monster is not Act4ArchitectBoss)
 			{
 				return true;
 			}
@@ -349,8 +349,10 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ArchitectFinalRewardsPatch), "Rewards - Architect final rewards")) success++; else fail++;
 		if (TryPatch(harmony, typeof(HookModifyCardRewardCreationOptionsPatch), "Rewards - Hook.ModifyCardRewardCreationOptions")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconPathPatch), "Icons - ImageHelper.GetRoomIconPath")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ArchitectMapAssetsPatch), "Icons - preload Architect map history icons")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconOutlinePathPatch), "Icons - ImageHelper.GetRoomIconOutlinePath")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NBossMapPointReadyPatch), "Icons - NBossMapPoint._Ready")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ArchitectMapIconColorPatch), "Icons - preserve Architect artwork colors")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMinibossIconsPatch), "Icons - Classic miniboss map portraits")) success++; else fail++;
         if (TryPatch(harmony, typeof(BlitzAscentIconsPatch), "Icons - Blitz top bar events and Architect")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NMapScreenOpenPatch), "Map - NMapScreen.Open")) success++; else fail++;
@@ -372,6 +374,9 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(Act4ArchitectBackgroundPatch), "Combat - EncounterModel.CreateBackground")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicDeathAnimationPatch), "Combat - Classic sprite death fade")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicCreatureBoundsPatch), "Combat - Classic creature intent and bounds anchors")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicMidbossMusicPatch), "Combat - Classic midboss music")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicMidbossPartyLayoutPatch), "Combat - Classic midboss co-op spacing")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ArchitectSpineAnimationCopyPatch), "Combat - Architect animation copy compatibility")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMinibossRewardsPatch), "Rewards - Restore classic miniboss elite payout")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NRestSiteCharacterReadyAct4Patch), "Rest - NRestSiteCharacter._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectStunLimitPatch), "Combat - Creature.StunInternal (Architect once-per-phase stun cap)")) success++; else fail++;

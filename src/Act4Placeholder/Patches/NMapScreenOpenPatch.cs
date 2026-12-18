@@ -25,7 +25,7 @@ internal static class NMapScreenOpenPatch
 		RunState? runState = RunManager.Instance?.DebugOnlyGetState();
 		// Retry read-only restoration if map construction preceded live run identity.
 		ModSupport.TryRestoreBookChoicesForActiveRun();
-		if (runState != null && runState.Acts.Count > 3 && runState.CurrentActIndex == 3)
+		if (ModSupport.IsAct4Placeholder(runState))
 			ModSupport.EnsureAct4ArchitectBossConfigured(runState, 3);
 
 		// Apply host-authoritative Act 1 start settings (once per run, Act 0 only).

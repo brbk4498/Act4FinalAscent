@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.42 · Target game: STS2 v0.115.0 on Windows.**
+**Fork version: 0.3.49 · Target game: STS2 v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -14,12 +14,12 @@ The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4
 
 ## What this fork changes
 
-- Supports the installed STS2 0.114 APIs and integrates Standard and Blitz into one mod.
+- Supports STS2 Public Beta v0.115.0 and integrates Standard and Blitz into one mod.
 - Adds a native Blitz Act 4 route with supply events and two shops before the elite.
 - Filters unsuitable Blitz rewards and provides preliminary Architect tuning.
 - Corrects event/map icons, save/history handling, reconnect parsing, and logging.
 - Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
-- Includes 293 isolated managed checks covering Harmony targets, routing, rewards, Ancient selection, library-book restoration, classic monster intents and visual placement, plus 12 removal safety checks.
+- Includes isolated checks for Harmony targets, routing, rewards, Ancient selection, library-book restoration, classic monster behavior, and safe removal.
 - Provides a backup-first [safe removal tool](UNINSTALL.md) that preserves native progress and archives mod-dependent runs.
 
 The original project supplies the custom Act 4, multi-phase Architect boss, summons, powers, reward events, Grand Library books, and original presentation. [CHANGELOG.md](CHANGELOG.md) distinguishes those foundations from fork maintenance.
@@ -98,7 +98,7 @@ foreach ($folder in $folders) {
 .\build_current.ps1 -RunChecks -AssetPack $assetPack
 ```
 
-The ZIP is written to `artifacts\Act4FinalAscent-0.3.24.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
+The ZIP is written to `artifacts\Act4FinalAscent-0.3.49.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 
 ## Test shortcuts
 
@@ -128,7 +128,7 @@ The detection covers known save-path replacements and selected Harmony patches. 
 
 ## Validation limits
 
-Version 0.3.24 compiled with warnings treated as errors and passed **407 automated checks** from a fresh checkout. The checks cover route and save behavior, hook targets, localization fallback, and removal safety.
+Version 0.3.49 compiled with warnings treated as errors and passed **431 automated checks**. The checks cover route and save behavior, hook targets, localization fallback, and removal safety.
 
 Complete boss combat, victory/save-resume, live multiplayer, controller navigation, and Steam Link layout still require gameplay testing. Passing these checks does not establish that every runtime path is correct.
 

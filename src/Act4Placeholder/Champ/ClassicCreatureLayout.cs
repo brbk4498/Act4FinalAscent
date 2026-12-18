@@ -1,9 +1,14 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace Act4Placeholder;
 
@@ -46,5 +51,26 @@ internal static class ClassicCreatureBoundsPatch
     {
         if(ClassicCreatureLayout.Applies(__instance.Entity.Monster) && __instance.Visuals?.HasMeta("act4_classic_layout")==true)
             boundsContainer=__instance.Visuals;
+    }
+}
+
+[HarmonyPatch(typeof(NCombatRoom), nameof(NCombatRoom.PositionPlayersAndPets))]
+internal static class ClassicMidbossPartyLayoutPatch
+{
+    private static void Postfix(List<NCreature> creatureNodes)
+    {
+        var state = RunManager.Instance?.DebugOnlyGetState();
+        if (state?.Players.Count <= 1 ||
+            state?.CurrentRoom is not CombatRoom { Encounter: ClassicMidbossEncounter } ||
+            creatureNodes.Count == 0)
+            return;
+
+        float left = creatureNodes.Min(node => node.Position.X + node.Visuals.Bounds.Position.X);
+        float right = creatureNodes.Max(node => node.Position.X + node.Visuals.Bounds.Position.X +
+            node.Visuals.Bounds.Size.X);
+        // Shift the native formation as a group so pets stay with their players.
+        float shift = Math.Max(0f, Math.Min(-585f - left, -105f - right));
+        foreach (var node in creatureNodes)
+            node.Position += Vector2.Right * shift;
     }
 }

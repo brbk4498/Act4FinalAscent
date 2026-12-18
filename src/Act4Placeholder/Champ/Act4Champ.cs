@@ -21,7 +21,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Act4Placeholder;
 
-public sealed class Act4ChampEncounter : EncounterModel
+public sealed class Act4ChampEncounter : ClassicMidbossEncounter
 {
     // Mid-act boss difficulty, elite route/reward semantics: never ends the act.
     public override RoomType RoomType => RoomType.Elite;
@@ -42,9 +42,9 @@ public sealed class Act4Champ : MonsterModel
     public override bool HasDeathSfx => false;
     public override int MinInitialHp => Blitz ? 378 : 420;
     public override int MaxInitialHp => MinInitialHp;
-    private int SlashDamage => Blitz ? 14 : 18;
+    private int SlashDamage => Blitz ? 16 : 18;
     private int SlapDamage => Blitz ? 10 : 12;
-    private int ExecuteDamage => Blitz ? 8 : 10;
+    private int ExecuteDamage => Blitz ? 9 : 10;
     internal static void EnsureLocalization()
     {
         LocManager.Instance.GetTable("monsters").MergeWith(new Dictionary<string,string>{
@@ -93,18 +93,18 @@ public sealed class Act4Champ : MonsterModel
         var slap=new MoveState("FACE_SLAP",Slap,new SingleAttackIntent(()=>SlapDamage),new DebuffIntent());
         var stance=new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent());
         var gloat=new MoveState("GLOAT",Gloat,new BuffIntent());
-        var anger=new MoveState("ANGER",Anger,new BuffIntent());
+        var anger = new MoveState("ANGER", Anger, new SingleAttackIntent(() => SlashDamage), new BuffIntent());
         var execute=new MoveState("EXECUTE",Execute,new DynamicMultiAttackIntent(()=>ExecuteDamage,()=>2));
         var choose=new ConditionalBranchState("CHOOSE");
         choose.AddState(anger,()=>!_enraged && Creature.CurrentHp<=Creature.MaxHp/2m);
         choose.AddState(execute,()=>_enraged && _cycle%3==0);
-        choose.AddState(stance,()=>!_enraged && _stances<2 && _cycle%4==0);
-        choose.AddState(gloat,()=>_cycle%4==2);
-        choose.AddState(slap,()=>_cycle%2==1);
+        choose.AddState(slap,()=>_enraged ? _cycle%3==2 : _cycle%5==1);
+        choose.AddState(stance,()=>!_enraged && _stances<2 && _cycle%5==2);
+        choose.AddState(gloat,()=>!_enraged && _cycle%5==4);
         choose.AddState(slash,()=>true);
         foreach(var move in new[]{slash,slap,stance,gloat,execute})move.FollowUpState=choose;
         anger.FollowUpState=execute;
-        return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,anger,execute,choose},stance);
+        return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,anger,execute,choose},slash);
     }
     private async Task Strike(int damage,int hits=1)
     {
@@ -131,7 +131,9 @@ public sealed class Act4Champ : MonsterModel
     }
     private async Task Anger(IReadOnlyList<Creature> _)
     {
-        _enraged=true;_cycle=0;
+        _enraged = true;
+        await Strike(SlashDamage);
+        _cycle = 0;
         foreach(var power in Creature.Powers.Where(p=>p.Type==PowerType.Debuff).ToArray())await PowerCmd.Remove(power);
         await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,Blitz?4:6,Creature,null);
     }

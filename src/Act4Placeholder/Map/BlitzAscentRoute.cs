@@ -9,6 +9,21 @@ namespace Act4Placeholder;
 // Use the game's concrete BlitzActMap so its native proceed, top bar and save logic work.
 internal static class BlitzAscentRoute
 {
+ internal static MapPoint? SoloRestSwapCandidate(RunState state)
+ {
+  if (state.GameMode != GameMode.Blitz || state.CurrentActIndex != 3 || state.Players.Count != 1 ||
+      state.Map is not BlitzActMap map || state.CurrentMapCoord is not { } current)
+   return null;
+
+  var points = map.GetMapPoints();
+  var elite = points.FirstOrDefault(point => point.coord.row > current.row && point.PointType == MapPointType.Elite);
+  if (elite == null) return null;
+
+  var shops = points.Where(point => point.coord.row > current.row && point.coord.row < elite.coord.row &&
+   point.PointType == MapPointType.Shop).ToArray();
+  return shops.Length >= 2 ? shops[^1] : null;
+ }
+
  // Follow saved topology rather than current-version row numbers. This also supports older routes.
  internal static int SupplyEventIndex(IRunState state)
  {

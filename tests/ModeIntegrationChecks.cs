@@ -185,7 +185,7 @@ internal static class ModeIntegrationChecks
  {
   const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
   var expected=new Dictionary<string,Dictionary<string,string[]>>{
-   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["ANGER"]=new[]{"BuffIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"}},
+   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"}},
    ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"}},
    ["Act4BronzeAutomaton"]=new(){["SPAWN_ORBS"]=new[]{"SummonIntent"},["FLAIL"]=new[]{"DynamicMultiAttackIntent"},["BOOST"]=new[]{"DefendIntent","BuffIntent"},["FLAIL_SECOND"]=new[]{"DynamicMultiAttackIntent"},["BOOST_SECOND"]=new[]{"DefendIntent","BuffIntent"},["HYPER_BEAM"]=new[]{"SingleAttackIntent"},["RECOVER"]=new[]{"StunIntent"}},
    ["Act4TorchHead"]=new(){["TACKLE"]=new[]{"SingleAttackIntent"}},
@@ -410,7 +410,8 @@ internal static class ModeIntegrationChecks
   Check(ReferenceEquals(offerHistory,repeated) && repeated.Contains("chosen-relic"),"Supply choice history is retained within one run");
   Check(separate.Count==0 && !ReferenceEquals(offerHistory,separate),"Replaying the same seed cannot inherit old supply choices");
   var act = (Glory)RuntimeHelpers.GetUninitializedObject(typeof(Glory));
-  typeof(ActModel).GetField("_rooms", BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(act, new RoomSet());
+  var foreignBoss=(EncounterModel)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Models.Encounters.TestSubjectBoss));
+  typeof(ActModel).GetField("_rooms", BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(act, new RoomSet {Boss=foreignBoss});
   typeof(RunState).GetField("<Acts>k__BackingField", BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(state, new ActModel[]{act,act,act,act});
   typeof(RunState).GetProperty("GameMode")!.SetValue(state, GameMode.Blitz);
   typeof(RunState).GetField("_currentActIndex", BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(state, 3);
@@ -424,6 +425,29 @@ internal static class ModeIntegrationChecks
    Check(ReferenceEquals(untouched[2], original) && original.GetMapPoints().Skip(1).Take(6).Select(p=>p.PointType).SequenceEqual(BlitzActMap.pointTypes), "Normal Blitz act " + (index+1) + " map stays unchanged");
   }
   currentAct.SetValue(state,3);
+  var foreignMap=new BlitzActMap(state);
+  var foreignArgs=new object[]{state,3,foreignMap};
+  patch.Invoke(null,foreignArgs);
+  Check(ReferenceEquals(foreignArgs[2],foreignMap),"Another mod's fourth-act map stays unchanged");
+  var support=mod.GetType("Act4Placeholder.ModSupport")!;
+  support.GetMethod("EnsureAct4ArchitectBossConfigured",BindingFlags.Static|BindingFlags.NonPublic)!
+   .Invoke(null,new object[]{state,3});
+  Check(ReferenceEquals(act.BossEncounter,foreignBoss),"Opening another fourth-act map leaves its boss alone");
+  var ownsSave=support.GetMethod("IsFinalAscentSave",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var savedForeign=new SerializableRun {
+   CurrentActIndex=3,
+   Acts=Enumerable.Range(0,4).Select(_=>new SerializableActModel{
+    Id=new ModelId("ACT","GLORY"),
+    SerializableRooms=new SerializableRoomSet {BossId=new ModelId("ENCOUNTER","OTHER_BOSS")}
+   }).ToList()
+  };
+  Check(!(bool)ownsSave.Invoke(null,new object[]{savedForeign})!,"A fourth act alone does not identify a Final Ascent save");
+  savedForeign.Acts[3].SerializableRooms.BossId=new ModelId("ENCOUNTER","ACT4_ARCHITECT_BOSS_ENCOUNTER");
+  Check((bool)ownsSave.Invoke(null,new object[]{savedForeign})!,"Saved Glory-based Final Ascent runs retain their Architect identity");
+  var architectEncounter = (EncounterModel)RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder.Act4ArchitectBossEncounter")!);
+  var finalAct = (Glory)RuntimeHelpers.GetUninitializedObject(typeof(Glory));
+  typeof(ActModel).GetField("_rooms", BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(finalAct, new RoomSet {Boss=architectEncounter});
+  typeof(RunState).GetField("<Acts>k__BackingField", BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(state, new ActModel[]{act,act,act,finalAct});
   var args = new object[]{state,3,new BlitzActMap(state)};
   patch.Invoke(null,args);
   var map = (BlitzActMap)args[2];
@@ -475,8 +499,18 @@ internal static class ModeIntegrationChecks
   judgmentBadgeReady.Invoke(null,new object?[]{null,null});
   Check(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NPower).GetField("_model",BindingFlags.NonPublic|BindingFlags.Instance)?.FieldType
     == judgmentBadgeReady.GetParameters()[1].ParameterType,"Judgment badge skips power tiles whose model has not been assigned");
+  foreach (var patchName in new[] {"NPowerOnHoveredPatch","NPowerOnUnhoveredPatch"}) {
+   var hover=initializer.DeclaringType!.GetNestedType(patchName,BindingFlags.NonPublic)!
+    .GetMethod("Prefix",BindingFlags.NonPublic|BindingFlags.Static)!;
+   Check(!(bool)hover.Invoke(null,new object?[]{null,null})!,patchName+" skips tiles whose model has not been assigned");
+  }
   AuditLogger(mod);
   var balance = mod.GetType("Act4Placeholder.AscentBalance")!;
+  var coOpPhaseHp=balance.GetMethod("ArchitectCoOpHpFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  decimal CoOpPhaseFactor(int players,int phaseNumber)=>(decimal)coOpPhaseHp.Invoke(null,new object[]{players,phaseNumber})!;
+  Check(Enumerable.Range(1,4).All(p=>CoOpPhaseFactor(1,p)==1m) &&
+   new[]{2,3,4}.All(players=>Enumerable.Range(1,4).All(p=>CoOpPhaseFactor(players,p)==(p<=2?0.9m:1m))),
+   "Architect HP pacing reduces only phases one and two in co-op");
   var phase=balance.GetMethod("PhaseHpMultiplier",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((decimal)phase.Invoke(null,new object[]{state,4,4.5m})! == 2.5m,"Blitz fourth phase uses reduced HP scaling");
   typeof(RunState).GetProperty("GameMode")!.SetValue(state,GameMode.Standard);
@@ -500,7 +534,6 @@ internal static class ModeIntegrationChecks
   var command=(MegaCrit.Sts2.Core.DevConsole.ConsoleCommands.AbstractConsoleCmd)Activator.CreateInstance(mod.GetType("Act4Placeholder.AscentTestConsoleCmd")!)!;
   Check(!command.Process(null,Array.Empty<string>()).success && !command.Process(null,new[]{"invalid"}).success,
    "Test shortcuts reject missing or invalid targets without changing a run");
-  var support=mod.GetType("Act4Placeholder.ModSupport")!;
   var missingSnapshotArgs=new object?[]{null,null};
   var trySnapshot=support.GetMethod("TryGetAct3Snapshot",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check(!(bool)trySnapshot.Invoke(null,missingSnapshotArgs)! && missingSnapshotArgs[1]==null,"Missing run history returns no snapshot safely");
@@ -513,6 +546,20 @@ internal static class ModeIntegrationChecks
   var run=new SerializableRun {GameMode=GameMode.Blitz};
   var history=(RunHistory)snapshot.Invoke(null,new object[]{run,true,false})!;
   Check(history.GameMode==GameMode.Blitz,"Act 3 history snapshots preserve Blitz mode");
+  var storeType=support.GetNestedType("Act3SnapshotStore",BindingFlags.NonPublic)!;
+  var entryType=support.GetNestedType("Act3SnapshotEntry",BindingFlags.NonPublic)!;
+  var store=Activator.CreateInstance(storeType)!;
+  var entry=Activator.CreateInstance(entryType)!;
+  entryType.GetProperty("Key")!.SetValue(entry,"act3-roundtrip");
+  entryType.GetProperty("Snapshot")!.SetValue(entry,history);
+  var entriesProperty=storeType.GetProperty("Entries")!;
+  ((System.Collections.IList)entriesProperty.GetValue(store)!).Add(entry);
+  var serializedStore=System.Text.Json.JsonSerializer.Serialize(store,storeType);
+  var restoredStore=System.Text.Json.JsonSerializer.Deserialize(serializedStore,storeType)!;
+  var restoredEntry=((System.Collections.IList)entriesProperty.GetValue(restoredStore)!)[0];
+  Check((string?)entryType.GetProperty("Key")!.GetValue(restoredEntry)=="act3-roundtrip" &&
+   ((RunHistory)entryType.GetProperty("Snapshot")!.GetValue(restoredEntry)!).GameMode==GameMode.Blitz,
+   "Act 3 snapshot stores preserve the key and native run history through disk serialization");
   var label=mod.GetType("Act4Placeholder.SingleplayerRunSlotsPatches")!.GetMethod("GetRunTypeLabel",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((string)label.Invoke(null,new object[]{run})! == "Blitz Run","Saved Blitz runs are labelled correctly");
  }
@@ -544,6 +591,24 @@ internal static class ModeIntegrationChecks
   var restored=System.Text.Json.JsonSerializer.Deserialize<MegaCrit.Sts2.Core.Runs.History.EventOptionHistoryEntry>(json);
   Check(restored.Variables?.ContainsKey(key)==true,"The wager's event-history marker survives saving and loading");
   state.Map=blitzMap;
+  coords.Clear();
+  coords.Add(new MapCoord(3,1));
+  var shopSwap=mod.GetType("Act4Placeholder.BlitzAscentRoute")!
+   .GetMethod("SoloRestSwapCandidate",flags)!;
+  var playersField=typeof(RunState).GetField("_players",BindingFlags.NonPublic|BindingFlags.Instance)!;
+  var soloPlayer=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player));
+  var players=new List<MegaCrit.Sts2.Core.Entities.Players.Player>{soloPlayer};
+  playersField.SetValue(state,players);
+  var secondShop=(MapPoint)shopSwap.Invoke(null,new object[]{state})!;
+  secondShop.PointType=MapPointType.RestSite;
+  var swappedMap=new BlitzActMap(SerializableActMap.FromActMap(blitzMap),state);
+  Check(secondShop.coord.row==5 && swappedMap.GetPoint(secondShop.coord)?.PointType==MapPointType.RestSite &&
+   swappedMap.GetPoint(new MapCoord(3,4))?.PointType==MapPointType.Shop &&
+   shopSwap.Invoke(null,new object[]{state})==null,"Solo Blitz can trade only its second pre-elite shop for a saved rest site");
+  secondShop.PointType=MapPointType.Shop;
+  players.Add(soloPlayer);
+  Check(shopSwap.Invoke(null,new object[]{state})==null,"Co-op Blitz keeps both pre-elite shops");
+  players.Clear();
   coords.Clear();
  }
 
@@ -657,6 +722,9 @@ internal static class ModeIntegrationChecks
   Check(ReferenceEquals(rare,options) && ReferenceEquals(rare.RngOverride,rng) && rare.Flags.HasFlag(CardCreationFlags.IsFromCombat),"Rare reward preserves combat flags and RNG for native upgrades and rerolls");
   var state=(RunState)RuntimeHelpers.GetUninitializedObject(typeof(RunState));
   typeof(RunState).GetField("_currentActIndex",instance)!.SetValue(state,3);
+  var finalAct=(Glory)RuntimeHelpers.GetUninitializedObject(typeof(Glory));
+  typeof(ActModel).GetField("_rooms",instance)!.SetValue(finalAct,new RoomSet {Boss=architect});
+  typeof(RunState).GetField("<Acts>k__BackingField",instance)!.SetValue(state,new ActModel[]{finalAct,finalAct,finalAct,finalAct});
   typeof(RunState).GetProperty("GameMode")!.SetValue(state,GameMode.Blitz);
   var player=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player));
   player.GetType().GetField("_runState",instance)!.SetValue(player,state);

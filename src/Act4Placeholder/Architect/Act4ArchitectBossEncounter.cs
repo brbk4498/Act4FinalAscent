@@ -5,7 +5,10 @@
 //=============================================================================
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Godot;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Rooms;
 
 namespace Act4Placeholder;
@@ -17,6 +20,44 @@ public sealed class Act4ArchitectBossEncounter : EncounterModel
 	public override string BossNodePath => "res://images/map/placeholder/act4_architect_icon";
 
 	public override string CustomBgm => "event:/music/act3_boss_test_subject";
+
+	// Combat preloading normally sees only the starting monsters and the act's default background.
+	private static readonly string[] FightAssetPaths =
+	[
+		"res://scenes/backgrounds/the_architect_event_encounter/the_architect_event_encounter_background.tscn",
+		"res://scenes/backgrounds/the_architect_event_encounter/layers/the_architect_event_encounter_bg_00_a.tscn",
+		"res://scenes/creature_visuals/fogmog.tscn",
+		"res://scenes/creature_visuals/guardbot.tscn",
+		"res://scenes/creature_visuals/noisebot.tscn",
+		"res://scenes/creature_visuals/magi_knight.tscn",
+		"res://scenes/creature_visuals/spectral_knight.tscn",
+		"res://scenes/creature_visuals/ironclad.tscn",
+		"res://scenes/creature_visuals/silent.tscn",
+		"res://scenes/creature_visuals/defect.tscn",
+		"res://scenes/creature_visuals/regent.tscn",
+		"res://scenes/creature_visuals/necrobinder.tscn",
+		"res://scenes/creature_visuals/fool.tscn",
+		"res://scenes/vfx/additive_overlay_vfx.tscn",
+		"res://scenes/vfx/bounce_spark_vfx.tscn",
+		.. FightPowerIcons(),
+	];
+
+	public override IEnumerable<string> ExtraAssetPaths => FightAssetPaths
+		.Where(path => ResourceLoader.Exists(path))
+		.Concat(NActBanner.AssetPaths);
+
+	private static IEnumerable<string> FightPowerIcons()
+	{
+		string[] powers =
+		[
+			"architect_adaptive_armor", "architect_adaptive_resistance", "architect_all_or_nothing",
+			"architect_attack_readings", "architect_block_piercer", "architect_judgment",
+			"architect_oblivion", "architect_retaliation", "architect_skill_readings",
+			"architect_stunned", "architect_summon_thorns", "back_attack_left", "back_attack_right",
+			"linked_shadow", "surrounded", "minion", "mysterious_spores", "spore_nourishment",
+		];
+		return powers.Select(power => $"res://images/powers/{power}_power.png");
+	}
 
 	public override IEnumerable<MonsterModel> AllPossibleMonsters => new MonsterModel[]
 	{

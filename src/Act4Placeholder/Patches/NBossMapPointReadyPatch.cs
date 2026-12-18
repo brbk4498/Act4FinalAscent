@@ -5,6 +5,7 @@
 //=============================================================================
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
@@ -17,20 +18,41 @@ internal static class NBossMapPointReadyPatch
 
 	private static readonly AccessTools.FieldRef<NBossMapPoint, IRunState> RunStateField = AccessTools.FieldRefAccess<NBossMapPoint, IRunState>("_runState");
 
+	internal static bool IsArchitectPoint(NBossMapPoint point)
+	{
+		IRunState? runState = RunStateField(point);
+		return runState?.CurrentActIndex == 3 &&
+			runState.Act?.BossEncounter?.Id.Entry == ArchitectBossEncounterId &&
+			point.Point == runState.Map.BossMapPoint;
+	}
+
 	private static void Postfix(NBossMapPoint __instance)
 	{
+		if (!IsArchitectPoint(__instance))
+			return;
+
 		TextureRect placeholderImage = __instance.GetNodeOrNull<TextureRect>("%PlaceholderImage");
 		TextureRect placeholderOutline = __instance.GetNodeOrNull<TextureRect>("%PlaceholderOutline");
-		Node2D spriteContainer = __instance.GetNodeOrNull<Node2D>("%SpriteContainer");
-		if (placeholderImage == null || placeholderOutline == null || spriteContainer == null)
-		{
-			return;
-		}
-		IRunState runState = RunStateField(__instance);
-		if (runState == null || runState.CurrentActIndex != 3 || runState.Act?.BossEncounter?.Id.Entry != ArchitectBossEncounterId || __instance.Point != runState.Map.BossMapPoint)
+		if (placeholderImage == null || placeholderOutline == null)
 		{
 			return;
 		}
 		ClassicMinibossIcons.ApplyTextures(placeholderImage,placeholderOutline,"architect-boss.png");
+	}
+}
+
+[HarmonyPatch(typeof(NBossMapPoint), "RefreshColorInstantly")]
+internal static class ArchitectMapIconColorPatch
+{
+	private static void Postfix(NBossMapPoint __instance)
+	{
+		if (!NBossMapPointReadyPatch.IsArchitectPoint(__instance) ||
+			__instance.GetNodeOrNull<TextureRect>("%PlaceholderImage") is not { Visible: true } icon)
+			return;
+
+		// The original tint is designed for a monochrome silhouette, not full-color artwork.
+		icon.SelfModulate = __instance.State == MapPointState.Untravelable
+			? new Color(0.75f, 0.75f, 0.75f)
+			: Colors.White;
 	}
 }

@@ -118,7 +118,10 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private MoveState? _phaseThreeEmergencyBuffState;
 
-	private MoveState? _phaseThreeBuffState;
+	private MoveState? _phaseThreePrepareState;
+	private MoveState? _phaseThreeStaggerState;
+	private bool _phaseThreeOverlapDelayed;
+	private bool _phaseThreeBreatherUsed;
 
 	private MoveState? _phaseThreeCombinedState;
 
@@ -163,6 +166,16 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 		MoveState phaseThreeHeavyState = new MoveState("PHASE_THREE_HEAVY", (Func<IReadOnlyList<Creature>, Task>)PhaseThreeHeavyMove, new AbstractIntent[1] { new SingleAttackIntent((Func<decimal>)(() => (decimal)PhaseThreeHeavyDamage)) });
 		MoveState phaseThreeMultiState = new MoveState("PHASE_THREE_MULTI", (Func<IReadOnlyList<Creature>, Task>)PhaseThreeMultiMove, new AbstractIntent[1] { new DynamicMultiAttackIntent(() => (decimal)PhaseThreeMultiDamage, () => PhaseThreeMultiHits) });
+		var phaseThreePrepareState = new MoveState("PHASE_THREE_PREPARE", PhaseThreePrepareMove, new DefendIntent())
+		{
+			MustPerformOnceBeforeTransitioning = true,
+			FollowUpState = phaseThreeMultiState
+		};
+		var phaseThreeStaggerState = new MoveState("PHASE_THREE_STAGGER", PhaseThreePrepareMove, new DefendIntent())
+		{
+			MustPerformOnceBeforeTransitioning = true,
+			FollowUpState = phaseThreeMultiState
+		};
 		MoveState phaseThreeStunnedState = new MoveState("PHASE_THREE_STUNNED", (Func<IReadOnlyList<Creature>, Task>)PhaseThreeStunnedMove, new AbstractIntent[1] { new StunIntent() });
 		RandomBranchState phaseThreeAttackRandomState = new RandomBranchState("PHASE_THREE_RANDOM");
 		ConditionalBranchState phaseThreeCadenceSelector = new ConditionalBranchState("PHASE_THREE_SELECTOR");
@@ -223,7 +236,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_phaseTwoSummonState = phaseTwoSummonState;
 		_phaseThreeSummonState = phaseThreeSummonState;
 		_phaseThreeDebuffState = phaseThreeDebuffState;
-		_phaseThreeBuffState = phaseThreeBuffState;
+		_phaseThreePrepareState = phaseThreePrepareState;
+		_phaseThreeStaggerState = phaseThreeStaggerState;
 		_phaseThreeEmergencyBuffState = phaseThreeEmergencyBuffState;
 		_phaseThreeCombinedState = phaseThreeCombinedState;
 		_phaseFourHeavyState = phaseFourHeavyState;
@@ -303,6 +317,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		phaseTwoCadenceSelector.AddState(phaseTwoDebuffState, () => ShouldQueuePhaseDebuffOnTurn(GetUpcomingPhaseTurnNumberForNextMoveSelection()));
 		phaseTwoCadenceSelector.AddState(phaseTwoAttackStrengthRandomState, () => ShouldShowStrengthBuffIntentForUpcomingMove());
 		phaseTwoCadenceSelector.AddState(phaseTwoAttackRandomState, () => true);
+		phaseThreeCadenceSelector.AddState(phaseThreePrepareState, () => !_phaseThreeBreatherUsed);
 		phaseThreeCadenceSelector.AddState(phaseThreeCombinedState, () => ShouldQueuePhaseCombinedOnTurn(GetUpcomingPhaseTurnNumberForNextMoveSelection()));
 		phaseThreeCadenceSelector.AddState(phaseThreeAttackStrengthRandomState, () => ShouldShowStrengthBuffIntentForUpcomingMove());
 		phaseThreeCadenceSelector.AddState(phaseThreeAttackRandomState, () => true);
@@ -344,11 +359,12 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			{ phaseThreeSummonState, phaseThreeSummonStrengthState },
 		};
 
-		return new MonsterMoveStateMachine(new MonsterState[50]
+		return new MonsterMoveStateMachine(new MonsterState[]
 		{
 			phaseOneHeavyState, phaseOneMultiState, phaseOneBuffState, phaseOneDebuffState, phaseOneAttackRandomState, phaseOneCadenceSelector,
 			phaseTwoHeavyState, phaseTwoMultiState, phaseTwoRetaliationMultiState, phaseTwoStunnedState, phaseTwoAttackRandomState, phaseTwoCadenceSelector,
-			phaseThreeHeavyState, phaseThreeMultiState, phaseThreeStunnedState, phaseThreeAttackRandomState, phaseThreeCadenceSelector,
+			phaseThreeHeavyState, phaseThreeMultiState, phaseThreePrepareState, phaseThreeStaggerState,
+			phaseThreeStunnedState, phaseThreeAttackRandomState, phaseThreeCadenceSelector,
 			phaseTwoDebuffState, phaseTwoBuffState, phaseTwoSummonState, phaseThreeSummonState, phaseThreeDebuffState, phaseThreeBuffState,
 			phaseThreeEmergencyBuffState, phaseThreeCombinedState, phaseFourHeavyState, phaseFourMultiState, phaseFourBlockState,
 			phaseFourBuffState, phaseFourOblivionState, phaseFourAttackRandomState, reviveMoveState, reviveBranchState,
@@ -484,7 +500,9 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 进入二阶段，并重建对应状态、增益与开场动作。
 	public async Task EnterPhaseTwoAsync()
 	{
-		int phaseTwoMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * AscentBalance.PhaseHpMultiplier(GetRunState(), 2, Act4Config.ArchitectP2HpMultiplier)));
+		int phaseTwoMaxHp = Math.Max(1, (int)Math.Ceiling(PhaseOneMaxHpSnapshot *
+			AscentBalance.PhaseHpMultiplier(GetRunState(), 2, Act4Config.ArchitectP2HpMultiplier) *
+			AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), 2)));
 		LogArchitect($"EnterPhaseTwo:start hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} targetMaxHp={phaseTwoMaxHp}");
 		PendingPhaseNumber = 0;
 		PhaseNumber = 2;
@@ -556,6 +574,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 进入三阶段，并配置召唤、荆棘与审判相关状态。
 	public async Task EnterPhaseThreeAsync()
 	{
+		_phaseThreeBreatherUsed = false;
+		_phaseThreeOverlapDelayed = false;
 		int phaseThreeMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * AscentBalance.PhaseHpMultiplier(GetRunState(), 3, Act4Config.ArchitectP3HpMultiplier)));
 		int liveStrength = ((MonsterModel)this).Creature.GetPower<StrengthPower>()?.Amount ?? 0;
 		// Prefer the snapshot taken at the moment of phase transition (BeginAwaitingPhaseTransition),
@@ -638,15 +658,32 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		NPowerUpVfx.CreateGhostly(((MonsterModel)this).Creature);
 		NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 		await Cmd.Wait(2f, false);
-		ShowArchitectSpeech("Now watch the final draft.", VfxColor.Black, 3.2);
-		await PhaseThreeMultiMove(Array.Empty<Creature>());
-		LogArchitect("EnterPhaseThree:opening-laser-fired");
-		LogArchitect("EnterPhaseThree:speech-fired");
-		if (_phaseThreeBuffState != null)
+		ShowArchitectSpeech(ModLoc.T("I need a moment to gather my power.", "给我片刻，我将凝聚力量。"), VfxColor.Black, 3.2);
+		if (_phaseThreePrepareState != null)
 		{
-			LogArchitect("EnterPhaseThree:set-immediate-buff");
-			((MonsterModel)this).SetMoveImmediate(_phaseThreeBuffState, true);
+			((MonsterModel)this).SetMoveImmediate(_phaseThreePrepareState, true);
 		}
+	}
+
+	private async Task PhaseThreePrepareMove(IReadOnlyList<Creature> _)
+	{
+		_phaseThreeBreatherUsed = true;
+		ShowArchitectSpeech(ModLoc.T("Brace yourself.", "准备迎接冲击。"), VfxColor.Black, 2.8);
+		await GainArchitectBlockCappedAsync(6m);
+	}
+
+	private void TryStaggerPhaseThreeMultiHit(ICombatState combatState)
+	{
+		if (!IsPhaseThree || _phaseThreeOverlapDelayed || combatState.Players.Count < 2 ||
+			combatState.RunState.GameMode != GameMode.Standard || _phaseThreeStaggerState is not { } stagger ||
+			NextMove is not { Id: "PHASE_THREE_MULTI" or "PHASE_THREE_MULTI_STR" } multi ||
+			!combatState.Enemies.Any(enemy => enemy.IsAlive &&
+				enemy.Monster is ShadowIronclad { NextMove.Id: "MULTI_OPEN" or "MULTI_PRE_HEX" or "MULTI_LOOP" }))
+			return;
+
+		_phaseThreeOverlapDelayed = true;
+		stagger.FollowUpState = multi;
+		SetMoveImmediate(stagger, true);
 	}
 
 	/// EN: Enter the final phase, revive players, and switch to the Oblivion ruleset.

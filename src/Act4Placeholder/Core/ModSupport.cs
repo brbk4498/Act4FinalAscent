@@ -75,10 +75,27 @@ internal static class ModSupport
 		public string Key { get; set; } = string.Empty;
 
 		[JsonPropertyName("run_history")]
+		[JsonConverter(typeof(Act3RunHistoryJsonConverter))]
 		public RunHistory Snapshot { get; set; } = new RunHistory();
 	}
 
-	private sealed class Act3SnapshotStore : ISaveSchema
+	// The game owns the RunHistory schema. Only the surrounding snapshot store belongs to the mod.
+	private sealed class Act3RunHistoryJsonConverter : JsonConverter<RunHistory>
+	{
+		public override RunHistory Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+		{
+			using var snapshot = JsonDocument.ParseValue(ref reader);
+			var result = SaveManager.FromJson<RunHistory>(snapshot.RootElement.GetRawText());
+			return result.Success && result.SaveData != null
+				? result.SaveData
+				: throw new JsonException("Invalid Act 3 run history snapshot.");
+		}
+
+		public override void Write(Utf8JsonWriter writer, RunHistory value, JsonSerializerOptions options)
+			=> writer.WriteRawValue(SaveManager.ToJson(value));
+	}
+
+	private sealed class Act3SnapshotStore
 	{
 		[JsonPropertyName("schema_version")]
 		public int SchemaVersion { get; set; } = 1;
@@ -564,7 +581,7 @@ internal static class ModSupport
 
 	internal static bool IsAct4Placeholder([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] RunState? runState)
 	{
-		return runState != null && ((IReadOnlyCollection<ActModel>)runState.Acts).Count > 3 && runState.CurrentActIndex == 3;
+		return runState?.CurrentActIndex == 3 && AscentBalance.OwnsAct(runState, 3);
 	}
 
 	internal static bool IsAct4ArchitectConfigured(RunState? runState, int actIndex = 3)
@@ -583,7 +600,7 @@ internal static class ModSupport
 			return;
 		}
 		ActModel val = runState.Acts[actIndex];
-		if (val == null || val.BossEncounter?.Id.Entry == ArchitectBossEncounterId)
+		if (!AscentBalance.OwnsAct(val) || val.BossEncounter is Act4ArchitectBossEncounter)
 		{
 			return;
 		}
@@ -715,12 +732,13 @@ internal static class ModSupport
 
 	internal static int GetAct4ProgressionBonus(SerializableRun? run, bool won)
 	{
-		if (run == null || run.Acts == null || run.Acts.Count <= 3 || run.CurrentActIndex != 3)
-		{
-			return 0;
-		}
-		return won ? 300 : 100;
+		return run?.CurrentActIndex == 3 && IsFinalAscentSave(run) ? (won ? 300 : 100) : 0;
 	}
+
+	internal static bool IsFinalAscentSave(SerializableRun run) =>
+		run.Acts is { Count: > 3 } acts &&
+		(acts[3].Id?.Entry == "ACT4_PLACEHOLDER_MAP_TEMPLATE" ||
+		 acts[3].SerializableRooms?.BossId?.Entry == ArchitectBossEncounterId);
 
 	// EN: Version-safe wrapper for ScoreUtility.CalculateScore (handles both old and new beta signatures).
 	// ZH: ScoreUtility.CalculateScore 的版本安全包装器（同时兼容旧版与新测试版签名）。
@@ -1101,12 +1119,12 @@ internal static class ModSupport
 			{
 				return;
 			}
-			ReadSaveResult<Act3SnapshotStore> readSaveResult = SaveManager.FromJson<Act3SnapshotStore>(File.ReadAllText(profileScopedPath));
-			if (!readSaveResult.Success || readSaveResult.SaveData?.Entries == null)
+			var store = JsonSerializer.Deserialize<Act3SnapshotStore>(File.ReadAllText(profileScopedPath), Act4StoreJsonOptions);
+			if (store?.Entries == null)
 			{
 				return;
 			}
-			foreach (Act3SnapshotEntry entry in readSaveResult.SaveData.Entries)
+			foreach (Act3SnapshotEntry entry in store.Entries)
 			{
 				if (!string.IsNullOrEmpty(entry?.Key) && entry.Snapshot != null)
 				{
@@ -1276,7 +1294,7 @@ internal static class ModSupport
 			{
 				Directory.CreateDirectory(directoryName);
 			}
-			File.WriteAllText(profileScopedPath, SaveManager.ToJson(act3SnapshotStore));
+			File.WriteAllText(profileScopedPath, Act4StoreToJson(act3SnapshotStore));
 		}
 		catch (Exception ex)
 		{
@@ -2814,28 +2832,49 @@ internal static class ModSupport
 		{
 			return false;
 		}
-		AbstractRoom? currentRoom = runState.CurrentRoom;
-		CombatRoom? val = currentRoom as CombatRoom;
-		return val != null && (int)((AbstractRoom)val).RoomType == 3;
+		return runState.CurrentRoom is CombatRoom { Encounter: Act4ArchitectBossEncounter };
 	}
 
 	internal static async Task FinishRunAfterAct4BossAsync(RunManager runManager)
 	{
 		using NetLoadingHandle _ = new NetLoadingHandle(runManager.NetService);
-		await ShowPinnedFullscreenTextAsync("THE ARCHITECT FALLS", 2f);
-		MarkAct4BossVictory(runManager.DebugOnlyGetState());
+		RunState? state = runManager.DebugOnlyGetState();
+		try
+		{
+			MarkAct4BossVictory(state);
+		}
+		catch (Exception ex)
+		{
+			Logger.Warn($"Could not record Architect victory marker: {ex.Message}", 1);
+		}
+		try
+		{
+			await ShowAct4VictoryBannerAsync(state);
+		}
+		catch (Exception ex)
+		{
+			Logger.Warn($"Architect victory banner failed: {ex.Message}", 1);
+		}
 		await runManager.WinRun();
 		await Cmd.Wait(0.1f, false);
 	}
 
-	internal static async Task ShowPinnedFullscreenTextAsync(string text, float durationSeconds)
+	private static async Task ShowAct4VictoryBannerAsync(RunState? state)
 	{
-		if (NGame.Instance == null) return;
-		Control node = PreloadManager.Cache.GetScene("res://scenes/vfx/vfx_fullscreen_text.tscn").Instantiate<Control>(PackedScene.GenEditState.Disabled);
-		((Node)node).GetNode<MegaLabel>("Label").SetTextAutoSize(text);
-		GodotTreeExtensions.AddChildSafely(NGame.Instance, node);
-		await Cmd.Wait(durationSeconds, false);
-		GodotTreeExtensions.QueueFreeSafely(node);
+		if (state == null || NGame.Instance is not { } game)
+			return;
+
+		var banner = NActBanner.Create(state.Act, state.CurrentActIndex);
+		if (banner == null)
+			return;
+
+		banner.SetMeta(Act4NativeBannerPatch.VictoryBannerMeta, true);
+		var finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+		banner.TreeExited += () => finished.TrySetResult(true);
+		game.AddChildSafely(banner);
+		await Task.WhenAny(finished.Task, Task.Delay(TimeSpan.FromSeconds(6)));
+		if (!finished.Task.IsCompleted && GodotObject.IsInstanceValid(banner))
+			banner.QueueFreeSafely();
 	}
 
 	internal static async Task ShowAct4EnterTextAsync(RunState runState)

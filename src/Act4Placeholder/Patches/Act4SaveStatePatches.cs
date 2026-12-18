@@ -220,6 +220,6 @@ internal static class ProgressSaveManagerAct4EpochSuppressPatch
 	{
 		// act is 0-indexed; act==3 means Act 4, which has no defined epoch in the base game.
 		// Return false to skip the original method and suppress the error logs.
-		return act != 3;
+		return act != 3 || !AscentBalance.OwnsAct(RunManager.Instance?.DebugOnlyGetState(), act);
 	}
 }

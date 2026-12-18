@@ -15,17 +15,26 @@ using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Act4Placeholder;
 
-public sealed class Act4CollectorEncounter : EncounterModel
+public abstract class ClassicMidbossEncounter : EncounterModel
+{
+    private static bool IsCoOp => RunManager.Instance?.DebugOnlyGetState()?.Players.Count > 1;
+
+    public override float GetCameraScaling() => IsCoOp ? 0.82f : base.GetCameraScaling();
+    public override Vector2 GetCameraOffset() => IsCoOp ? Vector2.Down * 35f : base.GetCameraOffset();
+}
+
+public sealed class Act4CollectorEncounter : ClassicMidbossEncounter
 {
     public override RoomType RoomType=>RoomType.Elite;
     public override IEnumerable<MonsterModel> AllPossibleMonsters=>new MonsterModel[]{ModelDb.Monster<Act4Collector>(),ModelDb.Monster<Act4TorchHead>()};
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters()=>new (MonsterModel,string?)[]{(ModelDb.Monster<Act4Collector>().ToMutable(),null)};
 }
-public sealed class Act4BronzeAutomatonEncounter : EncounterModel
+public sealed class Act4BronzeAutomatonEncounter : ClassicMidbossEncounter
 {
     public override RoomType RoomType=>RoomType.Elite;
     public override IEnumerable<MonsterModel> AllPossibleMonsters=>new MonsterModel[]{ModelDb.Monster<Act4BronzeAutomaton>(),ModelDb.Monster<Act4BronzeOrb>()};
@@ -46,7 +55,8 @@ public abstract class ClassicSummoner : ClassicAnimatedMonster
             {
                 var position=boss.GlobalPosition+ClassicCreatureLayout.MinionOffset(slot,monster is Act4BronzeOrb);
                 var viewport=node.GetViewportRect();
-                position.X=Math.Clamp(position.X,viewport.Position.X+100,viewport.End.X-100);
+                float inset = Math.Min(100f, viewport.Size.X * 0.12f);
+                position.X=Math.Clamp(position.X,viewport.GetCenter().X+inset,viewport.End.X-inset);
                 node.GlobalPosition=position;
                 ClassicCreatureLayout.Refresh(node);
             }
