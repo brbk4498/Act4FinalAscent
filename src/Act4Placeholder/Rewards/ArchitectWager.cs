@@ -9,11 +9,12 @@ namespace Act4Placeholder;
 
 internal static class ArchitectWager
 {
-    internal const int CurrentHpBonusPercent = 40;
+    internal const int CurrentHpBonusPercent = 50;
+    internal const int LegacyRelicOnlyHpBonusPercent = 40;
     internal const int LegacyRareRelicHpBonusPercent = 30;
     private const int OriginalHpBonusPercent = 15;
 
-    internal static int HpBonusForPlayers(int playerCount) => playerCount > 1 ? 20 : CurrentHpBonusPercent;
+    internal static int HpBonusForPlayers(int playerCount) => playerCount > 1 ? 25 : CurrentHpBonusPercent;
 
     internal static MapPoint? UpcomingElite(RunState state)
     {
@@ -31,7 +32,9 @@ internal static class ArchitectWager
 
     private static string LegacyRareRelicMarker(MapCoord coord) => $"{OriginalChoiceMarker(coord)}_rare_relic";
 
-    internal static string ChoiceMarker(MapCoord coord) => $"{OriginalChoiceMarker(coord)}_rare_relic_only";
+    private static string LegacyRelicOnlyMarker(MapCoord coord) => $"{OriginalChoiceMarker(coord)}_rare_relic_only";
+
+    internal static string ChoiceMarker(MapCoord coord) => $"{OriginalChoiceMarker(coord)}_rare_relic_only_v2";
 
     internal static int AcceptedHpBonus(RunState state, CombatRoom room)
     {
@@ -44,6 +47,10 @@ internal static class ArchitectWager
         string marker = ChoiceMarker(coord);
         if (choices.Any(choice => choice.Variables?.ContainsKey(marker) == true))
             return CurrentHpBonusPercent;
+
+        string previousMarker = LegacyRelicOnlyMarker(coord);
+        if (choices.Any(choice => choice.Variables?.ContainsKey(previousMarker) == true))
+            return LegacyRelicOnlyHpBonusPercent;
 
         string legacyRareRelicMarker = LegacyRareRelicMarker(coord);
         if (choices.Any(choice => choice.Variables?.ContainsKey(legacyRareRelicMarker) == true))
@@ -64,11 +71,17 @@ internal static class ArchitectWager
         int bonusPercent = AcceptedHpBonus(state, room);
         if (bonusPercent == 0)
             return;
-        if (bonusPercent == CurrentHpBonusPercent)
-            bonusPercent = HpBonusForPlayers(state.Players.Count);
+        bonusPercent = ScaleSavedBonus(bonusPercent, state.Players.Count);
 
         int hp = BoostHp(creature.MaxHp, bonusPercent);
         creature.SetMaxHpInternal(hp);
         creature.SetCurrentHpInternal(hp);
     }
+
+    internal static int ScaleSavedBonus(int bonus, int players) => bonus switch
+    {
+        CurrentHpBonusPercent => HpBonusForPlayers(players),
+        LegacyRelicOnlyHpBonusPercent when players > 1 => 20,
+        _ => bonus
+    };
 }

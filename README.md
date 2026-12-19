@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.49 · Target game: STS2 v0.115.0 on Windows.**
+**Fork version: 0.3.60 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -15,7 +15,7 @@ The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4
 ## What this fork changes
 
 - Supports STS2 Public Beta v0.115.0 and integrates Standard and Blitz into one mod.
-- Adds a native Blitz Act 4 route with supply events and two shops before the elite.
+- Adds a Blitz Act 4 route with supply events and shops before the midboss.
 - Filters unsuitable Blitz rewards and provides preliminary Architect tuning.
 - Corrects event/map icons, save/history handling, reconnect parsing, and logging.
 - Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
@@ -28,7 +28,7 @@ The original project supplies the custom Act 4, multi-phase Architect boss, summ
 
 Only Final Ascent's fourth act uses this Blitz route:
 
-**Ancient → Empyreal Cache → fight → fight → shop → shop → elite → Royal Treasury → rest → Grand Library → Architect.**
+**Ancient → Empyreal Cache → fight → fight → shop → shop → elite → Royal Treasury → rest → Grand Library → Architect.** Brutal Blitz omits the second shop. Solo players can choose a rest site in place of the second shop when it is available.
 
 Blitz Acts 1–3 retain their native behavior. Standard retains its branching route and original boss values. Shops use native Blitz merchants; combat rewards retain native Blitz rarity rules.
 
@@ -38,7 +38,7 @@ Solo level-zero, non-Brutal Blitz Architect phase HP targets are **240 / 336 / 3
 
 Existing saves keep their saved route. Older Blitz layouts resolve supply events from saved node order. Generate a new Act 4 to receive the latest layout.
 
-The Champ, Collector and Bronze Automaton use the original elite reward structure: one relic from the game's normal eligible pool, a choice of three rare cards, and the native elite potion chance. Standard also awards native elite gold plus the original mod's extra 110–160 gold. Blitz awards no gold. The former restricted 21-relic pool has been removed. The Architect finale still awards no card reward.
+The Champ, Collector and Bronze Automaton use the Act 4 midboss reward structure, including relics, a rare card choice, and a chance at a potion. The Architect finale awards no card reward.
 
 ## Install
 
@@ -52,7 +52,7 @@ The folder needs `Act4FinalAscent.dll`, `Act4FinalAscent.json`, and `Act4FinalAs
 
 ## Artwork settings
 
-Open the built-in Act 4 settings panel on the main menu to choose the classic bosses' and arenas' artwork. **AI backgrounds (C1 / T1)** uses the approved faithful-cleanup City and Collector arenas while keeping original animated models. **Original STS1 art** restores the original arenas. AI model art is unavailable until a finished animation pack is installed. Preferences are local to this device and apply to the next encounter. The separately approved C1/L1/B1/A1 map icons apply to all settings.
+Open the built-in Act 4 settings panel on the main menu to choose the classic bosses' and arenas' artwork. **AI background (Kiln District)** is the default for new settings. It uses the Kiln District backdrop for all three classic midbosses and gives the Collector a matching throne. It keeps the original animated boss models. **Original STS1 art** restores the original arenas and Collector throne. Existing artwork choices are preserved. AI model art is unavailable until a finished animation pack is installed. Preferences are local to this device and apply to the next encounter. The separately approved C1/L1/B1/A1 map icons apply to all settings.
 
 If [ModConfig](https://github.com/xhyrzldf/ModConfig-STS2) is installed, the same artwork selector appears in **Settings → Mods → Act 4: Final Ascent**. ModConfig is optional. Removing it keeps your saved artwork preference and the built-in menu working. RitsuLib is not required or integrated.
 
@@ -116,6 +116,7 @@ Use a disposable singleplayer run and open the console with backtick.
 | `ascent library` | Enter the Grand Library |
 | `ascent shop` | Enter a merchant room |
 | `ascent boss` | Enter a fresh Architect fight with the current deck/items |
+| `ascent midboss <champ\|collector\|automaton>` | Enter the chosen Act 4 midboss fight with your current deck and relics |
 | `ascent admin` | Enable the original mod's administrator test boosts |
 
 Commands modify the active run, mark it custom, and reject combat, transitions, and multiplayer. Repeating supply commands can grant repeated rewards. Only `ascent admin` grants cheat boosts: at least 6 energy, +50 max/current HP, combat powers, and test cards. Repeated administrator activation does not stack its initial bonus.

@@ -24,7 +24,7 @@ internal static class RunManagerCreateRoomAct4TreasurePatch
 		if (roomType == RoomType.Elite || mapPointType == MapPointType.Elite)
 		{
 			ClassicBossLocalization.Ensure();
-			__result = new CombatRoom(ClassicMinibossPool.Select(state), state);
+			__result = new CombatRoom(AscentTestConsoleCmd.ForcedMidboss ?? ClassicMinibossPool.Select(state), state);
 			return false;
 		}
 		if (roomType == RoomType.Boss || mapPointType == MapPointType.Boss)

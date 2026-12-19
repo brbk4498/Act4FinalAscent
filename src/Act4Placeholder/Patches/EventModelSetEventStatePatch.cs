@@ -109,14 +109,17 @@ internal static class EventModelSetEventStatePatch
 					jpn: "王室の宝物庫で多くの報酬を選べる。", kor: "왕실 보물고에서 보상을 더 많이 선택합니다.",
 					por: "Escolha mais recompensas no Tesouro Real.", rus: "Выберите больше наград в Королевской сокровищнице.",
 					spa: "Elige más recompensas en el Tesoro Real."));
-				var brutalDescription = Act4RewardEventBase.PlainText(ModLoc.T(
+				string brutalText = ModLoc.T(
 					"Fight tougher enemies and choose fewer rewards at the Royal Treasury.", "敌人更强，在皇家宝库可选的奖励更少。",
 					fra: "Affrontez des ennemis plus coriaces et choisissez moins de récompenses au Trésor royal.",
 					deu: "Kämpfe gegen stärkere Gegner und wähle weniger Belohnungen in der königlichen Schatzkammer.",
 					jpn: "敵が強くなり、王室の宝物庫で選べる報酬が減る。", kor: "적이 더 강해지고 왕실 보물고에서 선택할 수 있는 보상이 줄어듭니다.",
 					por: "Enfrente inimigos mais fortes e escolha menos recompensas no Tesouro Real.",
 					rus: "Сразитесь с более сильными врагами и выберите меньше наград в Королевской сокровищнице.",
-					spa: "Enfréntate a enemigos más fuertes y elige menos recompensas en el Tesoro Real."));
+					spa: "Enfréntate a enemigos más fuertes y elige menos recompensas en el Tesoro Real.");
+				if (architect.Owner?.RunState?.GameMode == GameMode.Blitz)
+					brutalText += " " + ModLoc.T("There is one shop before the midboss.", "中途首领前只有一家商店。");
+				var brutalDescription = Act4RewardEventBase.PlainText(brutalText);
 				val.Add(new EventOption(architect, () => ProceedToAct4PlaceholderAsync(architect, brutal: false), NormalAct4OptionTitle, normalDescription, NormalAct4OptionKey, Array.Empty<IHoverTip>()));
 				val.Add(new EventOption(architect, () => ProceedToAct4PlaceholderAsync(architect, brutal: true), BrutalAct4OptionTitle, brutalDescription, BrutalAct4OptionKey, Array.Empty<IHoverTip>()));
 				eventOptions = val;

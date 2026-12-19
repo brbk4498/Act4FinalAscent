@@ -35,6 +35,7 @@ public sealed class Act4Champ : MonsterModel
     private bool _enraged;
     private int _stances;
     private int _cycle;
+    private int _executeDamageRemaining;
     private AnimatedSprite2D? _sprite;
     // Native visual scaffold supplies targeting, hitboxes and death effects. Its body is hidden.
     protected override string VisualsPath => "res://scenes/creature_visuals/ironclad.tscn";
@@ -54,7 +55,9 @@ public sealed class Act4Champ : MonsterModel
             ["ACT4_CHAMP.moves.DEFENSIVE_STANCE.title"]="Defensive Stance",
             ["ACT4_CHAMP.moves.GLOAT.title"]="Gloat",
             ["ACT4_CHAMP.moves.ANGER.title"]="Anger",
-            ["ACT4_CHAMP.moves.EXECUTE.title"]="Execute"});
+            ["ACT4_CHAMP.moves.EXECUTE.title"]="Execute",
+            ["ACT4_CHAMP.moves.TELEGRAPHED_EXECUTE.title"]=ModLoc.T("Execute","处决")});
+        MidbossWarningIntent.EnsureLocalization();
         LocManager.Instance.GetTable("encounters").MergeWith(new Dictionary<string,string>{
             ["ACT4_CHAMP_ENCOUNTER.title"]="The Champ",
             ["ACT4_CHAMP_ENCOUNTER.loss"]="{character} was defeated by [gold]{encounter}[/gold]."});
@@ -95,16 +98,19 @@ public sealed class Act4Champ : MonsterModel
         var gloat=new MoveState("GLOAT",Gloat,new BuffIntent());
         var anger = new MoveState("ANGER", Anger, new SingleAttackIntent(() => SlashDamage), new BuffIntent());
         var execute=new MoveState("EXECUTE",Execute,new DynamicMultiAttackIntent(()=>ExecuteDamage,()=>2));
+        var telegraphedExecute = new MoveState("TELEGRAPHED_EXECUTE", Execute,
+            new DynamicMultiAttackIntent(() => ExecuteDamage, () => 2),
+            new MidbossWarningIntent("ACT4_EXECUTE_WARNING", () => _executeDamageRemaining));
         var choose=new ConditionalBranchState("CHOOSE");
-        choose.AddState(anger,()=>!_enraged && Creature.CurrentHp<=Creature.MaxHp/2m);
+        choose.AddState(anger,()=>!_enraged && IsAngerThreshold(Creature.CurrentHp, Creature.MaxHp));
         choose.AddState(execute,()=>_enraged && _cycle%3==0);
         choose.AddState(slap,()=>_enraged ? _cycle%3==2 : _cycle%5==1);
         choose.AddState(stance,()=>!_enraged && _stances<2 && _cycle%5==2);
         choose.AddState(gloat,()=>!_enraged && _cycle%5==4);
         choose.AddState(slash,()=>true);
-        foreach(var move in new[]{slash,slap,stance,gloat,execute})move.FollowUpState=choose;
-        anger.FollowUpState=execute;
-        return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,anger,execute,choose},slash);
+        foreach(var move in new[]{slash,slap,stance,gloat,execute,telegraphedExecute})move.FollowUpState=choose;
+        anger.FollowUpState=telegraphedExecute;
+        return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,anger,execute,telegraphedExecute,choose},slash);
     }
     private async Task Strike(int damage,int hits=1)
     {
@@ -113,7 +119,11 @@ public sealed class Act4Champ : MonsterModel
         _cycle++;
     }
     private Task Slash(IReadOnlyList<Creature> _) => Strike(SlashDamage);
-    private Task Execute(IReadOnlyList<Creature> _) => Strike(ExecuteDamage,2);
+    private Task Execute(IReadOnlyList<Creature> _)
+    {
+        _executeDamageRemaining = 0;
+        return Strike(ExecuteDamage,2);
+    }
     private async Task Slap(IReadOnlyList<Creature> targets)
     {
         await Strike(SlapDamage);
@@ -136,15 +146,31 @@ public sealed class Act4Champ : MonsterModel
         _cycle = 0;
         foreach(var power in Creature.Powers.Where(p=>p.Type==PowerType.Debuff).ToArray())await PowerCmd.Remove(power);
         await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,Blitz?4:6,Creature,null);
+        _executeDamageRemaining = ExecuteInterruptThreshold(Creature.MaxHp);
     }
-    public override Task AfterCurrentHpChanged(Creature creature,decimal delta)
+
+    internal static bool IsAngerThreshold(decimal hp, decimal maxHp) => hp <= maxHp * 0.60m;
+    internal static int ExecuteInterruptThreshold(decimal maxHp) => (int)Math.Ceiling(maxHp * 0.15m);
+
+    public override async Task AfterCurrentHpChanged(Creature creature,decimal delta)
     {
-        if(creature==Creature && delta<0 && Creature.IsAlive)
+        if (creature != Creature || delta >= 0 || !Creature.IsAlive)
+            return;
+
+        Animate("Hit");
+        if (IsPerformingMove || MoveStateMachine is not { } moves)
+            return;
+
+        if (!_enraged && IsAngerThreshold(Creature.CurrentHp, Creature.MaxHp) && NextMove.Id != "ANGER")
+            SetMoveImmediate((MoveState)moves.States["ANGER"], true);
+
+        if (_executeDamageRemaining > 0 && NextMove.Id == "TELEGRAPHED_EXECUTE")
         {
-            Animate("Hit");
-            if(!IsPerformingMove && !_enraged && Creature.CurrentHp<=Creature.MaxHp/2m && NextMove.Id!="ANGER")
-                SetMoveImmediate((MoveState)MoveStateMachine!.States["ANGER"],true);
+            _executeDamageRemaining = Math.Max(0, _executeDamageRemaining + (int)delta);
+            if (_executeDamageRemaining == 0)
+                SetMoveImmediate((MoveState)moves.States["HEAVY_SLASH"], true);
+            else if (NCombatRoom.Instance?.GetCreatureNode(Creature) is { } node)
+                await node.RefreshIntents();
         }
-        return Task.CompletedTask;
     }
 }

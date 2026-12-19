@@ -29,8 +29,11 @@ internal static class ClassicMinibossPool
             var room=history?.Rooms.FirstOrDefault(r=>r.RoomType==RoomType.Elite);
             if(room?.ModelId!=null)return RecordedIndex(room.ModelId.Entry);
         }
-        return SeededIndex(state.Rng.StringSeed,coord.row,coord.col,3);
+        return SeededIndexForPoint(state, coord);
     }
+    internal static int SeededIndexForPoint(RunState state, MapCoord coord) =>
+        SeededIndex(state.Rng.StringSeed, coord.row, coord.col, 3);
+
     internal static int SeededIndex(string seed, int row, int column, int count)
     {
         if(count<=0)throw new ArgumentOutOfRangeException(nameof(count));
@@ -41,7 +44,7 @@ internal static class ClassicMinibossPool
 
     internal static EncounterModel SelectAt(RunState state, MapCoord coord)
     {
-        int index=SeededIndex(state.Rng.StringSeed,coord.row,coord.col,3);
+        int index=SeededIndexForPoint(state, coord);
         return index switch {0=>ModelDb.Encounter<Act4ChampEncounter>().ToMutable(),1=>ModelDb.Encounter<Act4CollectorEncounter>().ToMutable(),_=>ModelDb.Encounter<Act4BronzeAutomatonEncounter>().ToMutable()};
     }
 }

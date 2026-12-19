@@ -1,8 +1,21 @@
+using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Models;
 namespace Act4Placeholder;
 internal static class AscentBalance
 {
+ private static readonly HashSet<RunState> BrutalRuns = new();
+
+ internal static bool IsBrutal(RunState? state) => state != null && BrutalRuns.Contains(state);
+
+ internal static void SetBrutal(RunState state, bool brutal)
+ {
+  if (brutal)
+   BrutalRuns.Add(state);
+  else
+   BrutalRuns.Remove(state);
+ }
+
  // Starting tuning targets, not a claim of empirical balance. Standard remains unchanged.
  internal const decimal BlitzArchitectHpFactor = 0.60m;
  internal const decimal BlitzBossAttackFactor = 0.80m;

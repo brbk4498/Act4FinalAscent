@@ -263,12 +263,12 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 			return;
 		}
 
-		var encounter = ClassicMinibossPool.SelectAt(state, elite.coord);
-		string boss = encounter switch
+		var rule = (Act4MidbossDominion.Rule)ClassicMinibossPool.SeededIndexForPoint(state, elite.coord);
+		string boss = rule switch
 		{
-			Act4ChampEncounter => ModLoc.T("The Champ", "冠军勇士"),
-			Act4CollectorEncounter => ModLoc.T("The Collector", "收藏家"),
-			Act4BronzeAutomatonEncounter => ModLoc.T("Bronze Automaton", "铜制机械人偶"),
+			Act4MidbossDominion.Rule.Champ => ModLoc.T("The Champ", "冠军勇士"),
+			Act4MidbossDominion.Rule.Collector => ModLoc.T("The Collector", "收藏家"),
+			Act4MidbossDominion.Rule.Automaton => ModLoc.T("Bronze Automaton", "铜制机械人偶"),
 			_ => throw new InvalidOperationException("The wager requires a classic Act 4 midboss.")
 		};
 
@@ -276,6 +276,8 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 		string heading = ModLoc.T(
 			$"\"[gold]{boss}[/gold] guards the way ahead. Care to make a wager?\"",
 			$"“[gold]{boss}[/gold]守在前方。要打个赌吗？”");
+		if (Act4MidbossDominion.SupportsMode(state.GameMode))
+			heading += "\n\n" + Act4MidbossDominion.Describe(rule);
 		var options = new List<EventOption>();
 		if (canChoose)
 		{
@@ -291,7 +293,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 		}
 		options.Add(CreateSimpleOption(this, FinishWagerChoiceAsync, "ACT4_EMPYREAL_CACHE_CONTINUE",
 			ModLoc.T("Continue", "继续"), canChoose
-				? ModLoc.T("Take the usual fight and rewards.", "按原计划迎战并获得常规奖励。")
+				? ModLoc.T("Fight the midboss with its usual Max HP and rewards.", "以常规最大生命值迎战中途首领，获得常规奖励。")
 				: ModLoc.T("The host chooses whether to accept the wager.", "由房主决定是否接受赌约。"))
 			.ThatWontSaveToChoiceHistory());
 		SetEventState(PlainText(heading), options);

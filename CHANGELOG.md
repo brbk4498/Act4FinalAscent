@@ -2,6 +2,75 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.60 - 2026-12-18
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Made the Kiln District background the default for new artwork settings.
+- Choose **Original STS1 art** in the Act 4 main-menu settings for the original Slay the Spire 1 midboss arenas and Collector throne. The same choice is available under Settings → Mods → Act 4: Final Ascent when ModConfig is installed.
+
+## 0.3.59 - 2026-12-18
+
+- Updated the Standard-mode boss icon to use the Architect's map artwork.
+
+## 0.3.58 - 2026-12-18
+
+- Fixed the midboss test command sometimes loading a different boss.
+
+## 0.3.57 - 2026-12-18
+
+- Softened the Kiln District background, removed moving smoke, and moved the Collector's Torch Heads away from the throne and cards.
+
+## 0.3.56 - 2026-12-18
+
+- Replaced the optional AI arenas for all three Act 4 midbosses with Kiln District, with drifting chimney smoke and flickering furnace light.
+- Added a matching Collector throne for Kiln District. Both arena styles seat the Collector on the cushion.
+
+## 0.3.55 - 2026-12-18
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Shifted the Collector up and left to line up with the throne cushion.
+
+## 0.3.54 - 2026-12-18
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Window light and floor reflections flicker at different rates in the classic boss arenas, with both background art settings.
+
+## 0.3.53 - 2026-12-18
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Anchored the Collector to the throne and moved both Torch Heads onto the floor to its left.
+- Breaking the Collector's Torch Rally now updates the Collector's intent.
+- In co-op, Bronze Orbs prefer different players for Stasis when both players have a card available.
+- Added `ascent midboss champ`, `ascent midboss collector`, and `ascent midboss automaton` for solo testing.
+
+## 0.3.52 - 2026-12-18
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Brutal Blitz Act 4 has one shop before the midboss. Existing Act 4 saves keep their routes.
+
+## 0.3.51 - 2026-12-18
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- The Empyreal Cache previews the upcoming midboss and its Dominion in Standard and Blitz. The rule applies to normal Act 4 fights before the midboss.
+- The Champ gives enemies 2 Strength the first time they drop below half HP.
+- The Collector gives the surviving enemy with the most Max HP 3 Strength when the first enemy dies.
+- Bronze Automaton gives enemies 1 Artifact at the start of combat. Enemies with Artifact gain 2 Strength at the end of round 2.
+
+## 0.3.50 - 2026-12-18
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- The Champ enrages at 60% HP. Deal 15% of his max HP before his first Execute to force Heavy Slash instead.
+- The Collector marks a Torch Head on turn 3. Defeat it before her next turn to stop her Strength gain and the Torch Heads' extra attacks.
+- Bronze Automaton fires Hyper Beam on turn 4. Each defeated Bronze Orb removes one of its three hits.
+- New Architect’s Wagers give the midboss 50% more max HP in solo or 25% more in co-op.
+
 ## 0.3.49 - 2026-12-17
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

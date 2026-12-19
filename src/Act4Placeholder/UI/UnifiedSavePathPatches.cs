@@ -1020,7 +1020,7 @@ internal static class UnifiedSavePathPatches
 		bool available=Act4ArtSettings.AiAvailable;
 		var choice = new OptionButton { Name="ArtStyle", CustomMinimumSize=new Vector2(0,32), SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
 		choice.AddItem("Original STS1 art",0);
-		choice.AddItem("AI backgrounds (C1 / T1)",1);
+		choice.AddItem("AI background (Kiln District)",1);
 		choice.AddItem("AI models + backgrounds",2);
 		choice.SetItemDisabled(1,!Act4ArtSettings.AiBackgroundsAvailable);
 		choice.SetItemDisabled(2,!available);
@@ -1029,7 +1029,7 @@ internal static class UnifiedSavePathPatches
 		choice.AddThemeFontSizeOverride("font_size",14);
 		ConfigureCompactDropdown(choice);
 		content.AddChild(choice);
-		var note = new Label { Text=Act4ArtSettings.AiBackgroundsAvailable?"C1 / T1 enhance the arenas. Original boss models are retained.":"AI art is awaiting approval and finished assets.",AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=Control.MouseFilterEnum.Ignore };
+		var note = new Label { Text=Act4ArtSettings.AiBackgroundsAvailable?"Kiln District applies to all three classic midboss fights.":"Kiln District artwork is unavailable.",AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=Control.MouseFilterEnum.Ignore };
 		note.AddThemeFontSizeOverride("font_size",11);
 		note.AddThemeColorOverride("font_color",new Color(0.7f,0.75f,0.8f));
 		content.AddChild(note);

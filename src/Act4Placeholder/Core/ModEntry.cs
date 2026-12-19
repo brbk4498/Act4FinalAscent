@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.49";
+	public const string ModVersion = "0.3.55";
 	internal const string HarmonyId = "act4placeholder.mod";
 
 	private static readonly MegaCrit.Sts2.Core.Logging.Logger Logger =
@@ -353,6 +353,7 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconOutlinePathPatch), "Icons - ImageHelper.GetRoomIconOutlinePath")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NBossMapPointReadyPatch), "Icons - NBossMapPoint._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectMapIconColorPatch), "Icons - preserve Architect artwork colors")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ArchitectTopBarIconPatch), "Icons - Architect Standard top bar")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMinibossIconsPatch), "Icons - Classic miniboss map portraits")) success++; else fail++;
         if (TryPatch(harmony, typeof(BlitzAscentIconsPatch), "Icons - Blitz top bar events and Architect")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NMapScreenOpenPatch), "Map - NMapScreen.Open")) success++; else fail++;
@@ -375,6 +376,10 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ClassicDeathAnimationPatch), "Combat - Classic sprite death fade")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicCreatureBoundsPatch), "Combat - Classic creature intent and bounds anchors")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMidbossMusicPatch), "Combat - Classic midboss music")) success++; else fail++;
+		if (TryPatch(harmony, typeof(Act4MidbossDominion.CombatStartPatch), "Combat - Act 4 Dominion setup")) success++; else fail++;
+		if (TryPatch(harmony, typeof(Act4MidbossDominion.HpChangedPatch), "Combat - Champ Dominion threshold")) success++; else fail++;
+		if (TryPatch(harmony, typeof(Act4MidbossDominion.DeathPatch), "Combat - Collector Dominion first death")) success++; else fail++;
+		if (TryPatch(harmony, typeof(Act4MidbossDominion.RoundEndPatch), "Combat - Automaton Dominion round end")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMidbossPartyLayoutPatch), "Combat - Classic midboss co-op spacing")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectSpineAnimationCopyPatch), "Combat - Architect animation copy compatibility")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMinibossRewardsPatch), "Rewards - Restore classic miniboss elite payout")) success++; else fail++;

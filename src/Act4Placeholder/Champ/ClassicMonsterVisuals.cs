@@ -55,6 +55,8 @@ public abstract class ClassicAnimatedMonster : MonsterModel
         ClassicCreatureLayout.Fit(node,_sprite,"idle",BodyDimensions);
         _restPosition=_sprite.Position;
         _sprite.AnimationFinished+=()=>{if(GodotObject.IsInstanceValid(_sprite))_sprite.Play("idle");};_sprite.Play("idle");
+        if (this is Act4Collector && NCombatRoom.Instance is { } room)
+            CollectorThroneLayout.BindCollector(room, node, _sprite);
         // STS1 draws Torch Head fire as particles outside its Spine skeleton.
         if(ClassicFolder=="torchHead")
         {

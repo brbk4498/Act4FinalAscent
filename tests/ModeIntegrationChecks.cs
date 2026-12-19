@@ -185,10 +185,10 @@ internal static class ModeIntegrationChecks
  {
   const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
   var expected=new Dictionary<string,Dictionary<string,string[]>>{
-   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"}},
-   ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"}},
-   ["Act4BronzeAutomaton"]=new(){["SPAWN_ORBS"]=new[]{"SummonIntent"},["FLAIL"]=new[]{"DynamicMultiAttackIntent"},["BOOST"]=new[]{"DefendIntent","BuffIntent"},["FLAIL_SECOND"]=new[]{"DynamicMultiAttackIntent"},["BOOST_SECOND"]=new[]{"DefendIntent","BuffIntent"},["HYPER_BEAM"]=new[]{"SingleAttackIntent"},["RECOVER"]=new[]{"StunIntent"}},
-   ["Act4TorchHead"]=new(){["TACKLE"]=new[]{"SingleAttackIntent"}},
+   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"},["TELEGRAPHED_EXECUTE"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"}},
+   ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"},["MARK_TORCH"]=new[]{"DefendIntent","MidbossWarningIntent"},["TORCH_RALLY"]=new[]{"MidbossWarningIntent"},["TORCH_RALLY_INTERRUPTED"]=new[]{"StunIntent"}},
+   ["Act4BronzeAutomaton"]=new(){["SPAWN_ORBS"]=new[]{"SummonIntent","MidbossWarningIntent"},["FLAIL"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["BOOST"]=new[]{"DefendIntent","BuffIntent","MidbossWarningIntent"},["HYPER_BEAM"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["RECOVER"]=new[]{"StunIntent"}},
+   ["Act4TorchHead"]=new(){["TACKLE"]=new[]{"SingleAttackIntent"},["MARKED_TACKLE"]=new[]{"SingleAttackIntent","MidbossWarningIntent"}},
    ["Act4BronzeOrb"]=new(){["STASIS"]=new[]{"DebuffIntent"},["BEAM"]=new[]{"SingleAttackIntent"},["SUPPORT_BEAM"]=new[]{"DefendIntent"}}
   };
   var layout=mod.GetType("Act4Placeholder.ClassicCreatureLayout")!;
@@ -291,18 +291,26 @@ internal static class ModeIntegrationChecks
   Check(Resolve(false)==original,"Original preference overrides an installed AI pack");
   var backgroundPath=settings.GetMethod("BackgroundPathFor",flags)!;
   string bgRoot=root+"-backgrounds";
-  string Bg(bool ai)=>(string)backgroundPath.Invoke(null,new object[]{bgRoot,"city.png",ai})!;
+  string Bg(bool ai,string file="city.png")=>(string)backgroundPath.Invoke(null,new object[]{bgRoot,file,ai})!;
   string originalBg=Path.Combine(bgRoot,"classicArenas","city.png");
   Check(Bg(true)==originalBg,"Missing AI backgrounds fall back to the original arena");
   string aiFolder=Path.Combine(bgRoot,"ai-art","classicArenas");Directory.CreateDirectory(aiFolder);
-  File.WriteAllText(Path.Combine(aiFolder,"city.png"),"fixture");
-  Check(Bg(true)==originalBg,"Partial C1/T1 pack falls back as a pair");
-  File.WriteAllText(Path.Combine(aiFolder,"collector.png"),"fixture");
-  Check(Bg(true)==Path.Combine(aiFolder,"city.png"),"Complete C1/T1 backgrounds work independently of AI model assets");
+  File.WriteAllText(Path.Combine(aiFolder,"kiln-district.png"),"fixture");
+  Check(Bg(true)==originalBg,"Kiln District falls back to original artwork when the throne is missing");
+  File.WriteAllText(Path.Combine(aiFolder,"collector-throne.png"),"fixture");
+  Check(Bg(true)==Path.Combine(aiFolder,"kiln-district.png") && Bg(true,"collector.png")==Bg(true) &&
+   Bg(true,"collector-throne.png")==Path.Combine(aiFolder,"collector-throne.png"),
+   "All classic bosses share the Kiln District backdrop, with a separate Collector throne");
   Check(Bg(false)==originalBg,"Original artwork selection restores the original background");
   var parseBackground=settings.GetMethod("ParseBackgroundPreference",flags)!;
   Check((bool)parseBackground.Invoke(null,new object[]{"{\"art_style\":\"OriginalST1\",\"background_style\":\"AI\"}"})!,"Background preference can enable AI arenas while preserving original models");
   Check(!(bool)parseBackground.Invoke(null,new object[]{"invalid"})!,"Malformed background preference defaults safely");
+  var initialBackground=settings.GetMethod("InitialBackgroundPreference",flags)!;
+  Check((bool)initialBackground.Invoke(null,new object?[]{null})! &&
+   !(bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"OriginalST1\",\"background_style\":\"OriginalST1\"}"})! &&
+   (bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"OriginalST1\",\"background_style\":\"AI\"}"})! &&
+   (bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"AI\"}"})!,
+   "New settings default to Kiln District while saved artwork choices and legacy AI preferences are retained");
   var bridge=mod.GetType("Act4Placeholder.OptionalModConfig")!;
   var register=bridge.GetMethod("RegisterWith",flags)!;
   Check(!(bool)register.Invoke(null,new object?[]{null,null,null})!,"ModConfig absence is a safe no-op");
@@ -348,6 +356,7 @@ internal static class ModeIntegrationChecks
   AuditArtSettings(mod);
   AuditAncientsAndVisuals(mod);
   AuditClassicIntentLayout(mod);
+  AuditCollectorThrone(mod);
   AuditBookChoiceRestore(mod);
   AuditConflictWarnings(mod);
   AuditLocalization(modPath);
@@ -388,7 +397,13 @@ internal static class ModeIntegrationChecks
   var machine=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)champType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(champ,null)!;
   Check(new[]{"HEAVY_SLASH","FACE_SLAP","DEFENSIVE_STANCE","GLOAT","ANGER","EXECUTE"}.All(machine.States.ContainsKey),"Champ state machine contains all six combat moves");
   var anger=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)machine.States["ANGER"];
-  Check(anger.FollowUpState?.Id=="EXECUTE","Champ always telegraphs Execute immediately after Anger");
+  Check(anger.FollowUpState?.Id=="TELEGRAPHED_EXECUTE","Champ prepares the interruptible Execute after Anger");
+  var angerThreshold=champType.GetMethod("IsAngerThreshold",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var executeThreshold=champType.GetMethod("ExecuteInterruptThreshold",BindingFlags.Static|BindingFlags.NonPublic)!;
+  Check((bool)angerThreshold.Invoke(null,new object[]{252m,420m})! && !(bool)angerThreshold.Invoke(null,new object[]{253m,420m})!,
+   "Champ queues Anger at 60 percent HP");
+  Check((int)executeThreshold.Invoke(null,new object[]{420m})! == 63 && (int)executeThreshold.Invoke(null,new object[]{473m})! == 71,
+   "Champ's interrupt threshold rounds up from 15 percent of actual max HP");
   Check(machine.States.Values.OfType<MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState>().All(m=>m.FollowUpState!=null && machine.States.ContainsKey(m.FollowUpState.Id)),"Every Champ move has a registered continuation");
   AuditReconnectTrailer(mod);
   AuditProgressBackup(mod);
@@ -477,6 +492,22 @@ internal static class ModeIntegrationChecks
   Check(reloaded.GetMapPoints().Select(p=>p.PointType).SequenceEqual(expected), "Extended Blitz route survives save/reload");
   Check(reloaded.GetMapPoints().Select(p=>p.coord).SequenceEqual(map.GetMapPoints().Select(p=>p.coord)), "Supply-event row coordinates survive save/reload");
   var eventIndex=mod.GetType("Act4Placeholder.BlitzAscentRoute")!.GetMethod("SupplyEventIndex",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var setBrutal=mod.GetType("Act4Placeholder.AscentBalance")!.GetMethod("SetBrutal",BindingFlags.Static|BindingFlags.NonPublic)!;
+  setBrutal.Invoke(null,new object[]{state,true});
+  var brutalArgs=new object[]{state,3,new BlitzActMap(state)};
+  patch.Invoke(null,brutalArgs);
+  var brutal=(BlitzActMap)brutalArgs[2];
+  var brutalExpected=expected.Where((_,i)=>i!=5);
+  Check(brutal.GetMapPoints().Select(p=>p.PointType).SequenceEqual(brutalExpected),"Brutal Blitz skips only the second shop");
+  state.Map=new BlitzActMap(SerializableActMap.FromActMap(brutal),state);
+  Check(((BlitzActMap)state.Map).GetMapPoints().Select(p=>p.PointType).SequenceEqual(brutalExpected),
+    "Brutal Blitz's shorter route survives a save and reload");
+  foreach(var pair in new[]{(1,0),(6,1),(8,2)})
+  {
+   state.ActFloor=pair.Item1+1;
+   Check((int)eventIndex.Invoke(null,new object[]{state})! == pair.Item2,"Brutal Blitz supply event resolves at row "+pair.Item1);
+  }
+  setBrutal.Invoke(null,new object[]{state,false});
   var legacyTypes=new[]{MapPointType.Ancient,MapPointType.Unknown,MapPointType.Monster,MapPointType.Shop,MapPointType.Elite,MapPointType.Unknown,MapPointType.Shop,MapPointType.RestSite,MapPointType.Unknown,MapPointType.Boss};
   var legacyPoints=legacyTypes.Select((t,i)=>new MapPoint(3,i){PointType=t}).ToArray();
   for(int i=0;i<legacyPoints.Length-1;i++)legacyPoints[i].AddChildPoint(legacyPoints[i+1]);
@@ -489,6 +520,7 @@ internal static class ModeIntegrationChecks
   }
   state.Map=map;
   AuditWager(mod, state, map);
+  AuditMidbossDominions(mod);
   var remainingJudgmentDamage=mod.GetType("Act4Placeholder.ArchitectJudgmentPower")!
    .GetMethod("RemainingDamage",BindingFlags.NonPublic|BindingFlags.Static)!;
   int JudgmentRemaining(int hp,int damage)=>(int)remainingJudgmentDamage.Invoke(null,new object[]{hp,damage})!;
@@ -583,6 +615,10 @@ internal static class ModeIntegrationChecks
   Check(upcoming.Invoke(null,new object[]{state})==null,"The wager does not offer a fight after the midboss slot");
 
   string key=(string)marker.Invoke(null,new object[]{standardElite.coord})!;
+  var scale=wager.GetMethod("ScaleSavedBonus",flags)!;
+  int SavedBonus(int amount,int count)=>(int)scale.Invoke(null,new object[]{amount,count})!;
+  Check(SavedBonus(50,1)==50 && SavedBonus(50,2)==25 && SavedBonus(50,4)==25,"New wagers use 50 percent solo and 25 percent in co-op");
+  Check(SavedBonus(40,1)==40 && SavedBonus(40,3)==20 && SavedBonus(30,3)==30 && SavedBonus(15,1)==15,"Accepted wagers keep their original HP bonuses");
   var choice=new MegaCrit.Sts2.Core.Runs.History.EventOptionHistoryEntry {
    Title=new MegaCrit.Sts2.Core.Localization.LocString("events","ACT4_DYNAMIC_TEXT"),
    Variables=new Dictionary<string,object>{{key,true}}
@@ -610,6 +646,89 @@ internal static class ModeIntegrationChecks
   Check(shopSwap.Invoke(null,new object[]{state})==null,"Co-op Blitz keeps both pre-elite shops");
   players.Clear();
   coords.Clear();
+ }
+
+ static void AuditCollectorThrone(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  var layout=mod.GetType("Act4Placeholder.CollectorThroneLayout")!;
+  var fit=layout.GetMethod("Calculate",flags)!;
+  var torch=layout.GetMethod("TorchPosition",flags)!;
+  var propMethod=layout.GetMethod("KilnThroneRegion",flags)!;
+  var arenaSeat=(Godot.Vector2)layout.GetField("ArenaSeat",flags)!.GetValue(null)!;
+  var kilnSeat=(Godot.Vector2)layout.GetField("KilnSeatContact",flags)!.GetValue(null)!;
+  var kilnSize=new Godot.Vector2(3840,2160);
+  var throneSize=new Godot.Vector2(1101,1428);
+  var prop=(Godot.Rect2)propMethod.Invoke(null,new object[]{kilnSize,throneSize})!;
+  Check((prop.Position+prop.Size*kilnSeat).DistanceTo(kilnSize*arenaSeat)<.01f &&
+   Math.Abs(prop.Size.X/prop.Size.Y-throneSize.X/throneSize.Y)<.001f &&
+   prop.Position.X>0 && prop.Position.Y>0 && prop.End.X<kilnSize.X && prop.End.Y<kilnSize.Y,
+   "Kiln District throne preserves the sprite proportions and aligns the cushion to the shared seat");
+  foreach(var (source,normalizedSeat) in new[]{
+   (new Godot.Vector2(1920,1080),arenaSeat),
+   (kilnSize,arenaSeat)})
+  foreach(var view in new[]{new Godot.Vector2(1280,960),new Godot.Vector2(1280,800),new Godot.Vector2(1920,1080),
+   new Godot.Vector2(3440,1440),new Godot.Vector2(5120,1440),new Godot.Vector2(720,1280)})
+  {
+   var sourceSeat=source*normalizedSeat;
+   var placement=((Godot.Rect2 Art,Godot.Vector2 Seat,float Scale))fit.Invoke(null,new object[]{view,source,sourceSeat})!;
+   var near=(Godot.Vector2)torch.Invoke(null,new object[]{view,placement.Art,0})!;
+   var far=(Godot.Vector2)torch.Invoke(null,new object[]{view,placement.Art,1})!;
+   Check((placement.Art.Position+sourceSeat*placement.Scale).DistanceTo(placement.Seat)<.01f &&
+    placement.Seat.X>far.X && far.X>near.X && far.Y>near.Y && near.Y>placement.Seat.Y &&
+    placement.Seat.X<view.X && far.Y<view.Y && placement.Art.HasPoint(near) && placement.Art.HasPoint(far),
+    "Collector remains on her seat with both Torch Heads on the floor to the left: "+source+" / "+view);
+  }
+  var valid=mod.GetType("Act4Placeholder.AscentTestConsoleCmd")!.GetMethod("ValidArguments",flags)!;
+  bool Valid(params string[] args)=>(bool)valid.Invoke(null,new object[]{args})!;
+  Check(Valid("midboss","champ") && Valid("midboss","collector") && Valid("midboss","automaton") &&
+   !Valid("midboss") && !Valid("midboss","architect") && !Valid("boss","collector") && Valid("boss"),
+   "The Ascent test shortcut recognizes the three midbosses and rejects invalid arguments");
+ }
+
+ static void AuditMidbossDominions(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
+  const BindingFlags instance=BindingFlags.NonPublic|BindingFlags.Instance;
+  var dominion=mod.GetType("Act4Placeholder.Act4MidbossDominion")!;
+  var supports=dominion.GetMethod("SupportsMode",flags)!;
+  Check(Enum.GetValues<GameMode>().All(mode=>(bool)supports.Invoke(null,new object[]{mode})! == (mode is GameMode.Standard or GameMode.Blitz)),
+   "Act 4 midboss Dominions run in Standard and Blitz only");
+  var applies=dominion.GetMethod("AppliesToRoom",flags)!;
+  var room=(CombatRoom)RuntimeHelpers.GetUninitializedObject(typeof(CombatRoom));
+  var combat=(MegaCrit.Sts2.Core.Combat.CombatState)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Combat.CombatState));
+  typeof(CombatRoom).GetField("<CombatState>k__BackingField",instance)!.SetValue(room,combat);
+  var encounterField=combat.GetType().GetField("_encounter",instance)!;
+  foreach(var entry in new[]{
+   (typeof(MegaCrit.Sts2.Core.Models.Encounters.Mocks.MockMonsterEncounter),true),
+   (mod.GetType("Act4Placeholder.Act4ChampEncounter")!,false),
+   (mod.GetType("Act4Placeholder.Act4ArchitectBossEncounter")!,false)})
+  {
+   encounterField.SetValue(combat,RuntimeHelpers.GetUninitializedObject(entry.Item1));
+   Check((bool)applies.Invoke(null,new object[]{room})! == entry.Item2,"Dominion room scope: "+entry.Item1.Name);
+  }
+  var crossed=dominion.GetMethod("CrossedHalfHp",flags)!;
+  bool Crossed(decimal hp,decimal max,decimal delta)=>(bool)crossed.Invoke(null,new object[]{hp,max,delta})!;
+  Check(Crossed(49,100,-1) && Crossed(50,101,-1) && !Crossed(50,100,-1) &&
+    !Crossed(45,100,-3) && !Crossed(0,100,-70),"Champ's Dominion triggers on a living enemy's crossing below half HP");
+
+  MegaCrit.Sts2.Core.Entities.Creatures.Creature Enemy(int hp,int max,uint id)
+  {
+   var type=typeof(MegaCrit.Sts2.Core.Entities.Creatures.Creature);
+   var enemy=(MegaCrit.Sts2.Core.Entities.Creatures.Creature)RuntimeHelpers.GetUninitializedObject(type);
+   type.GetField("_currentHp",instance)!.SetValue(enemy,hp);
+   type.GetField("_maxHp",instance)!.SetValue(enemy,max);
+   enemy.CombatId=id;
+   return enemy;
+  }
+  var defeated=Enemy(0,150,0);
+  var lowHpStrong=Enemy(2,100,2);
+  var otherStrong=Enemy(90,100,3);
+  var weaker=Enemy(75,75,1);
+  var toughest=dominion.GetMethod("ToughestSurvivor",flags)!;
+  Check(ReferenceEquals(toughest.Invoke(null,new object[]{new[]{defeated,weaker,otherStrong,lowHpStrong},defeated}),lowHpStrong),
+   "Collector's Dominion uses Max HP and breaks ties by synchronized combat ID");
+  Check(toughest.Invoke(null,new object[]{new[]{defeated},defeated})==null,"Collector's Dominion skips a fight with no survivors");
  }
 
  static void AuditClassicPool(Assembly mod)
@@ -693,13 +812,17 @@ internal static class ModeIntegrationChecks
   var collectorType=mod.GetType("Act4Placeholder.Act4Collector")!;
   var collector=RuntimeHelpers.GetUninitializedObject(collectorType);
   var cm=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)collectorType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(collector,null)!;
-  collectorType.GetField("_turn",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(collector,3);
-  Check(cm.States["CHOOSE"].GetNextState(null!,null!)=="MEGA_DEBUFF","Collector prioritizes Mega Debuff on turn four");
+  var mark=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)cm.States["MARK_TORCH"];
+  Check(mark.FollowUpState?.Id=="TORCH_RALLY","Collector's mark telegraphs a full player round to stop Torch Rally");
+  collectorType.GetField("_turn",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(collector,4);
+  Check(cm.States["CHOOSE"].GetNextState(null!,null!)=="MEGA_DEBUFF","Collector's Mega Debuff follows the Torch Rally on turn five");
   var autoType=mod.GetType("Act4Placeholder.Act4BronzeAutomaton")!;
   var automaton=RuntimeHelpers.GetUninitializedObject(autoType);
   var am=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)autoType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(automaton,null)!;
   string next="SPAWN_ORBS";var actual=new List<string>();for(int i=0;i<8;i++){actual.Add(next);next=((MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)am.States[next]).FollowUpState!.Id;}
-  Check(actual.SequenceEqual(new[]{"SPAWN_ORBS","FLAIL","BOOST","FLAIL_SECOND","BOOST_SECOND","HYPER_BEAM","RECOVER","FLAIL"}),"Automaton keeps its telegraphed Hyper Beam/recovery cycle");
+  Check(actual.SequenceEqual(new[]{"SPAWN_ORBS","FLAIL","BOOST","HYPER_BEAM","RECOVER","FLAIL","BOOST","HYPER_BEAM"}),"Automaton fires its first Hyper Beam on turn four and recovers afterward");
+  var hyperHits=autoType.GetMethod("HyperBeamHits",BindingFlags.Static|BindingFlags.NonPublic)!;
+  Check(Enumerable.Range(0,3).All(orbs=>(int)hyperHits.Invoke(null,new object[]{orbs})! == 1+orbs),"Each defeated Orb removes one Hyper Beam hit, to a minimum of one");
  }
  static void AuditRestoredMinibossRewards(Assembly mod)
  {

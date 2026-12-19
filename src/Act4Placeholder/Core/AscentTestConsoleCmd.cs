@@ -1,4 +1,4 @@
-using System;
+using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.DevConsole;
@@ -15,14 +15,19 @@ namespace Act4Placeholder;
 public sealed class AscentTestConsoleCmd : AbstractConsoleCmd
 {
  public override string CmdName => "ascent";
- public override string Args => "<route|boss|cache|treasury|library|shop|admin>";
+ public override string Args => "<route|boss|cache|treasury|library|shop|admin|midboss <champ|collector|automaton>>";
  public override string Description => "Test Final Ascent with your current deck. Singleplayer only; marks this run custom.";
  public override bool IsNetworked => false;
  public override bool DebugOnly => false;
  private static bool _busy;
+ internal static EncounterModel? ForcedMidboss { get; private set; }
+ internal static bool ValidArguments(string[] args) =>
+  (args.Length == 1 && args[0] is "route" or "boss" or "cache" or "treasury" or "library" or "shop" or "admin") ||
+  (args.Length == 2 && args[0] == "midboss" && args[1] is "champ" or "collector" or "automaton");
+
  public override CmdResult Process(Player? issuingPlayer, string[] args)
  {
-  if (args.Length != 1 || Array.IndexOf(new[] {"route","boss","cache","treasury","library","shop","admin"}, args[0]) < 0)
+  if (!ValidArguments(args))
    return new CmdResult(false, "Usage: ascent " + Args + ". Use a disposable run; this changes its progression.");
   var manager = RunManager.Instance;
   var state = manager?.DebugOnlyGetState();
@@ -32,12 +37,15 @@ public sealed class AscentTestConsoleCmd : AbstractConsoleCmd
    return new CmdResult(false, "Wait until combat and room transitions have finished.");
   if (state.Players.Count != 1)
    return new CmdResult(false, "Ascent shortcuts are singleplayer-only.");
+  if (args[0] == "midboss" && state.Acts.Count > 3 && !AscentBalance.OwnsAct(state, 3))
+   return new CmdResult(false, "This run's fourth act belongs to a different mod.");
   _busy = true;
-  return new CmdResult(JumpAsync(manager, state, args[0]), true, "Entering Ascent test: " + args[0] + ". This run is now custom.");
+  return new CmdResult(JumpAsync(manager, state, args), true, "Entering Ascent test: " + string.Join(" ", args) + ". This run is now custom.");
  }
- private static async Task JumpAsync(RunManager manager, RunState state, string target)
+ private static async Task JumpAsync(RunManager manager, RunState state, string[] args)
  {
   try {
+   string target = args[0];
    typeof(RunState).GetProperty(nameof(RunState.IsCustomGame))!.SetValue(state, true);
    if (target == "admin") {
     await ModSupport.EnableAdminModeAsync(state.Players[0]);
@@ -50,6 +58,23 @@ public sealed class AscentTestConsoleCmd : AbstractConsoleCmd
     state.ClearVisitedMapCoordsDebug();
     await manager.GenerateMap();
     await manager.EnterMapCoord(state.Map.StartingMapPoint.coord);
+    return;
+   }
+   if (target == "midboss") {
+    EncounterModel encounter = args[1] switch {
+     "champ" => ModelDb.Encounter<Act4ChampEncounter>(),
+     "collector" => ModelDb.Encounter<Act4CollectorEncounter>(),
+     _ => ModelDb.Encounter<Act4BronzeAutomatonEncounter>()
+    };
+    var points = state.Map is BlitzActMap blitz ? blitz.GetMapPoints() : state.Map.GetAllMapPoints();
+    var elite = points.First(point => point.PointType == MapPointType.Elite);
+    ClassicBossLocalization.Ensure();
+    ForcedMidboss = encounter.ToMutable();
+    try {
+     await manager.EnterMapCoordDebug(elite.coord, RoomType.Elite, MapPointType.Elite, ForcedMidboss);
+    } finally {
+     ForcedMidboss = null;
+    }
     return;
    }
    AbstractModel? model = target switch {

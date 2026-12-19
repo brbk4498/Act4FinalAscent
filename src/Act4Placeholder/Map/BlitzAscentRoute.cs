@@ -34,25 +34,26 @@ internal static class BlitzAscentRoute
   var events = map.GetMapPoints().Where(p => p.PointType == MapPointType.Unknown).Take(3).ToList();
   return events.FindIndex(p => p.coord.row == row);
  }
- internal static BlitzActMap Create(IRunState state)
+ internal static BlitzActMap Create(RunState state)
  {
-  var types = new[] { MapPointType.Unknown, MapPointType.Monster, MapPointType.Monster,
-   MapPointType.Shop, MapPointType.Shop, MapPointType.Elite, MapPointType.Unknown,
-   MapPointType.RestSite, MapPointType.Unknown };
+  var types = new List<MapPointType> { MapPointType.Unknown, MapPointType.Monster, MapPointType.Monster, MapPointType.Shop };
+  if (!AscentBalance.IsBrutal(state))
+   types.Add(MapPointType.Shop);
+  types.AddRange([MapPointType.Elite, MapPointType.Unknown, MapPointType.RestSite, MapPointType.Unknown]);
   var points = new List<MapPoint>();
   var start = new MapPoint(3, 0) { PointType = MapPointType.Ancient, CanBeModified = false };
   var last = start;
-  for (int i = 0; i < types.Length; i++)
+  for (int i = 0; i < types.Count; i++)
   {
    var point = new MapPoint(3, i + 1) { PointType = types[i], CanBeModified = false };
    last.AddChildPoint(point);
    points.Add(point);
    last = point;
   }
-  var boss = new MapPoint(3, types.Length + 1) { PointType = MapPointType.Boss, CanBeModified = false };
+  var boss = new MapPoint(3, types.Count + 1) { PointType = MapPointType.Boss, CanBeModified = false };
   last.AddChildPoint(boss);
   var saved = new SerializableActMap {
-   GridWidth = 7, GridHeight = types.Length + 1,
+   GridWidth = 7, GridHeight = types.Count + 1,
    StartingPoint = SerializableMapPoint.FromMapPoint(start),
    BossPoint = SerializableMapPoint.FromMapPoint(boss),
    StartMapPointCoords = new List<MapCoord> { points[0].coord }

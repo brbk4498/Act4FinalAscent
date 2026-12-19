@@ -11,7 +11,7 @@ internal static class OptionalModConfig
     private const string Key="classicArtwork";
     private const string Original="Original STS1 art";
     private const string Ai="AI art";
-    private const string Backgrounds="AI backgrounds (C1 / T1)";
+    private const string Backgrounds="AI background (Kiln District)";
     private static Type? _api;
     private static bool _registered;
     private static bool _syncing;

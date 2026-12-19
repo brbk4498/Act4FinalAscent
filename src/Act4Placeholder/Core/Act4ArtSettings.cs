@@ -10,7 +10,7 @@ internal static class Act4ArtSettings
     private static readonly string Prefs=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"SlayTheSpire2","Act4FinalAscent","art-settings.json");
     private static bool _loaded;
     private static bool _preferAi;
-    private static bool _preferAiBackgrounds;
+    private static bool _preferAiBackgrounds = true;
     internal static readonly string[] RequiredAiAssets={
         "champ/Idle.png","champ/Attack.png","champ/Hit.png","champ/clips.json",
         "collector/idle.png","collector/clips.json","automaton/idle.png","automaton/clips.json",
@@ -24,7 +24,7 @@ internal static class Act4ArtSettings
     private static void Load()
     {
         if(_loaded)return;_loaded=true;
-        try{if(File.Exists(Prefs)){string json=File.ReadAllText(Prefs);_preferAi=ParsePreference(json);_preferAiBackgrounds=ParseBackgroundPreference(json)||_preferAi;}}
+        try{if(File.Exists(Prefs)){string json=File.ReadAllText(Prefs);_preferAi=ParsePreference(json);_preferAiBackgrounds=InitialBackgroundPreference(json);}}
         catch(IOException){_preferAi=false;}catch(UnauthorizedAccessException){_preferAi=false;}
     }
     internal static bool HasCompletePack(string root)=>RequiredAiAssets.All(file=>File.Exists(Path.Combine(root,file)));
@@ -35,11 +35,19 @@ internal static class Act4ArtSettings
         try{using var doc=JsonDocument.Parse(json);return doc.RootElement.ValueKind==JsonValueKind.Object && doc.RootElement.TryGetProperty("background_style",out var style) && style.ValueKind==JsonValueKind.String && style.GetString()=="AI";}
         catch(JsonException){return false;}
     }
-    internal static bool HasBackgroundPack(string root)=>File.Exists(Path.Combine(root,"city.png")) && File.Exists(Path.Combine(root,"collector.png"));
+    internal static bool InitialBackgroundPreference(string? json) =>
+        json == null || ParseBackgroundPreference(json) || ParsePreference(json);
+    internal static bool HasBackgroundPack(string root)=>File.Exists(Path.Combine(root,"kiln-district.png")) && File.Exists(Path.Combine(root,"collector-throne.png"));
     internal static bool AiBackgroundsAvailable=>HasBackgroundPack(Path.Combine(Root,"ai-art","classicArenas"));
     internal static bool UseAiBackgrounds {get{Load();return _preferAiBackgrounds && AiBackgroundsAvailable;}}
     internal static int Mode=>PreferAi && AiAvailable?2:UseAiBackgrounds?1:0;
-    internal static string BackgroundPathFor(string root,string file,bool preferAi)=>Path.Combine(preferAi && HasBackgroundPack(Path.Combine(root,"ai-art","classicArenas"))?Path.Combine(root,"ai-art"):root,"classicArenas",file);
+    internal static string BackgroundPathFor(string root,string file,bool preferAi)
+    {
+        string kiln = Path.Combine(root, "ai-art", "classicArenas");
+        if (preferAi && HasBackgroundPack(kiln))
+            return Path.Combine(kiln, file == "collector-throne.png" ? file : "kiln-district.png");
+        return Path.Combine(root, "classicArenas", file);
+    }
     internal static string BackgroundPath(string file)=>BackgroundPathFor(Root,file,UseAiBackgrounds);
     internal static string ResolveFor(string root,string folder,string file,bool preferAi)
     {

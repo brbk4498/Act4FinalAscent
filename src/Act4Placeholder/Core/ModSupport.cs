@@ -211,7 +211,6 @@ internal static class ModSupport
 
 	private static readonly HashSet<RunState> Act4BossVictories = new HashSet<RunState>();
 
-	private static readonly HashSet<RunState> BrutalAct4Runs = new HashSet<RunState>();
 
 	private static bool _architectDifficultyChoiceActive;
 
@@ -2947,7 +2946,7 @@ internal static class ModSupport
 
 	internal static bool IsBrutalAct4(RunState? runState)
 	{
-		return runState != null && BrutalAct4Runs.Contains(runState);
+		return AscentBalance.IsBrutal(runState);
 	}
 
 	internal static void RecordArchitectDifficultyChoiceOptions(int normalIndex, int brutalIndex)
@@ -2987,16 +2986,8 @@ internal static class ModSupport
 
 	internal static void SetAct4Brutal(RunState? runState, bool brutal)
 	{
-		if (runState == null)
-		{
-			return;
-		}
-		if (brutal)
-		{
-			BrutalAct4Runs.Add(runState);
-			return;
-		}
-		BrutalAct4Runs.Remove(runState);
+		if (runState != null)
+			AscentBalance.SetBrutal(runState, brutal);
 	}
 
 	internal static async Task JumpToAct3ForTestingAsync(RunState? runState)

@@ -54,12 +54,10 @@ try {
         foreach ($name in @('champ','collector','automaton','architect')) {
             if (!(Test-Path -LiteralPath (Join-Path $package "classicIcons\$name-boss.png") -PathType Leaf)) { throw "Required boss icon missing: $name" }
         }
-        $aiBackgrounds = Join-Path $PSScriptRoot 'artifacts\ai-art\classicArenas'
-        if (Test-Path -LiteralPath $aiBackgrounds) {
-            $aiDestination = Join-Path $package 'ai-art\classicArenas'
-            New-Item -ItemType Directory -Force $aiDestination | Out-Null
-            Copy-Item -LiteralPath (Join-Path $aiBackgrounds 'city.png'),(Join-Path $aiBackgrounds 'collector.png') -Destination $aiDestination
-        }
+        $aiBackgrounds = Join-Path $PSScriptRoot 'assets\kiln-district'
+        $aiDestination = Join-Path $package 'ai-art\classicArenas'
+        New-Item -ItemType Directory -Force $aiDestination | Out-Null
+        Copy-Item -LiteralPath (Join-Path $aiBackgrounds 'kiln-district.png'),(Join-Path $aiBackgrounds 'collector-throne.png') -Destination $aiDestination
         # The package folder is also the Workshop payload. Keep tools and scripts outside it.
         $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt')
         foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {

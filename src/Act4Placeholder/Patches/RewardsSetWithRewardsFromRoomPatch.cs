@@ -45,9 +45,9 @@ internal static class RewardsSetWithRewardsFromRoomPatch
 		int wagerBonus = ArchitectWager.AcceptedHpBonus(val, wagerRoom);
 		if (wagerBonus == 0)
 			return;
-		if (wagerBonus is ArchitectWager.CurrentHpBonusPercent or ArchitectWager.LegacyRareRelicHpBonusPercent)
+		if (wagerBonus >= ArchitectWager.LegacyRareRelicHpBonusPercent)
 			__instance.Rewards.Add(new RelicReward(RelicRarity.Rare, __instance.Player));
-		if (wagerBonus != ArchitectWager.CurrentHpBonusPercent && __instance.Player.Deck.Cards.Any(card => card.IsUpgradable))
+		if (wagerBonus < ArchitectWager.LegacyRelicOnlyHpBonusPercent && __instance.Player.Deck.Cards.Any(card => card.IsUpgradable))
 			__instance.Rewards.Add(new CardUpgradeReward(__instance.Player));
 	}
 }

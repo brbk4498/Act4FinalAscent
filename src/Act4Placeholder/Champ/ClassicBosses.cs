@@ -50,8 +50,11 @@ public abstract class ClassicSummoner : ClassicAnimatedMonster
             if(CombatState.Enemies.Any(c=>c.IsAlive && c.Monster is T minion && minion.SlotIndex==slot))continue;
             var monster=(T)ModelDb.Monster<T>().ToMutable();monster.SlotIndex=slot;
             var creature=await CreatureCmd.Add(monster,CombatState,CombatSide.Enemy);
-            var boss=NCombatRoom.Instance?.GetCreatureNode(Creature);var node=NCombatRoom.Instance?.GetCreatureNode(creature);
-            if(boss!=null && node!=null)
+            var room = NCombatRoom.Instance;
+            var boss=room?.GetCreatureNode(Creature);var node=room?.GetCreatureNode(creature);
+            if (monster is Act4TorchHead && room != null && node != null)
+                CollectorThroneLayout.BindTorch(room, node, slot);
+            else if(boss!=null && node!=null)
             {
                 var position=boss.GlobalPosition+ClassicCreatureLayout.MinionOffset(slot,monster is Act4BronzeOrb);
                 var viewport=node.GetViewportRect();
@@ -70,6 +73,7 @@ public abstract class ClassicSummoner : ClassicAnimatedMonster
 public sealed class Act4Collector : ClassicSummoner
 {
     private int _turn;
+    private Act4TorchHead? _markedTorch;
     protected override string ClassicFolder=>"collector";
     public override int MinInitialHp=>IsBlitz?270:300;
     private int Damage=>IsBlitz?16:20;
@@ -79,14 +83,58 @@ public sealed class Act4Collector : ClassicSummoner
         var fireball=new MoveState("FIREBALL",Fireball,new SingleAttackIntent(()=>Damage));
         var buff=new MoveState("BUFF",Buff,new DefendIntent(),new BuffIntent());
         var debuff=new MoveState("MEGA_DEBUFF",MegaDebuff,new DebuffIntent());
+        var mark = new MoveState("MARK_TORCH", MarkTorch, new DefendIntent(), new MidbossWarningIntent("ACT4_TORCH_MARK_SETUP"));
+        var rally = new MoveState("TORCH_RALLY", TorchRally, new MidbossWarningIntent("ACT4_TORCH_RALLY"));
+        var rallyInterrupted = new MoveState("TORCH_RALLY_INTERRUPTED", TorchRally, new StunIntent());
         var choose=new ConditionalBranchState("CHOOSE");
-        choose.AddState(debuff,()=>_turn==3);
+        choose.AddState(mark,()=>_turn==2 && LivingMinions<Act4TorchHead>()>0);
+        choose.AddState(debuff,()=>_turn==4);
         choose.AddState(spawn,()=>LivingMinions<Act4TorchHead>()<2 && _turn%3==0);
         choose.AddState(buff,()=>_turn%3==2);
         choose.AddState(fireball,()=>true);
-        foreach(var move in new[]{spawn,fireball,buff,debuff})move.FollowUpState=choose;
-        return new MonsterMoveStateMachine(new MonsterState[]{spawn,fireball,buff,debuff,choose},spawn);
+        foreach(var move in new[]{spawn,fireball,buff,debuff,rally,rallyInterrupted})move.FollowUpState=choose;
+        mark.FollowUpState=rally;
+        return new MonsterMoveStateMachine(new MonsterState[]{spawn,fireball,buff,debuff,mark,rally,rallyInterrupted,choose},spawn);
     }
+    private async Task MarkTorch(IReadOnlyList<Creature> _)
+    {
+        _turn++;
+        _markedTorch = LivingTorchHeads().OrderBy(torch => torch.SlotIndex).FirstOrDefault();
+        _markedTorch?.SetMarked(true);
+        await CreatureCmd.GainBlock(Creature, IsBlitz ? 10 : 15, ValueProp.Unpowered, null);
+    }
+
+    private async Task TorchRally(IReadOnlyList<Creature> _)
+    {
+        _turn++;
+        var marked = _markedTorch;
+        _markedTorch = null;
+        if (marked?.Creature.IsAlive != true)
+            return;
+
+        marked.SetMarked(false);
+        await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(), Creature, IsBlitz ? 3 : 4, Creature, null);
+        foreach (var torch in LivingTorchHeads().OrderBy(torch => torch.SlotIndex).ToArray())
+        {
+            if (torch.Creature.IsAlive && CombatState.PlayerCreatures.Any(player => player.IsAlive))
+                await torch.RallyAttack();
+        }
+    }
+
+    private IEnumerable<Act4TorchHead> LivingTorchHeads() =>
+        CombatState.Enemies.Where(enemy => enemy.IsAlive).Select(enemy => enemy.Monster).OfType<Act4TorchHead>();
+
+    public override Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source, bool prevented, float duration)
+    {
+        if (!prevented && Creature.IsAlive && _markedTorch != null && creature == _markedTorch.Creature &&
+            NextMove.Id == "TORCH_RALLY" && MoveStateMachine is { } moves)
+        {
+            _markedTorch = null;
+            SetMoveImmediate((MoveState)moves.States["TORCH_RALLY_INTERRUPTED"], true);
+        }
+        return Task.CompletedTask;
+    }
+
     private async Task Spawn(IReadOnlyList<Creature> _){_turn++;await FillMinions<Act4TorchHead>();}
     private async Task Fireball(IReadOnlyList<Creature> _){_turn++;await Strike(Damage);}
     private async Task Buff(IReadOnlyList<Creature> _)
@@ -108,23 +156,34 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     protected override Vector2 BodyDimensions=>new Vector2(245,396);
     public override int MinInitialHp=>IsBlitz?288:320;
     private int FlailDamage=>IsBlitz?5:7;
-    private int HyperDamage=>IsBlitz?28:40;
+    private int HyperDamage => IsBlitz ? 11 : 15;
+    private int HyperHits => HyperBeamHits(LivingMinions<Act4BronzeOrb>());
+
+    // Two initial orbs each contribute one hit. The core beam always fires once.
+    internal static int HyperBeamHits(int livingOrbs) => 1 + Math.Clamp(livingOrbs, 0, 2);
     public override async Task AfterAddedToRoom(){await base.AfterAddedToRoom();await PowerCmd.Apply<ArtifactPower>(new BlockingPlayerChoiceContext(),Creature,3,Creature,null);}
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var spawn=new MoveState("SPAWN_ORBS",Spawn,new SummonIntent());
-        var flail=new MoveState("FLAIL",Flail,new DynamicMultiAttackIntent(()=>FlailDamage,()=>2));
-        var boost=new MoveState("BOOST",Boost,new DefendIntent(),new BuffIntent());
-        var flail2=new MoveState("FLAIL_SECOND",Flail,new DynamicMultiAttackIntent(()=>FlailDamage,()=>2));
-        var boost2=new MoveState("BOOST_SECOND",Boost,new DefendIntent(),new BuffIntent());
-        var hyper=new MoveState("HYPER_BEAM",HyperBeam,new SingleAttackIntent(()=>HyperDamage));
+        var spawn=new MoveState("SPAWN_ORBS",Spawn,new SummonIntent(),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
+        var flail=new MoveState("FLAIL",Flail,new DynamicMultiAttackIntent(()=>FlailDamage,()=>2),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
+        var boost=new MoveState("BOOST",Boost,new DefendIntent(),new BuffIntent(),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
+        var hyper=new MoveState("HYPER_BEAM",HyperBeam,new DynamicMultiAttackIntent(()=>HyperDamage,()=>HyperHits),
+            new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
         var recover=new MoveState("RECOVER",_=>Task.CompletedTask,new StunIntent());
-        spawn.FollowUpState=flail;flail.FollowUpState=boost;boost.FollowUpState=flail2;flail2.FollowUpState=boost2;boost2.FollowUpState=hyper;hyper.FollowUpState=recover;recover.FollowUpState=flail;
-        return new MonsterMoveStateMachine(new MonsterState[]{spawn,flail,boost,flail2,boost2,hyper,recover},spawn);
+        spawn.FollowUpState=flail;flail.FollowUpState=boost;boost.FollowUpState=hyper;hyper.FollowUpState=recover;recover.FollowUpState=flail;
+        return new MonsterMoveStateMachine(new MonsterState[]{spawn,flail,boost,hyper,recover},spawn);
     }
     private Task Spawn(IReadOnlyList<Creature> _)=>FillMinions<Act4BronzeOrb>();
     private Task Flail(IReadOnlyList<Creature> _)=>Strike(FlailDamage,2);
-    private Task HyperBeam(IReadOnlyList<Creature> _)=>Strike(HyperDamage);
+    private Task HyperBeam(IReadOnlyList<Creature> _)=>Strike(HyperDamage, HyperHits);
+
+    public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source, bool prevented, float duration)
+    {
+        if (!prevented && creature.Monster is Act4BronzeOrb && Creature.IsAlive &&
+            NextMove.Id == "HYPER_BEAM" && !IsPerformingMove &&
+            NCombatRoom.Instance?.GetCreatureNode(Creature) is { } node)
+            await node.RefreshIntents();
+    }
     private async Task Boost(IReadOnlyList<Creature> _)
     {
         await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,IsBlitz?2:3,Creature,null);
@@ -143,10 +202,27 @@ public sealed class Act4TorchHead : ClassicMinion
     protected override Vector2 BodyDimensions=>new Vector2(150,218);
     public override int MinInitialHp=>IsBlitz?28:38;
     private int Damage=>IsBlitz?5:7;
+    private bool _marked;
+    internal Task RallyAttack() => Strike(Damage);
+
+    internal void SetMarked(bool marked)
+    {
+        _marked = marked;
+        if (NextMove.Id is "TACKLE" or "MARKED_TACKLE" && MoveStateMachine is { } moves)
+            SetMoveImmediate((MoveState)moves.States[marked ? "MARKED_TACKLE" : "TACKLE"], true);
+    }
+
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var tackle=new MoveState("TACKLE",_=>Strike(Damage),new SingleAttackIntent(()=>Damage));tackle.FollowUpState=tackle;
-        return new MonsterMoveStateMachine(new[]{tackle},tackle);
+        var tackle=new MoveState("TACKLE",_=>Strike(Damage),new SingleAttackIntent(()=>Damage));
+        var marked = new MoveState("MARKED_TACKLE", _ => Strike(Damage), new SingleAttackIntent(() => Damage),
+            new MidbossWarningIntent("ACT4_TORCH_MARK"));
+        var choose = new ConditionalBranchState("CHOOSE");
+        choose.AddState(marked, () => _marked);
+        choose.AddState(tackle, () => true);
+        tackle.FollowUpState = choose;
+        marked.FollowUpState = choose;
+        return new MonsterMoveStateMachine(new MonsterState[]{tackle,marked,choose},tackle);
     }
 }
 public sealed class Act4BronzeOrb : ClassicMinion
@@ -166,7 +242,15 @@ public sealed class Act4BronzeOrb : ClassicMinion
     }
     private async Task Stasis(IReadOnlyList<Creature> _)
     {
-        var players=CombatState.Players.Where(p=>p.Creature.IsAlive && p.PlayerCombatState!=null).ToArray();if(players.Length==0)return;
+        var candidates = CombatState.Players.Where(p => p.Creature.IsAlive && p.PlayerCombatState is { } piles &&
+            (piles.DrawPile.Cards.Count > 0 || piles.DiscardPile.Cards.Count > 0)).ToArray();
+        if (candidates.Length == 0)
+            return;
+
+        var alreadyCaptured = CombatState.Enemies.Where(enemy => enemy.IsAlive).Select(enemy => enemy.Monster)
+            .OfType<Act4BronzeOrb>().Where(orb => orb._captured != null).Select(orb => orb._captured!.Owner).ToHashSet();
+        var untouched = candidates.Where(player => !alreadyCaptured.Contains(player)).ToArray();
+        var players = untouched.Length > 0 ? untouched : candidates;
         var player=players[RunRng.MonsterAi.NextInt(players.Length)];
         var cards=player.PlayerCombatState!.DrawPile.Cards;
         if(cards.Count==0)cards=player.PlayerCombatState.DiscardPile.Cards;
@@ -194,13 +278,17 @@ internal static class ClassicBossLocalization
         foreach(var boss in new[]{("ACT4_COLLECTOR","The Collector"), ("ACT4_BRONZE_AUTOMATON","Bronze Automaton"), ("ACT4_TORCH_HEAD","Torch Head"), ("ACT4_BRONZE_ORB","Bronze Orb")})
         {
             monsters[boss.Item1+".name"]=boss.Item2;
-            foreach(var move in new[]{("SPAWN","Spawn"),("FIREBALL","Fireball"),("BUFF","Rally"),("MEGA_DEBUFF","Mega Debuff"),("SPAWN_ORBS","Spawn Orbs"),("FLAIL","Flail"),("FLAIL_SECOND","Flail"),("BOOST","Boost"),("BOOST_SECOND","Boost"),("HYPER_BEAM","Hyper Beam"),("RECOVER","Recover"),("TACKLE","Tackle"),("STASIS","Stasis"),("BEAM","Beam"),("SUPPORT_BEAM","Support Beam")})monsters[boss.Item1+".moves."+move.Item1+".title"]=move.Item2;
+            foreach(var move in new[]{("SPAWN","Spawn"),("FIREBALL","Fireball"),("BUFF","Rally"),("MEGA_DEBUFF","Mega Debuff"),("SPAWN_ORBS","Spawn Orbs"),("FLAIL","Flail"),("BOOST","Boost"),("HYPER_BEAM","Hyper Beam"),("RECOVER","Recover"),("TACKLE","Tackle"),("STASIS","Stasis"),("BEAM","Beam"),("SUPPORT_BEAM","Support Beam")})monsters[boss.Item1+".moves."+move.Item1+".title"]=move.Item2;
             if(boss.Item1 is "ACT4_COLLECTOR" or "ACT4_BRONZE_AUTOMATON")
             {
                 encounters[boss.Item1+"_ENCOUNTER.title"]=boss.Item2;
                 encounters[boss.Item1+"_ENCOUNTER.loss"]="{character} was defeated by [gold]{encounter}[/gold].";
             }
         }
+        monsters["ACT4_COLLECTOR.moves.MARK_TORCH.title"] = ModLoc.T("Mark Torch Head", "标记火炬头");
+        monsters["ACT4_COLLECTOR.moves.TORCH_RALLY.title"] = ModLoc.T("Torch Rally", "火炬集结");
+        monsters["ACT4_COLLECTOR.moves.TORCH_RALLY_INTERRUPTED.title"] = ModLoc.T("Torch Rally Interrupted", "火炬集结被打断");
+        monsters["ACT4_TORCH_HEAD.moves.MARKED_TACKLE.title"] = ModLoc.T("Marked Tackle", "标记冲撞");
         LocManager.Instance.GetTable("monsters").MergeWith(monsters);LocManager.Instance.GetTable("encounters").MergeWith(encounters);
     }
 }
