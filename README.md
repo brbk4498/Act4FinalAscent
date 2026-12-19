@@ -100,6 +100,10 @@ foreach ($folder in $folders) {
 
 The ZIP is written to `artifacts\Act4FinalAscent-0.3.49.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 
+## Workshop releases
+
+Use the current [Mega Crit Workshop uploader](https://github.com/megacrit/sts2-mod-uploader/releases) and set both `minBranch` and `maxBranch` to `public-beta` in `workshop.json`. Start each Workshop change note with the mod version and link the exact Slay the Spire 2 Public Beta patch it targets. Include the same game patch link in the GitHub changelog. After uploading, have Steam download the item on `public-beta` and compare the downloaded package with the local release.
+
 ## Test shortcuts
 
 Use a disposable singleplayer run and open the console with backtick.

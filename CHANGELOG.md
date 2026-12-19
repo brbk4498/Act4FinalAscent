@@ -4,6 +4,8 @@ Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAsce
 
 ## 0.3.49 - 2026-12-17
 
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
 - Fixed Final Ascent replacing another mod's fourth-act map and boss.
 - Fixed the Architect victory banner being able to stall the end of a run.
 - Fixed hovering over a power icon before it finishes loading.
