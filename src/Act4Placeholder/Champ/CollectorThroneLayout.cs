@@ -71,6 +71,7 @@ internal sealed class CollectorThroneLayout
         _anchor.Scale = Vector2.One * (layout.Scale * _sourceSize.Y / 1080f);
         glow.Position = backdrop.Position;
         glow.Size = backdrop.Size;
+
     }
 
     internal static void BindCollector(NCombatRoom room, NCreature node, AnimatedSprite2D sprite)
@@ -92,8 +93,8 @@ internal sealed class CollectorThroneLayout
 
     internal static Vector2 TorchPosition(Vector2 viewport, Rect2 arena, int slot)
     {
-        float floor = arena.Position.Y + arena.Size.Y * (slot == 0 ? .62f : .66f);
-        return new Vector2(viewport.X * (slot == 0 ? .50f : .60f), Math.Min(floor, viewport.Y * .72f));
+        float floor = arena.Position.Y + arena.Size.Y * (slot == 0 ? .665f : .69f);
+        return new Vector2(viewport.X * (slot == 0 ? .535f : .635f), Math.Min(floor, viewport.Y * (slot == 0 ? .70f : .735f)));
     }
 
     internal static void BindTorch(NCombatRoom room, NCreature node, int slot)
@@ -115,7 +116,7 @@ internal sealed class CollectorThroneLayout
         });
     }
 
-    private static void FollowViewport(NCreature node, Action align)
+    internal static void FollowViewport(NCreature node, Action align)
     {
         var viewport = node.GetViewport();
         void Reposition() => Callable.From(() =>

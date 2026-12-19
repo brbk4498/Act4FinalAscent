@@ -12,34 +12,45 @@ internal static class ClassicCityBackground
     private static Shader? _firelightShader;
     private static Shader? _kilnShader;
 
+    private const string FlickerShaderFunctions = """
+        float flicker_hash(float time_cell, float seed) {
+            return fract(sin(time_cell * 127.1 + seed * 311.7) * 43758.5453);
+        }
+
+        float flicker_noise(float time, float seed) {
+            float cell = floor(time);
+            float blend = smoothstep(0.0, 1.0, fract(time));
+            return mix(flicker_hash(cell, seed), flicker_hash(cell + 1.0, seed), blend);
+        }
+        """;
+
     private const string KilnShaderCode = """
         shader_type canvas_item;
         render_mode unshaded;
         uniform bool throne = false;
-
-        vec3 animate_arena(sampler2D backdrop, vec2 uv) {
-            vec3 art = texture(backdrop, uv).rgb;
-
-            // Keep the furnace grate and masonry fixed. Move light inside the opening.
-            vec2 opening = (uv - vec2(0.095, 0.603)) / vec2(0.033, 0.111);
-            float fire = 1.0 - smoothstep(0.65, 1.0, length(opening));
-            float hot = smoothstep(0.56, 0.89, art.r) * smoothstep(0.22, 0.49, art.g - art.b);
-            float lick = sin(uv.y * 154.0 + TIME * 13.0 + sin(uv.x * 193.0 - TIME * 5.0) * 1.5);
-            float ember = sin(uv.y * 331.0 + uv.x * 453.0 + TIME * 8.0);
-            art += vec3(1.0, 0.64, 0.23) * hot * fire * (lick * 0.075 + ember * 0.025);
-            return art;
-        }
+        """ + "\n" + FlickerShaderFunctions + "\n" + """
 
         void fragment() {
             vec4 art = texture(TEXTURE, UV);
+            // Sample the painted openings so moving fire stays behind the grate and vent rims.
+            float amber = smoothstep(0.07, 0.19, art.r - art.b)
+                        * smoothstep(0.025, 0.11, art.g - art.b);
+            float heat;
             if (throne) {
-                float hot = smoothstep(0.54, 0.88, art.r) * smoothstep(0.23, 0.46, art.g - art.b);
-                float pulse = sin(TIME * 6.4 + UV.x * 21.0 + UV.y * 15.0) * 0.05
-                            + sin(TIME * 10.8 + UV.y * 33.0) * 0.025;
-                art.rgb += vec3(1.0, 0.66, 0.27) * hot * pulse;
+                heat = amber * 0.085;
             } else {
-                art.rgb = animate_arena(TEXTURE, UV);
+                vec2 hearth = (UV - vec2(0.094, 0.684)) / vec2(0.041, 0.121);
+                heat = amber * (1.0 - smoothstep(0.88, 1.12, length(hearth))) * 0.21;
             }
+            // Rising bands drift sideways independently and change width as the draft varies.
+            float seed = throne ? 39.0 : 14.0;
+            float rise = UV.y * 57.0 + TIME * 2.6;
+            float sway = flicker_noise(rise, seed);
+            float strip = UV.x * 105.0 + sway * 1.7;
+            float tongues = mix(flicker_noise(rise, floor(strip) + seed),
+                                flicker_noise(rise, floor(strip) + seed + 1.0),
+                                smoothstep(0.0, 1.0, fract(strip)));
+            art.rgb += vec3(1.0, 0.54, 0.13) * heat * (tongues - 0.38);
             COLOR = art;
         }
         """;
@@ -58,19 +69,7 @@ internal static class ClassicCityBackground
 
         uniform bool baked_lighting = false;
         varying vec4 layer_tint;
-
-        float hash_cell(vec2 cell) {
-            return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-        }
-
-        float smooth_noise(vec2 position) {
-            vec2 cell = floor(position);
-            vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(position));
-            return mix(
-                mix(hash_cell(cell), hash_cell(cell + vec2(1.0, 0.0)), blend.x),
-                mix(hash_cell(cell + vec2(0.0, 1.0)), hash_cell(cell + vec2(1.0, 1.0)), blend.x),
-                blend.y);
-        }
+        """ + "\n" + FlickerShaderFunctions + "\n" + """
 
         void vertex() {
             layer_tint = COLOR;
@@ -78,11 +77,14 @@ internal static class ClassicCityBackground
 
         void fragment() {
             vec4 art = texture(TEXTURE, UV);
-            // Nearby windows and the floor beneath them share the slow variation.
-            // A finer layer lets individual flames shimmer between gusts.
-            float column = UV.x * 7.0 + UV.y * 1.3;
-            float draft = smooth_noise(vec2(column, TIME * 2.4));
-            float shimmer = smooth_noise(vec2(UV.x * 15.0 - UV.y * 2.0, TIME * 7.1 + column));
+            // Neighbouring light sources vary separately, with smooth transitions between regions.
+            float column = UV.x * 8.0;
+            float left = floor(column);
+            float blend = smoothstep(0.0, 1.0, fract(column));
+            float draft = mix(flicker_noise(TIME * 0.9, left + 51.0),
+                              flicker_noise(TIME * 0.9, left + 52.0), blend);
+            float shimmer = mix(flicker_noise(TIME * 2.1, left + 81.0),
+                                flicker_noise(TIME * 2.1, left + 82.0), blend);
             float flicker = 0.72 + 0.25 * draft + 0.09 * shimmer;
             vec3 light = art.rgb * flicker;
             if (baked_lighting) {
@@ -92,7 +94,7 @@ internal static class ClassicCityBackground
                             * smoothstep(0.05, 0.21, art.g - art.b)
                             * smoothstep(0.36, 0.70, art.r)
                             * smoothstep(0.20, 0.42, art.g / max(art.r, 0.01));
-                light = art.rgb * amber * (0.012 + 0.035 * draft + 0.012 * shimmer);
+                light = art.rgb * amber * (0.006 + 0.020 * draft + 0.007 * shimmer);
             }
             COLOR = vec4(light, art.a) * layer_tint;
         }
@@ -146,8 +148,7 @@ internal static class ClassicCityBackground
             throne = new CollectorThroneLayout(background, baseLayer.Texture,
                 useAiArt ? Texture("collector-throne.png") : null);
         }
-        else
-            baseLayer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        baseLayer.StretchMode = TextureRect.StretchModeEnum.Scale;
         // The painted variant uses its own amber highlights as the light mask.
         var glow = Layer(useAiArt ? style + ".png" : style + "-glow.png");
         glow.Name = "ArenaFirelight";
@@ -155,10 +156,7 @@ internal static class ClassicCityBackground
         background.AddChild(glow);
         if (useAiArt && throne != null)
             background.MoveChild(glow, baseLayer.GetIndex() + 1);
-        if (throne == null)
-            glow.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        else
-            glow.StretchMode = TextureRect.StretchModeEnum.Scale;
+        glow.StretchMode = TextureRect.StretchModeEnum.Scale;
         background.Ready+=()=>{
             // BgContainer's origin is in the middle of combat, not the viewport's corner.
             // FullRect anchors alone therefore draw only in the lower-right quadrant.
@@ -167,7 +165,16 @@ internal static class ClassicCityBackground
                 var parent=background.GetParent() as CanvasItem;
                 var rect=ViewportInParent(background.GetViewportRect(),parent?.GetGlobalTransformWithCanvas()??Transform2D.Identity);
                 background.Position=rect.Position;background.Size=rect.Size;
-                throne?.Fit(rect.Size, baseLayer, glow);
+                if (throne != null)
+                    throne.Fit(rect.Size, baseLayer, glow);
+                else
+                {
+                    var source = baseLayer.Texture.GetSize();
+                    var art = source * Math.Max(rect.Size.X / source.X, rect.Size.Y / source.Y);
+                    // Anchor the floor seam when a wide screen crops the sky and foreground.
+                    baseLayer.Size = glow.Size = art;
+                    baseLayer.Position = glow.Position = (rect.Size - art) * new Vector2(.5f, .625f);
+                }
             }
             Fit();
             var viewport=background.GetViewport();viewport.SizeChanged+=Fit;

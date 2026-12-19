@@ -43,9 +43,9 @@ public sealed class Act4Champ : MonsterModel
     public override bool HasDeathSfx => false;
     public override int MinInitialHp => Blitz ? 378 : 420;
     public override int MaxInitialHp => MinInitialHp;
-    private int SlashDamage => Blitz ? 16 : 18;
+    private int SlashDamage => Blitz ? 19 : 21;
     private int SlapDamage => Blitz ? 10 : 12;
-    private int ExecuteDamage => Blitz ? 9 : 10;
+    private int ExecuteDamage => Blitz ? 10 : 11;
     internal static void EnsureLocalization()
     {
         LocManager.Instance.GetTable("monsters").MergeWith(new Dictionary<string,string>{
@@ -77,6 +77,9 @@ public sealed class Act4Champ : MonsterModel
             string path=Act4ArtSettings.AssetPath("champ",clip.Item1+".png");
             using var image=Image.LoadFromFile(path);
             if(image==null || image.IsEmpty())throw new InvalidDataException("Missing Champ animation: "+path);
+            // The shipped classic sheets include an opaque grayscale oval at the floor line.
+            if (width == 640 && height == 512 && !metadata.Contains("ai-art", StringComparison.OrdinalIgnoreCase))
+                SoftenFloorShadow(image);
             var sheet=ImageTexture.CreateFromImage(image);
             frames.AddAnimation(clip.Item1);frames.SetAnimationSpeed(clip.Item1,clips.GetValueOrDefault("_fps",30));frames.SetAnimationLoop(clip.Item1,clip.Item1=="Idle");
             for(int i=0;i<clips.GetValueOrDefault(clip.Item1,clip.Item2);i++)frames.AddFrame(clip.Item1,new AtlasTexture{Atlas=sheet,Region=new Rect2((i%8)*width,(i/8)*height,width,height)});
@@ -85,9 +88,27 @@ public sealed class Act4Champ : MonsterModel
         node.Visuals.AddChild(_sprite);
         node.Visuals.Body.Visible=false;
         ClassicCreatureLayout.Fit(node,_sprite,"Idle",new Vector2(320,360));
+        ClassicMidbossPartyLayoutPatch.BindEnemy(node, .735f);
         _sprite.AnimationFinished+=()=>{if(GodotObject.IsInstanceValid(_sprite))_sprite.Play("Idle");};
         _sprite.Play("Idle");
     }
+    private static void SoftenFloorShadow(Image image)
+    {
+        image.Convert(Image.Format.Rgba8);
+        var pixels = image.GetData();
+        int width = image.GetWidth();
+        for (int row = 0; row < image.GetHeight(); row++)
+        {
+            if (row % 512 is < 377 or > 423) continue;
+            for (int i = 4 * row * width; i < 4 * (row + 1) * width; i += 4)
+            {
+                if (pixels[i] <= 14 && pixels[i] == pixels[i + 1] && pixels[i] == pixels[i + 2])
+                    pixels[i + 3] = (byte)(pixels[i + 3] * .24f);
+            }
+        }
+        image.SetData(width, image.GetHeight(), false, Image.Format.Rgba8, pixels);
+    }
+
     internal static Vector2 SpriteOrigin(int width,int height,int x,int y)=>new Vector2(width/2f-x,height/2f-y);
     private void Animate(string clip){if(GodotObject.IsInstanceValid(_sprite))_sprite!.Play(clip);}
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()

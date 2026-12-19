@@ -41,14 +41,14 @@ internal static class Act4MidbossDominion
     internal static string Describe(Rule rule) => rule switch
     {
         Rule.Champ => ModLoc.T(
-            "The first time each enemy in a normal fight drops below half HP, it gains [blue]2[/blue] Strength.",
-            "普通战斗中，每个敌人的生命值首次低于一半时，获得 [blue]2[/blue] 点力量。"),
+            "The first time each enemy in a normal fight drops below half HP, it gains [blue]3[/blue] Strength.",
+            "普通战斗中，每个敌人的生命值首次低于一半时，获得 [blue]3[/blue] 点力量。"),
         Rule.Collector => ModLoc.T(
-            "When the first enemy in a normal fight dies, the surviving enemy with the most Max HP gains [blue]3[/blue] Strength.",
-            "普通战斗中，第一个敌人死亡时，最大生命值最高的存活敌人获得 [blue]3[/blue] 点力量。"),
+            "When the first enemy in a normal fight dies, the surviving enemy with the most Max HP gains [blue]4[/blue] Strength.",
+            "普通战斗中，第一个敌人死亡时，最大生命值最高的存活敌人获得 [blue]4[/blue] 点力量。"),
         _ => ModLoc.T(
-            "Enemies start normal fights with [blue]1[/blue] Artifact. At the end of round [blue]2[/blue], enemies with Artifact gain [blue]2[/blue] Strength.",
-            "普通战斗开始时，敌人获得 [blue]1[/blue] 层人工制品。第 [blue]2[/blue] 回合结束时，仍有人工制品的敌人获得 [blue]2[/blue] 点力量。"),
+            "Enemies start normal fights with [blue]1[/blue] Artifact. At the end of round [blue]1[/blue], enemies with Artifact gain [blue]2[/blue] Strength.",
+            "普通战斗开始时，敌人获得 [blue]1[/blue] 层人工制品。第 [blue]1[/blue] 回合结束时，仍有人工制品的敌人获得 [blue]2[/blue] 点力量。"),
     };
 
     internal static bool CrossedHalfHp(decimal currentHp, decimal maxHp, decimal delta) =>
@@ -104,7 +104,7 @@ internal static class Act4MidbossDominion
             if (creature.IsEnemy && combatState != null && ActiveEffects.TryGetValue(combatState, out var effects) &&
                 effects.Rule == Rule.Champ && CrossedHalfHp(creature.CurrentHp, creature.MaxHp, delta) &&
                 effects.AffectedEnemies.Add(creature))
-                __result = GiveStrengthAsync(__result, creature, 2);
+                __result = GiveStrengthAsync(__result, creature, 3);
         }
     }
 
@@ -133,7 +133,7 @@ internal static class Act4MidbossDominion
         {
             await original;
             if (ToughestSurvivor(combatState.Enemies, defeated) is { } survivor)
-                await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(), survivor, 3, null, null);
+                await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(), survivor, 4, null, null);
         }
     }
 
@@ -142,7 +142,7 @@ internal static class Act4MidbossDominion
     {
         private static void Postfix(ICombatState combatState, CombatSide side, ref Task __result)
         {
-            if (side != CombatSide.Enemy || combatState.RoundNumber != 2 ||
+            if (side != CombatSide.Enemy || combatState.RoundNumber != 1 ||
                 !ActiveEffects.TryGetValue(combatState, out var effects) || effects.Rule != Rule.Automaton ||
                 effects.ArtifactChecked)
                 return;

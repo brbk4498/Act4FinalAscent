@@ -2,6 +2,36 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.68 - 2026-12-19
+
+- Increased Champ and Collector attack damage and added an attack to Collector's summon turn.
+- Increased Champ and Collector Dominion Strength bonuses to 3 and 4.
+
+## 0.3.67 - 2026-12-19
+
+- Repositioned players, pets, bosses and summons in the classic midboss arenas. Softened the Champ's floor shadow.
+- Bronze Automaton attacks once when summoning its orbs. In normal Act 4 encounters under its Dominion, enemies that keep Artifact through round one gain 2 Strength.
+
+## 0.3.66 - 2026-12-19
+
+- Redrew the Kiln District arena and Collector's throne. Fire moves behind the furnace grate and inside the throne vents.
+
+## 0.3.65 - 2026-12-19
+
+- Fixed visible flame outlines in the Kiln District tower windows.
+
+## 0.3.64 - 2026-12-19
+
+- Softened the Kiln District tower's window lights.
+
+## 0.3.63 - 2026-12-19
+
+- Made the Kiln District lighting flicker gently at irregular rates, with a livelier furnace.
+
+## 0.3.62 - 2026-12-19
+
+- Added subtle flame movement to the Kiln District torches and furnace.
+
 ## 0.3.61 - 2026-12-19
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

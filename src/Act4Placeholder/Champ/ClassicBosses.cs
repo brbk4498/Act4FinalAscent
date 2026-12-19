@@ -51,18 +51,11 @@ public abstract class ClassicSummoner : ClassicAnimatedMonster
             var monster=(T)ModelDb.Monster<T>().ToMutable();monster.SlotIndex=slot;
             var creature=await CreatureCmd.Add(monster,CombatState,CombatSide.Enemy);
             var room = NCombatRoom.Instance;
-            var boss=room?.GetCreatureNode(Creature);var node=room?.GetCreatureNode(creature);
+            var node=room?.GetCreatureNode(creature);
             if (monster is Act4TorchHead && room != null && node != null)
                 CollectorThroneLayout.BindTorch(room, node, slot);
-            else if(boss!=null && node!=null)
-            {
-                var position=boss.GlobalPosition+ClassicCreatureLayout.MinionOffset(slot,monster is Act4BronzeOrb);
-                var viewport=node.GetViewportRect();
-                float inset = Math.Min(100f, viewport.Size.X * 0.12f);
-                position.X=Math.Clamp(position.X,viewport.GetCenter().X+inset,viewport.End.X-inset);
-                node.GlobalPosition=position;
-                ClassicCreatureLayout.Refresh(node);
-            }
+            else if (node != null && monster is Act4BronzeOrb)
+                ClassicMidbossPartyLayoutPatch.BindEnemy(node, slot == 0 ? .60f : .89f, hovering: true);
         }
     }
     protected async Task Strike(int damage,int hits=1)
@@ -76,10 +69,10 @@ public sealed class Act4Collector : ClassicSummoner
     private Act4TorchHead? _markedTorch;
     protected override string ClassicFolder=>"collector";
     public override int MinInitialHp=>IsBlitz?270:300;
-    private int Damage=>IsBlitz?16:20;
+    private int Damage=>IsBlitz?19:23;
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var spawn=new MoveState("SPAWN",Spawn,new SummonIntent());
+        var spawn=new MoveState("SPAWN",Spawn,new SummonIntent(),new SingleAttackIntent(()=>IsBlitz?6:8));
         var fireball=new MoveState("FIREBALL",Fireball,new SingleAttackIntent(()=>Damage));
         var buff=new MoveState("BUFF",Buff,new DefendIntent(),new BuffIntent());
         var debuff=new MoveState("MEGA_DEBUFF",MegaDebuff,new DebuffIntent());
@@ -135,7 +128,7 @@ public sealed class Act4Collector : ClassicSummoner
         return Task.CompletedTask;
     }
 
-    private async Task Spawn(IReadOnlyList<Creature> _){_turn++;await FillMinions<Act4TorchHead>();}
+    private async Task Spawn(IReadOnlyList<Creature> _){_turn++;await FillMinions<Act4TorchHead>();await Strike(IsBlitz?6:8);}
     private async Task Fireball(IReadOnlyList<Creature> _){_turn++;await Strike(Damage);}
     private async Task Buff(IReadOnlyList<Creature> _)
     {
@@ -164,7 +157,7 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     public override async Task AfterAddedToRoom(){await base.AfterAddedToRoom();await PowerCmd.Apply<ArtifactPower>(new BlockingPlayerChoiceContext(),Creature,3,Creature,null);}
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var spawn=new MoveState("SPAWN_ORBS",Spawn,new SummonIntent(),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
+        var spawn=new MoveState("SPAWN_ORBS",Spawn,new SummonIntent(),new SingleAttackIntent(()=>FlailDamage),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
         var flail=new MoveState("FLAIL",Flail,new DynamicMultiAttackIntent(()=>FlailDamage,()=>2),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
         var boost=new MoveState("BOOST",Boost,new DefendIntent(),new BuffIntent(),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
         var hyper=new MoveState("HYPER_BEAM",HyperBeam,new DynamicMultiAttackIntent(()=>HyperDamage,()=>HyperHits),
@@ -173,7 +166,11 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
         spawn.FollowUpState=flail;flail.FollowUpState=boost;boost.FollowUpState=hyper;hyper.FollowUpState=recover;recover.FollowUpState=flail;
         return new MonsterMoveStateMachine(new MonsterState[]{spawn,flail,boost,hyper,recover},spawn);
     }
-    private Task Spawn(IReadOnlyList<Creature> _)=>FillMinions<Act4BronzeOrb>();
+    private async Task Spawn(IReadOnlyList<Creature> _)
+    {
+        await FillMinions<Act4BronzeOrb>();
+        await Strike(FlailDamage, 1);
+    }
     private Task Flail(IReadOnlyList<Creature> _)=>Strike(FlailDamage,2);
     private Task HyperBeam(IReadOnlyList<Creature> _)=>Strike(HyperDamage, HyperHits);
 

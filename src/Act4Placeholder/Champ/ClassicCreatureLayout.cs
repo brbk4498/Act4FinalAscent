@@ -59,18 +59,63 @@ internal static class ClassicMidbossPartyLayoutPatch
 {
     private static void Postfix(List<NCreature> creatureNodes)
     {
-        var state = RunManager.Instance?.DebugOnlyGetState();
-        if (state?.Players.Count <= 1 ||
-            state?.CurrentRoom is not CombatRoom { Encounter: ClassicMidbossEncounter } ||
-            creatureNodes.Count == 0)
+        if (RunManager.Instance?.DebugOnlyGetState()?.CurrentRoom is not CombatRoom { Encounter: ClassicMidbossEncounter })
             return;
 
-        float left = creatureNodes.Min(node => node.Position.X + node.Visuals.Bounds.Position.X);
-        float right = creatureNodes.Max(node => node.Position.X + node.Visuals.Bounds.Position.X +
-            node.Visuals.Bounds.Size.X);
-        // Shift the native formation as a group so pets stay with their players.
-        float shift = Math.Max(0f, Math.Min(-585f - left, -105f - right));
-        foreach (var node in creatureNodes)
-            node.Position += Vector2.Right * shift;
+        // Keep the native front/back order and draw order, including each player's pets.
+        var rows = creatureNodes.Where(n => n.Entity.IsPlayer)
+            .GroupBy(n => n.Position.Y).OrderBy(row => row.Key)
+            .Select(row => row.OrderBy(n => n.Position.X)
+                .SelectMany(player => creatureNodes.Where(n => n == player ||
+                    n.Entity.IsPet && n.Entity.PetOwner == player.Entity.Player))
+                .ToArray()).ToArray();
+        if (rows.Length == 0)
+            return;
+        float Width(NCreature n) => Math.Max(175f, n.Visuals.Bounds.Size.X);
+        const float gap = 24f;
+        var widths = rows.Select(row => row.Sum(Width) + (row.Length - 1) * gap).ToArray();
+        float widest = widths.Max();
+        for (int r = 0; r < rows.Length; r++)
+        {
+            float cursor = -widths[r] / 2f;
+            foreach (var node in rows[r])
+            {
+                float width = Width(node);
+                float offset = cursor + width / 2f - node.Visuals.Bounds.GetRect().GetCenter().X;
+                cursor += width + gap;
+                bool back = r < rows.Length - 1;
+                Bind(node, view =>
+                {
+                    float scale = Math.Min(Math.Min(view.Y / 1080f, view.X / 1920f), view.X * .36f / widest);
+                    float center = rows.Length == 1 ? .30f : back ? .277f : .308f;
+                    float baseline = rows.Length == 1 ? .705f : back ? .676f : .745f;
+                    return (new Vector2(view.X * center + offset * scale, view.Y * baseline), scale);
+                });
+            }
+        }
+    }
+
+    internal static void Bind(NCreature node, Func<Vector2,(Vector2 Position,float Scale)> placement)
+    {
+        CollectorThroneLayout.FollowViewport(node, () =>
+        {
+            if (node.GetParent() is not CanvasItem parent) return;
+            var view = node.GetViewportRect();
+            var (position, scale) = placement(view.Size);
+            var transform = parent.GetGlobalTransformWithCanvas();
+            node.Position = transform.AffineInverse() * (view.Position + position);
+            node.Scale = Vector2.One * (scale / transform.X.Length());
+        });
+    }
+
+    internal static void BindEnemy(NCreature node, float horizontal, bool hovering = false)
+    {
+        Bind(node, view =>
+        {
+            float scale = Math.Min(view.Y / 1080f, view.X / 1920f);
+            float y = view.Y * .705f;
+            if (hovering) y -= 80f * scale;
+            return (new Vector2(view.X * horizontal, y), scale);
+        });
     }
 }
