@@ -275,14 +275,14 @@ internal static class ClassicBossLocalization
     {
         Act4Champ.EnsureLocalization();
         var monsters=new Dictionary<string,string>();var encounters=new Dictionary<string,string>();
-        foreach(var boss in new[]{("ACT4_COLLECTOR","The Collector"), ("ACT4_BRONZE_AUTOMATON","Bronze Automaton"), ("ACT4_TORCH_HEAD","Torch Head"), ("ACT4_BRONZE_ORB","Bronze Orb")})
+        foreach(var boss in new[]{("ACT4_COLLECTOR",ModLoc.T("The Collector","收藏家")), ("ACT4_BRONZE_AUTOMATON",ModLoc.T("Bronze Automaton","铜制机械人偶")), ("ACT4_TORCH_HEAD",ModLoc.T("Torch Head","火炬头")), ("ACT4_BRONZE_ORB",ModLoc.T("Bronze Orb","铜制球体"))})
         {
             monsters[boss.Item1+".name"]=boss.Item2;
-            foreach(var move in new[]{("SPAWN","Spawn"),("FIREBALL","Fireball"),("BUFF","Rally"),("MEGA_DEBUFF","Mega Debuff"),("SPAWN_ORBS","Spawn Orbs"),("FLAIL","Flail"),("BOOST","Boost"),("HYPER_BEAM","Hyper Beam"),("RECOVER","Recover"),("TACKLE","Tackle"),("STASIS","Stasis"),("BEAM","Beam"),("SUPPORT_BEAM","Support Beam")})monsters[boss.Item1+".moves."+move.Item1+".title"]=move.Item2;
+            foreach(var move in new[]{("SPAWN",ModLoc.T("Spawn","召唤")),("FIREBALL",ModLoc.T("Fireball","火球")),("BUFF",ModLoc.T("Rally","集结")),("MEGA_DEBUFF",ModLoc.T("Mega Debuff","强力弱化")),("SPAWN_ORBS",ModLoc.T("Spawn Orbs","召唤球体")),("FLAIL",ModLoc.T("Flail","乱击")),("BOOST",ModLoc.T("Boost","强化")),("HYPER_BEAM",ModLoc.T("Hyper Beam","超级光束")),("RECOVER",ModLoc.T("Recover","恢复")),("TACKLE",ModLoc.T("Tackle","冲撞")),("STASIS",ModLoc.T("Stasis","静滞")),("BEAM",ModLoc.T("Beam","光束")),("SUPPORT_BEAM",ModLoc.T("Support Beam","支援光束"))})monsters[boss.Item1+".moves."+move.Item1+".title"]=move.Item2;
             if(boss.Item1 is "ACT4_COLLECTOR" or "ACT4_BRONZE_AUTOMATON")
             {
                 encounters[boss.Item1+"_ENCOUNTER.title"]=boss.Item2;
-                encounters[boss.Item1+"_ENCOUNTER.loss"]="{character} was defeated by [gold]{encounter}[/gold].";
+                encounters[boss.Item1+"_ENCOUNTER.loss"]=ModLoc.T("{character} was defeated by [gold]{encounter}[/gold].","{character}被[gold]{encounter}[/gold]击败了。");
             }
         }
         monsters["ACT4_COLLECTOR.moves.MARK_TORCH.title"] = ModLoc.T("Mark Torch Head", "标记火炬头");

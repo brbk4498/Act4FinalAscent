@@ -330,7 +330,7 @@ internal static class SingleplayerRunSlotsPatches
 			MouseDefaultCursorShape = Control.CursorShape.PointingHand,
 			CustomMinimumSize = new Vector2(86f, 36f),
 			Size = new Vector2(86f, 36f),
-			TooltipText = "Close"
+			TooltipText = ModLoc.T("Close", "关闭")
 		};
 		val.SetAnchorsPreset(Control.LayoutPreset.TopRight, false);
 		val.Position = new Vector2(-96f, -60f);
@@ -343,7 +343,7 @@ internal static class SingleplayerRunSlotsPatches
 		((Node)val).AddChild(val2, false, Node.InternalMode.Disabled);
 		Label val3 = new Label
 		{
-			Text = "CLOSE",
+			Text = ModLoc.T("CLOSE", "关闭"),
 			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
 			MouseFilter = Control.MouseFilterEnum.Ignore

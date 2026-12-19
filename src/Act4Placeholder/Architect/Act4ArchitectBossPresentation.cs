@@ -979,14 +979,14 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 		// YES button (left).
 		var yesBtn = new Button();
-		yesBtn.Text = "YES  (300g)";
+		yesBtn.Text = ModLoc.T("YES  (300g)", "购买（300金币）");
 		yesBtn.Position = new Vector2(14f, 52f);
 		yesBtn.Size = new Vector2(140f, 34f);
 		panel.AddChild(yesBtn);
 
 		// NO button (right).
 		var noBtn = new Button();
-		noBtn.Text = "NO";
+		noBtn.Text = ModLoc.T("NO", "不用");
 		noBtn.Position = new Vector2(186f, 52f);
 		noBtn.Size = new Vector2(140f, 34f);
 		panel.AddChild(noBtn);

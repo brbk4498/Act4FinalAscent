@@ -9,9 +9,9 @@ internal static class OptionalModConfig
 {
     private const string ModId="Act4FinalAscent";
     private const string Key="classicArtwork";
-    private const string Original="Original STS1 art";
-    private const string Ai="AI art";
-    private const string Backgrounds="AI background (Kiln District)";
+    private static string Original="Original STS1 art";
+    private static string Ai="AI art";
+    private static string Backgrounds="AI background (Kiln District)";
     private static Type? _api;
     private static bool _registered;
     private static bool _syncing;
@@ -35,6 +35,9 @@ internal static class OptionalModConfig
         if(api==null || entryType==null || enumType==null)return false;
         try
         {
+            Original=ModLoc.T("Original STS1 art","初代原版美术");
+            Ai=ModLoc.T("AI art","AI美术");
+            Backgrounds=ModLoc.T("AI background (Kiln District)","AI背景（窑炉区）");
             var register=api.GetMethod("Register",BindingFlags.Public|BindingFlags.Static,null,
                 new[]{typeof(string),typeof(string),entryType.MakeArrayType()},null);
             var setter=api.GetMethod("SetValue",BindingFlags.Public|BindingFlags.Static,null,
@@ -44,13 +47,13 @@ internal static class OptionalModConfig
             void Set(string name,object value)=>(entryType.GetProperty(name)
                 ?? throw new MissingMemberException(entryType.FullName,name)).SetValue(entry,value);
             Set("Key",Key);
-            Set("Label","Classic boss & arena artwork");
+            Set("Label",ModLoc.T("Classic boss & arena artwork","经典首领与场景美术"));
             Set("Type",Enum.Parse(enumType,"Dropdown"));
             Set("Options",Act4ArtSettings.AiAvailable?new[]{Original,Backgrounds,Ai}:Act4ArtSettings.AiBackgroundsAvailable?new[]{Original,Backgrounds}:new[]{Original});
             Set("DefaultValue",Current);
             Set("Description",Act4ArtSettings.AiAvailable || Act4ArtSettings.AiBackgroundsAvailable
-                ?"Cosmetic only, saved on this device. Applies to the next encounter."
-                :"Original art is active. AI art requires the approved, finished animation pack.");
+                ?ModLoc.T("Cosmetic only, saved on this device. Applies to the next encounter.","仅影响外观，保存在本设备上。下次遭遇时生效。")
+                :ModLoc.T("Original art is active. AI art requires the approved, finished animation pack.","当前使用原版美术。AI美术需要完整的动画资源包。"));
             Set("OnChanged",new Action<object>(value=>{
                 if(_syncing)return;
                 string? selected=value as string;

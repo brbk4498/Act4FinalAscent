@@ -17,7 +17,12 @@ try {
         try { [Reflection.AssemblyName]::GetAssemblyName($_.FullName) | Out-Null; $true } catch { $false }
     } | ForEach-Object { '/r:"' + $_.FullName + '"' }
     $sources = Get-ChildItem src -Recurse -Filter '*.cs' | ForEach-Object { '"' + $_.FullName + '"' }
-    @('/out:"artifacts\Act4FinalAscent.dll"') + $refs + $sources | Set-Content -Encoding utf8 test_build\current.rsp
+    $chineseResources = foreach ($locale in @('zhs','zht')) {
+        Get-ChildItem (Join-Path $PSScriptRoot "pack\Act4Placeholder\localization\$locale") -File |
+            Where-Object { $_.Extension -in '.json','.txt' } |
+            ForEach-Object { '/resource:"' + $_.FullName + '",Act4Localization.' + $locale + '.' + $_.Name }
+    }
+    @('/out:"artifacts\Act4FinalAscent.dll"') + $refs + $chineseResources + $sources | Set-Content -Encoding utf8 test_build\current.rsp
     & $dotnet $compiler /noconfig /nostdlib+ /target:library /langversion:preview /nullable:enable /warnaserror+ /unsafe /optimize+ '@test_build\current.rsp' *> test_build\compile.log
     if ($LASTEXITCODE -ne 0) { Get-Content test_build\compile.log; throw 'Compilation failed.' }
     Write-Host 'Compiled successfully; warnings are in test_build/compile.log.'
@@ -44,6 +49,7 @@ try {
         Copy-Item artifacts\Act4FinalAscent.dll,Act4FinalAscent.json -Destination $package
         Copy-Item -LiteralPath $AssetPack -Destination (Join-Path $package 'Act4FinalAscent.pck')
         Copy-Item -LiteralPath LICENSE -Destination (Join-Path $package 'LICENSE.txt')
+        Copy-Item -LiteralPath OPENCC-LICENSE.txt -Destination (Join-Path $package 'OPENCC-LICENSE.txt')
         foreach ($folder in @('champ','collector','automaton','torchHead','bronzeOrb','classicIcons','classicArenas')) {
             $sourceAssets = Join-Path $PSScriptRoot "artifacts\$folder"
             if (!(Test-Path -LiteralPath $sourceAssets -PathType Container)) { throw "Local classic-boss assets missing: $sourceAssets" }
@@ -59,7 +65,7 @@ try {
         New-Item -ItemType Directory -Force $aiDestination | Out-Null
         Copy-Item -LiteralPath (Join-Path $aiBackgrounds 'kiln-district.png'),(Join-Path $aiBackgrounds 'collector-throne.png') -Destination $aiDestination
         # The package folder is also the Workshop payload. Keep tools and scripts outside it.
-        $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt')
+        $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt','OPENCC-LICENSE.txt')
         foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {
             $relative = $file.FullName.Substring($package.Length).TrimStart('\')
             $allowedArt = $relative -match '^(champ|collector|automaton|torchHead|bronzeOrb|classicIcons|classicArenas|ai-art\\classicArenas)\\[^\\]+\.(png|json)$'

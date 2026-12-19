@@ -1013,15 +1013,15 @@ internal static class UnifiedSavePathPatches
 	private static VBoxContainer CreateArtStyleSelector()
 	{
 		var content = new VBoxContainer { Name="Act4ArtStyle", MouseFilter=Control.MouseFilterEnum.Ignore };
-		var title = new Label { Text="Boss & arena artwork", MouseFilter=Control.MouseFilterEnum.Ignore };
+		var title = new Label { Text=ModLoc.T("Boss & arena artwork", "首领与场景美术"), MouseFilter=Control.MouseFilterEnum.Ignore };
 		title.AddThemeFontSizeOverride("font_size",14);
 		title.AddThemeColorOverride("font_color",new Color(0.96f,0.96f,0.9f));
 		content.AddChild(title);
 		bool available=Act4ArtSettings.AiAvailable;
 		var choice = new OptionButton { Name="ArtStyle", CustomMinimumSize=new Vector2(0,32), SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
-		choice.AddItem("Original STS1 art",0);
-		choice.AddItem("AI background (Kiln District)",1);
-		choice.AddItem("AI models + backgrounds",2);
+		choice.AddItem(ModLoc.T("Original STS1 art", "初代原版美术"),0);
+		choice.AddItem(ModLoc.T("AI background (Kiln District)", "AI背景（窑炉区）"),1);
+		choice.AddItem(ModLoc.T("AI models + backgrounds", "AI模型与背景"),2);
 		choice.SetItemDisabled(1,!Act4ArtSettings.AiBackgroundsAvailable);
 		choice.SetItemDisabled(2,!available);
 		choice.Select(Act4ArtSettings.Mode);
@@ -1029,7 +1029,7 @@ internal static class UnifiedSavePathPatches
 		choice.AddThemeFontSizeOverride("font_size",14);
 		ConfigureCompactDropdown(choice);
 		content.AddChild(choice);
-		var note = new Label { Text=Act4ArtSettings.AiBackgroundsAvailable?"Kiln District applies to all three classic midboss fights.":"Kiln District artwork is unavailable.",AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=Control.MouseFilterEnum.Ignore };
+		var note = new Label { Text=Act4ArtSettings.AiBackgroundsAvailable?ModLoc.T("Kiln District applies to all three classic midboss fights.", "窑炉区背景适用于三场经典中途首领战。"):ModLoc.T("Kiln District artwork is unavailable.", "窑炉区美术资源不可用。"),AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=Control.MouseFilterEnum.Ignore };
 		note.AddThemeFontSizeOverride("font_size",11);
 		note.AddThemeColorOverride("font_color",new Color(0.7f,0.75f,0.8f));
 		content.AddChild(note);
@@ -1037,7 +1037,7 @@ internal static class UnifiedSavePathPatches
 			if(!Act4ArtSettings.TrySetMode((int)index))
 			{
 				choice.Select(Act4ArtSettings.Mode);
-				note.Text="Artwork preference could not be saved. Your previous choice is retained.";
+				note.Text=ModLoc.T("Artwork preference could not be saved. Your previous choice is retained.", "无法保存美术设置，已保留之前的选择。");
 			}
 		};
 		return content;
@@ -1235,7 +1235,7 @@ internal static class UnifiedSavePathPatches
 		string path = Path.Combine(sourceSavesDir, "progress.save");
 		if (!File.Exists(path))
 		{
-			warningText = "Source looks blank or invalid: progress.save is missing.";
+			warningText = ModLoc.T("Source looks blank or invalid: progress.save is missing.", "来源存档似乎为空或无效：缺少 progress.save。");
 			return true;
 		}
 		long length = new FileInfo(path).Length;
@@ -1270,7 +1270,7 @@ internal static class UnifiedSavePathPatches
 
 	private static string CopySaveDataInternal(bool fromVanillaToModded, int sourceProfileId, int destinationProfileId)
 	{
-		if (IsExternalSavePathActive()) return "Save Sync is unavailable while Unified Save Path is active.";
+		if (IsExternalSavePathActive()) return ModLoc.T("Save Sync is unavailable while Unified Save Path is active.", "启用 Unified Save Path 时无法使用存档同步。");
 		// EN: Real file mutation lives here so callers can safely kick it off-thread.
 		//     The order matters more than it first appears: back up destination first, mirror source second,
 		//     then copy files, and only after that refresh profile-facing state.

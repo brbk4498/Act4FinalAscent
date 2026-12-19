@@ -49,18 +49,18 @@ public sealed class Act4Champ : MonsterModel
     internal static void EnsureLocalization()
     {
         LocManager.Instance.GetTable("monsters").MergeWith(new Dictionary<string,string>{
-            ["ACT4_CHAMP.name"]="The Champ",
-            ["ACT4_CHAMP.moves.HEAVY_SLASH.title"]="Heavy Slash",
-            ["ACT4_CHAMP.moves.FACE_SLAP.title"]="Face Slap",
-            ["ACT4_CHAMP.moves.DEFENSIVE_STANCE.title"]="Defensive Stance",
-            ["ACT4_CHAMP.moves.GLOAT.title"]="Gloat",
-            ["ACT4_CHAMP.moves.ANGER.title"]="Anger",
-            ["ACT4_CHAMP.moves.EXECUTE.title"]="Execute",
+            ["ACT4_CHAMP.name"]=ModLoc.T("The Champ","冠军勇士"),
+            ["ACT4_CHAMP.moves.HEAVY_SLASH.title"]=ModLoc.T("Heavy Slash","重斩"),
+            ["ACT4_CHAMP.moves.FACE_SLAP.title"]=ModLoc.T("Face Slap","扇耳光"),
+            ["ACT4_CHAMP.moves.DEFENSIVE_STANCE.title"]=ModLoc.T("Defensive Stance","防御姿态"),
+            ["ACT4_CHAMP.moves.GLOAT.title"]=ModLoc.T("Gloat","得意"),
+            ["ACT4_CHAMP.moves.ANGER.title"]=ModLoc.T("Anger","愤怒"),
+            ["ACT4_CHAMP.moves.EXECUTE.title"]=ModLoc.T("Execute","处决"),
             ["ACT4_CHAMP.moves.TELEGRAPHED_EXECUTE.title"]=ModLoc.T("Execute","处决")});
         MidbossWarningIntent.EnsureLocalization();
         LocManager.Instance.GetTable("encounters").MergeWith(new Dictionary<string,string>{
-            ["ACT4_CHAMP_ENCOUNTER.title"]="The Champ",
-            ["ACT4_CHAMP_ENCOUNTER.loss"]="{character} was defeated by [gold]{encounter}[/gold]."});
+            ["ACT4_CHAMP_ENCOUNTER.title"]=ModLoc.T("The Champ","冠军勇士"),
+            ["ACT4_CHAMP_ENCOUNTER.loss"]=ModLoc.T("{character} was defeated by [gold]{encounter}[/gold].","{character}被[gold]{encounter}[/gold]击败了。")});
     }
     public override async Task AfterAddedToRoom()
     {

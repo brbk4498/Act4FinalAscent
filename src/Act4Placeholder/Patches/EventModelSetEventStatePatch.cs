@@ -46,8 +46,6 @@ internal static class EventModelSetEventStatePatch
 
 	private const string FirstArchitectDialogueOptionKeySuffix = ".dialogue.0";
 
-	private const string ProceedSpeechText = "I'll spare you for now...";
-
 	private static void Prefix(EventModel __instance, ref IEnumerable<EventOption> eventOptions)
 	{
 		try
@@ -178,7 +176,7 @@ internal static class EventModelSetEventStatePatch
 		{
 			return;
 		}
-		NSpeechBubbleVfx? bubble = NSpeechBubbleVfx.Create(ProceedSpeechText, speaker, 5.0, VfxColor.Blue);
+		NSpeechBubbleVfx? bubble = NSpeechBubbleVfx.Create(ModLoc.T("I'll spare you for now...", "这次暂且饶你一命……"), speaker, 5.0, VfxColor.Blue);
 		if (bubble != null)
 		{
 			NCombatRoom.Instance?.CombatVfxContainer?.AddChild(bubble);

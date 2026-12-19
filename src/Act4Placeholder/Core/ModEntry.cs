@@ -307,6 +307,7 @@ public static class ModEntry
 		Act4Logger.Info("Patching Group 1: Main Menu UI (SaveSync + RunSlots)");
 
 		if (TryPatch(harmony, typeof(Act4NativeBannerPatch), "UI - native Act 4 banner title")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ChineseLocalizationPatch), "Localization - Chinese text")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectJudgmentBadgePatch), "UI - Architect Judgment badge")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ModConflictWarningPatch), "Compatibility warning - NMainMenu._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(UnifiedSavePathPatches).GetNestedType("NMainMenuReadyPatch", BindingFlags.NonPublic | BindingFlags.Static), "SaveSync - NMainMenu._Ready")) success++; else fail++;

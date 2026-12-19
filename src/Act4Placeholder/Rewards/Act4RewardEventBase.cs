@@ -113,7 +113,7 @@ public abstract class Act4RewardEventBase : EventModel
 	protected async Task DuplicateChosenCardAsync()
 	{
 		if (((EventModel)this).Owner == null) return;
-		CardSelectorPrefs prefs = new CardSelectorPrefs(PlainText("Choose a card to Duplicate"), 1);
+		CardSelectorPrefs prefs = new CardSelectorPrefs(PlainText(ModLoc.T("Choose a card to Duplicate", "选择一张牌进行复制")), 1);
 		IEnumerable<CardModel> cards = await CardSelectCmd.FromDeckGeneric(((EventModel)this).Owner, prefs, (c => (int)c.Type != 6), (Func<CardModel, int>?)null);
 		CardModel? card = cards.FirstOrDefault();
 		if (card == null) return;

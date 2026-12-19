@@ -69,6 +69,39 @@ internal static class ModeIntegrationChecks
    Check(monsters.Keys.Count(key => key.StartsWith("LINKED_SHADOW_FOOL.", StringComparison.Ordinal)) == 4,
        $"{locale} has Shadow Fool's name and all three moves");
   }
+  var modAssembly = Assembly.LoadFrom(Path.GetFullPath(modPath));
+  foreach (string locale in new[] { "zhs", "zht" })
+  {
+  var tables = new Dictionary<string, MegaCrit.Sts2.Core.Localization.LocTable>();
+  foreach (string filePath in Directory.GetFiles(Path.Combine(root, "eng"), "*.json"))
+  {
+   string file = Path.GetFileName(filePath);
+   var english = ReadTable("eng", file);
+   var translated = ReadTable(locale, file);
+   using var resource = modAssembly.GetManifestResourceStream($"Act4Localization.{locale}.{file}");
+   var placeholders = new System.Text.RegularExpressions.Regex(@"\{[^{}]+\}");
+   bool matches = english.All(entry => translated.TryGetValue(entry.Key, out var text) &&
+    placeholders.Matches(entry.Value).Select(match => match.Value).OrderBy(value => value)
+     .SequenceEqual(placeholders.Matches(text).Select(match => match.Value).OrderBy(value => value)));
+   Check(matches && resource != null,
+    $"{locale} contains and embeds every Final Ascent {file} entry");
+   string name = Path.GetFileNameWithoutExtension(file);
+   tables[name] = new MegaCrit.Sts2.Core.Localization.LocTable(name, english);
+  }
+  var prefix = modAssembly.GetType("Act4Placeholder.ChineseLocalizationPatch")!.GetMethod("Prefix",
+   BindingFlags.Static | BindingFlags.NonPublic)!;
+  prefix.Invoke(null, new object[] { locale, tables });
+  Check(tables["events"].GetRawText("ACT4_EMPYREAL_CACHE.title") ==
+   ReadTable(locale, "events.json")["ACT4_EMPYREAL_CACHE.title"] &&
+   tables["powers"].GetRawText("ARCHITECT_ADAPTIVE_ARMOR_POWER.title") ==
+   ReadTable(locale, "powers.json")["ARCHITECT_ADAPTIVE_ARMOR_POWER.title"],
+   $"{locale} replaces English fallbacks before language-change callbacks");
+  }
+  var toTraditional = modAssembly.GetType("Act4Placeholder.ModLoc")!.GetMethod("ToTraditional",
+   BindingFlags.Static | BindingFlags.NonPublic)!;
+  string traditional = (string)toTraditional.Invoke(null, new object[] { "首领与场景美术" })!;
+  Check(traditional == "首領與場景美術",
+   "Dynamic Traditional Chinese text converts simplified characters: " + string.Join(",", traditional.Select(c => ((int)c).ToString("X4"))));
  }
  static void AuditConflictWarnings(Assembly mod)
  {

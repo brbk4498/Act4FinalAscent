@@ -4,6 +4,9 @@
 // ZH: 轻量级运行时本地化工具，根据当前游戏语言返回对应翻译，未支持的语言回退至英语。
 //=============================================================================
 using MegaCrit.Sts2.Core.Localization;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
 
 namespace Act4Placeholder;
 
@@ -16,6 +19,7 @@ namespace Act4Placeholder;
 /// </summary>
 internal static class ModLoc
 {
+	private static readonly System.Lazy<Dictionary<char, char>> TraditionalCharacters = new(LoadTraditionalCharacters);
 	private static string Language => LocManager.Instance?.Language ?? "eng";
 
 	/// <summary>True when the current language is Simplified or Traditional Chinese.</summary>
@@ -38,7 +42,8 @@ internal static class ModLoc
 	{
 		return Language switch
 		{
-			"zhs" or "zht" => zhs ?? eng,
+			"zhs"          => zhs ?? eng,
+			"zht"          => zhs == null ? eng : ToTraditional(zhs),
 			"fra"          => fra ?? eng,
 			"deu"          => deu ?? eng,
 			"jpn"          => jpn ?? eng,
@@ -48,5 +53,26 @@ internal static class ModLoc
 			"spa" or "esp" => spa ?? eng,
 			_              => eng,
 		};
+	}
+
+	private static Dictionary<char, char> LoadTraditionalCharacters()
+	{
+		var result = new Dictionary<char, char>();
+		using var stream = typeof(ModLoc).Assembly.GetManifestResourceStream("Act4Localization.zht.characters.txt");
+		if (stream == null) return result;
+		using var reader = new StreamReader(stream, Encoding.UTF8);
+		string pairs = reader.ReadToEnd();
+		for (int i = 0; i + 1 < pairs.Length; i += 2)
+			result[pairs[i]] = pairs[i + 1];
+		return result;
+	}
+
+	internal static string ToTraditional(string text)
+	{
+		var chars = text.ToCharArray();
+		var translations = TraditionalCharacters.Value;
+		for (int i = 0; i < chars.Length; i++)
+			if (translations.TryGetValue(chars[i], out char translated)) chars[i] = translated;
+		return new string(chars);
 	}
 }
