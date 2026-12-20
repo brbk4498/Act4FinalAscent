@@ -2,6 +2,46 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.77 - 2026-12-19
+
+- Restored the Champ's Taunt and original Face Slap debuffs.
+- Increased the Collector's Strength buff and made Bronze Orb Stasis choose randomly among the highest-rarity cards.
+
+## 0.3.76 - 2026-12-19
+
+- Tuned Act 4 normal-fight HP by monster and adjusted the knight trio's HP.
+- Reduced the Empyreal Cache combat buffs in solo and co-op.
+
+## 0.3.75 - 2026-12-19
+
+- Increased classic midboss health and attack damage.
+- Added Dominion effects to the Champ, Collector and Bronze Automaton fights.
+
+## 0.3.74 - 2026-12-19
+
+- Removed the second shop from newly generated Blitz Act 4 routes in solo and co-op.
+
+## 0.3.73 - 2026-12-19
+
+- Updated the Architect map and top-bar icon with a new mask design.
+
+## 0.3.72 - 2026-12-19
+
+- Redrew the Dominion Stone icon and adjusted its canvas to match the size of other relics.
+
+## 0.3.71 - 2026-12-19
+
+- Fixed the Standard top bar showing the wrong boss icon in Act 4.
+
+## 0.3.70 - 2026-12-19
+
+- Fixed the Dominion Stone icon showing the missing-art placeholder.
+
+## 0.3.69 - 2026-12-19
+
+- Increased classic midboss health and damage, strengthened Dominion rules and added a Dominion Stone reminder.
+- Increased Architect health in phases 1–3 and heavy attack damage.
+
 ## 0.3.68 - 2026-12-19
 
 - Increased Champ and Collector attack damage and added an attack to Collector's summon turn.

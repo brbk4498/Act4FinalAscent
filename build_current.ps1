@@ -57,6 +57,7 @@ try {
             New-Item -ItemType Directory -Force $assetDestination | Out-Null
             Get-ChildItem -LiteralPath $sourceAssets -File | Where-Object { $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.json' } | Copy-Item -Destination $assetDestination
         }
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/map-icons/architect-boss.png') -Destination (Join-Path $package 'classicIcons/architect-boss.png') -Force
         foreach ($name in @('champ','collector','automaton','architect')) {
             if (!(Test-Path -LiteralPath (Join-Path $package "classicIcons\$name-boss.png") -PathType Leaf)) { throw "Required boss icon missing: $name" }
         }
@@ -64,8 +65,9 @@ try {
         $aiDestination = Join-Path $package 'ai-art\classicArenas'
         New-Item -ItemType Directory -Force $aiDestination | Out-Null
         Copy-Item -LiteralPath (Join-Path $aiBackgrounds 'kiln-district.png'),(Join-Path $aiBackgrounds 'collector-throne.png') -Destination $aiDestination
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/kiln-district/dominion-stone.png') -Destination $package
         # The package folder is also the Workshop payload. Keep tools and scripts outside it.
-        $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt','OPENCC-LICENSE.txt')
+        $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt','OPENCC-LICENSE.txt','dominion-stone.png')
         foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {
             $relative = $file.FullName.Substring($package.Length).TrimStart('\')
             $allowedArt = $relative -match '^(champ|collector|automaton|torchHead|bronzeOrb|classicIcons|classicArenas|ai-art\\classicArenas)\\[^\\]+\.(png|json)$'

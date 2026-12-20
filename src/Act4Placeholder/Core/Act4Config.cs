@@ -23,11 +23,11 @@ internal static class Act4Config
 	// =========================================================================
 
 	/// EN: Flail Knight HP (1p normal).       | ZH: 连枷骑士HP（1人普通）。
-	internal const int EliteFlailKnightHp    = 145;
+	internal const int EliteFlailKnightHp    = 155;
 	/// EN: Spectral Knight HP (1p normal).    | ZH: 幽灵骑士HP（1人普通）。
-	internal const int EliteSpectralKnightHp = 120;
+	internal const int EliteSpectralKnightHp = 130;
 	/// EN: Magi Knight HP (1p normal).        | ZH: 法术骑士HP（1人普通）。
-	internal const int EliteMagiKnightHp     = 90;
+	internal const int EliteMagiKnightHp     = 100;
 	/// EN: Mecha Knight HP (1p normal), intentionally higher than Soul Nexus. | ZH: 机械骑士HP（1人普通）——刻意高于灵魂枢纽。
 	internal const int EliteMechaKnightHp    = 480;
 	/// EN: Soul Nexus HP (1p normal).         | ZH: 灵魂枢纽HP（1人普通）。
@@ -84,7 +84,7 @@ internal static class Act4Config
 	// =========================================================================
 
 	/// EN: Architect Phase 1 HP for solo (1-player) runs. | ZH: 建筑师一阶段HP（单人）。
-	internal const decimal ArchitectP1SoloHp         = 400m;
+	internal const decimal ArchitectP1SoloHp         = 460m;
 	/// EN: 2-player Phase 1 HP = SoloHp × this.           | ZH: 2人一阶段HP = 单人HP × 本值。
 	internal const decimal ArchitectP1To2pMultiplier  = 2.1m;
 	/// EN: 3p+ Phase 1 HP = SoloHp × playerCount × this. | ZH: 3人以上一阶段HP = 单人HP × 人数 × 本值。
@@ -95,10 +95,10 @@ internal static class Act4Config
 	internal const decimal ArchitectP2HpMultiplier   = 1.67m;
 	/// EN: Phase 3 max HP = Phase1 snapshot × this (800).
 	/// ZH: 三阶段最大HP = 一阶段HP快照 × 本值（800）。
-	internal const decimal ArchitectP3HpMultiplier   = 2.0m;
+	internal const decimal ArchitectP3HpMultiplier   = 1.913043478m;
 	/// EN: Phase 4 max HP = Phase1 snapshot × this (1800).
 	/// ZH: 四阶段最大HP = 一阶段HP快照 × 本值（1800）。
-	internal const decimal ArchitectP4HpMultiplier   = 4.5m;
+	internal const decimal ArchitectP4HpMultiplier   = 3.913043478m;
 
 	// =========================================================================
 	// Section 5: ARCHITECT BOSS DAMAGE
@@ -113,10 +113,10 @@ internal static class Act4Config
 	// =========================================================================
 
 	// -- Heavy-attack (single-target) damage bases ----------------------------
-	internal const int ArchitectP1HeavyDamage = 11;
-	internal const int ArchitectP2HeavyDamage = 16;
-	internal const int ArchitectP3HeavyDamage = 15;
-	internal const int ArchitectP4HeavyDamage = 12;
+	internal const int ArchitectP1HeavyDamage = 12;
+	internal const int ArchitectP2HeavyDamage = 18;
+	internal const int ArchitectP3HeavyDamage = 17;
+	internal const int ArchitectP4HeavyDamage = 13;
 
 	// -- Multi-hit attack per-hit damage bases --------------------------------
 	internal const int ArchitectP1MultiDamage = 3;

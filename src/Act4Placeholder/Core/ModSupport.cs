@@ -2665,6 +2665,21 @@ internal static class ModSupport
 	/// ZH: 为一个第四幕非Boss精英生物设定最终HP。
 	///     公式：上取整(1人普通基础HP × 联机倍率 × 残酷倍率 × 升华倍率)。
 	///     未知怪物（召唤物、杂兵）跳过——建筑师自行管理其召唤物HP。
+    // Keep the selected HP and native co-op scaling, then apply an encounter-specific factor.
+    internal static decimal NormalEncounterHpFactor(MonsterModel monster) => monster switch
+    {
+        DevotedSculptor => 1.8m,
+        Axebot => 1.8m,
+        Fabricator => 1.8m,
+        FrogKnight => 1.8m,
+        GlobeHead => 2.0m,
+        OwlMagistrate => 1.8m,
+        SlimedBerserker => 1.7m,
+        TurretOperator => 2.3m,
+        Zapbot or Stabbot or Guardbot or Noisebot => 1.6m,
+        _ => 2.0m
+    };
+
 	internal static void ScaleAct4Enemy(Creature creature)
 	{
 		if (!creature.IsEnemy || creature.Monster == null)
@@ -2692,8 +2707,8 @@ internal static class ModSupport
 			// Boss room is already filtered out above.
 			if (bossRoomCast == null || (int)((AbstractRoom)bossRoomCast).RoomType != 1) return;
 			// The game's ScaleMonsterHpForMultiplayer already ran; double it to reach
-			// the ~100 HP range expected for Act 4 normals (base game gives ~50 solo).
-			int fallbackHp = Math.Max(1, (int)Math.Ceiling(creature.MaxHp * 2.0m));
+			// the encounter-specific Act 4 target while retaining native co-op scaling.
+			int fallbackHp = Math.Max(1, (int)Math.Ceiling(creature.MaxHp * NormalEncounterHpFactor(creature.Monster)));
 			creature.SetMaxHpInternal((decimal)fallbackHp);
 			creature.SetCurrentHpInternal((decimal)fallbackHp);
 			return;
@@ -2733,12 +2748,12 @@ internal static class ModSupport
 		if (!IsAct4Placeholder(runState)) return;
 		if (!HasAct4WeakestBuff(player)) return;
 
-		// EN: Solo players receive a smaller buff (+4/+4, +2 class bonus) from the Empyreal Cache
-		//     dialogue; co-op weakest players receive the full buff (+8/+8, +4 class bonus).
-		// ZH: 单人玩家获得较少增益（+4/+4，+2职业加成），联机最弱玩家获得完整增益（+8/+8，+4职业加成）。
+		// EN: Solo players receive a smaller buff (+2/+2, +1 class bonus) from the Empyreal Cache
+		//     dialogue; co-op weakest players receive the full buff (+4/+4, +2 class bonus).
+		// ZH: 单人玩家获得较少增益（+2/+2，+1职业加成），联机最弱玩家获得完整增益（+4/+4，+2职业加成）。
 		bool isSolo = ((IReadOnlyCollection<Player>)runState.Players).Count <= 1;
-		decimal strDex = isSolo ? 4m : 8m;
-		decimal classBonus = isSolo ? 2m : 4m;
+		decimal strDex = isSolo ? 2m : 4m;
+		decimal classBonus = isSolo ? 1m : 2m;
 
 		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel?)null, false);
 		await PowerCmd.Apply<DexterityPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel?)null, false);

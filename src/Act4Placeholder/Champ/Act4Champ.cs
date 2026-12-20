@@ -41,11 +41,11 @@ public sealed class Act4Champ : MonsterModel
     protected override string VisualsPath => "res://scenes/creature_visuals/ironclad.tscn";
     private bool Blitz => RunManager.Instance?.DebugOnlyGetState()?.GameMode==GameMode.Blitz;
     public override bool HasDeathSfx => false;
-    public override int MinInitialHp => Blitz ? 378 : 420;
+    public override int MinInitialHp => Blitz ? 495 : 550;
     public override int MaxInitialHp => MinInitialHp;
-    private int SlashDamage => Blitz ? 19 : 21;
+    private int SlashDamage => Blitz ? 24 : 26;
     private int SlapDamage => Blitz ? 10 : 12;
-    private int ExecuteDamage => Blitz ? 10 : 11;
+    private int ExecuteDamage => Blitz ? 13 : 14;
     internal static void EnsureLocalization()
     {
         LocManager.Instance.GetTable("monsters").MergeWith(new Dictionary<string,string>{
@@ -54,6 +54,7 @@ public sealed class Act4Champ : MonsterModel
             ["ACT4_CHAMP.moves.FACE_SLAP.title"]=ModLoc.T("Face Slap","扇耳光"),
             ["ACT4_CHAMP.moves.DEFENSIVE_STANCE.title"]=ModLoc.T("Defensive Stance","防御姿态"),
             ["ACT4_CHAMP.moves.GLOAT.title"]=ModLoc.T("Gloat","得意"),
+            ["ACT4_CHAMP.moves.TAUNT.title"]=ModLoc.T("Taunt","嘲讽"),
             ["ACT4_CHAMP.moves.ANGER.title"]=ModLoc.T("Anger","愤怒"),
             ["ACT4_CHAMP.moves.EXECUTE.title"]=ModLoc.T("Execute","处决"),
             ["ACT4_CHAMP.moves.TELEGRAPHED_EXECUTE.title"]=ModLoc.T("Execute","处决")});
@@ -117,7 +118,8 @@ public sealed class Act4Champ : MonsterModel
         var slap=new MoveState("FACE_SLAP",Slap,new SingleAttackIntent(()=>SlapDamage),new DebuffIntent());
         var stance=new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent());
         var gloat=new MoveState("GLOAT",Gloat,new BuffIntent());
-        var anger = new MoveState("ANGER", Anger, new SingleAttackIntent(() => SlashDamage), new BuffIntent());
+        var taunt=new MoveState("TAUNT",Taunt,new DebuffIntent());
+        var anger = new MoveState("ANGER", Anger, new SingleAttackIntent(() => SlashDamage), new BuffIntent(), new DefendIntent());
         var execute=new MoveState("EXECUTE",Execute,new DynamicMultiAttackIntent(()=>ExecuteDamage,()=>2));
         var telegraphedExecute = new MoveState("TELEGRAPHED_EXECUTE", Execute,
             new DynamicMultiAttackIntent(() => ExecuteDamage, () => 2),
@@ -125,13 +127,14 @@ public sealed class Act4Champ : MonsterModel
         var choose=new ConditionalBranchState("CHOOSE");
         choose.AddState(anger,()=>!_enraged && IsAngerThreshold(Creature.CurrentHp, Creature.MaxHp));
         choose.AddState(execute,()=>_enraged && _cycle%3==0);
+        choose.AddState(taunt,()=>_cycle>0 && _cycle%4==3);
         choose.AddState(slap,()=>_enraged ? _cycle%3==2 : _cycle%5==1);
         choose.AddState(stance,()=>!_enraged && _stances<2 && _cycle%5==2);
         choose.AddState(gloat,()=>!_enraged && _cycle%5==4);
         choose.AddState(slash,()=>true);
-        foreach(var move in new[]{slash,slap,stance,gloat,execute,telegraphedExecute})move.FollowUpState=choose;
+        foreach(var move in new[]{slash,slap,stance,gloat,taunt,execute,telegraphedExecute})move.FollowUpState=choose;
         anger.FollowUpState=telegraphedExecute;
-        return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,anger,execute,telegraphedExecute,choose},slash);
+        return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,taunt,anger,execute,telegraphedExecute,choose},slash);
     }
     private async Task Strike(int damage,int hits=1)
     {
@@ -148,7 +151,17 @@ public sealed class Act4Champ : MonsterModel
     private async Task Slap(IReadOnlyList<Creature> targets)
     {
         await Strike(SlapDamage);
-        foreach(var target in targets){await PowerCmd.Apply<WeakPower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);await PowerCmd.Apply<VulnerablePower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);}
+        foreach(var target in targets){await PowerCmd.Apply<FrailPower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);await PowerCmd.Apply<VulnerablePower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);}
+    }
+    private async Task Taunt(IReadOnlyList<Creature> targets)
+    {
+        _cycle++;
+        foreach (var target in targets)
+        {
+            var context = new BlockingPlayerChoiceContext();
+            await PowerCmd.Apply<WeakPower>(context, target, 2, Creature, null);
+            await PowerCmd.Apply<VulnerablePower>(context, target, 2, Creature, null);
+        }
     }
     private async Task Stance(IReadOnlyList<Creature> _)
     {
@@ -163,6 +176,7 @@ public sealed class Act4Champ : MonsterModel
     private async Task Anger(IReadOnlyList<Creature> _)
     {
         _enraged = true;
+        await CreatureCmd.GainBlock(Creature, 8, ValueProp.Unpowered, null);
         await Strike(SlashDamage);
         _cycle = 0;
         foreach(var power in Creature.Powers.Where(p=>p.Type==PowerType.Debuff).ToArray())await PowerCmd.Remove(power);

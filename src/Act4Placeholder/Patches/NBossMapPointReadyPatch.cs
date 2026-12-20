@@ -40,19 +40,3 @@ internal static class NBossMapPointReadyPatch
 		ClassicMinibossIcons.ApplyTextures(placeholderImage,placeholderOutline,"architect-boss.png");
 	}
 }
-
-[HarmonyPatch(typeof(NBossMapPoint), "RefreshColorInstantly")]
-internal static class ArchitectMapIconColorPatch
-{
-	private static void Postfix(NBossMapPoint __instance)
-	{
-		if (!NBossMapPointReadyPatch.IsArchitectPoint(__instance) ||
-			__instance.GetNodeOrNull<TextureRect>("%PlaceholderImage") is not { Visible: true } icon)
-			return;
-
-		// The original tint is designed for a monochrome silhouette, not full-color artwork.
-		icon.SelfModulate = __instance.State == MapPointState.Untravelable
-			? new Color(0.75f, 0.75f, 0.75f)
-			: Colors.White;
-	}
-}

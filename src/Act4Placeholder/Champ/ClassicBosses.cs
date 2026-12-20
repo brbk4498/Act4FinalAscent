@@ -68,8 +68,8 @@ public sealed class Act4Collector : ClassicSummoner
     private int _turn;
     private Act4TorchHead? _markedTorch;
     protected override string ClassicFolder=>"collector";
-    public override int MinInitialHp=>IsBlitz?270:300;
-    private int Damage=>IsBlitz?19:23;
+    public override int MinInitialHp=>IsBlitz?375:420;
+    private int Damage=>IsBlitz?24:28;
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var spawn=new MoveState("SPAWN",Spawn,new SummonIntent(),new SingleAttackIntent(()=>IsBlitz?6:8));
@@ -117,15 +117,17 @@ public sealed class Act4Collector : ClassicSummoner
     private IEnumerable<Act4TorchHead> LivingTorchHeads() =>
         CombatState.Enemies.Where(enemy => enemy.IsAlive).Select(enemy => enemy.Monster).OfType<Act4TorchHead>();
 
-    public override Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source, bool prevented, float duration)
+    public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source, bool prevented, float duration)
     {
+        if (!prevented && Creature.IsAlive && creature.Monster is Act4TorchHead)
+            await CreatureCmd.GainBlock(Creature, 8, ValueProp.Unpowered, null);
+
         if (!prevented && Creature.IsAlive && _markedTorch != null && creature == _markedTorch.Creature &&
             NextMove.Id == "TORCH_RALLY" && MoveStateMachine is { } moves)
         {
             _markedTorch = null;
             SetMoveImmediate((MoveState)moves.States["TORCH_RALLY_INTERRUPTED"], true);
         }
-        return Task.CompletedTask;
     }
 
     private async Task Spawn(IReadOnlyList<Creature> _){_turn++;await FillMinions<Act4TorchHead>();await Strike(IsBlitz?6:8);}
@@ -134,7 +136,7 @@ public sealed class Act4Collector : ClassicSummoner
     {
         _turn++;await CreatureCmd.GainBlock(Creature,IsBlitz?10:15,ValueProp.Unpowered,null);
         foreach(var ally in CombatState.Enemies.Where(c=>c.IsAlive && (c.Monster is Act4Collector or Act4TorchHead)).ToArray())
-            await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),ally,IsBlitz?1:2,Creature,null);
+            await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),ally,IsBlitz?2:3,Creature,null);
     }
     private async Task MegaDebuff(IReadOnlyList<Creature> targets)
     {
@@ -145,11 +147,12 @@ public sealed class Act4Collector : ClassicSummoner
 }
 public sealed class Act4BronzeAutomaton : ClassicSummoner
 {
+    private bool _orbDominionChecked;
     protected override string ClassicFolder=>"automaton";
     protected override Vector2 BodyDimensions=>new Vector2(245,396);
-    public override int MinInitialHp=>IsBlitz?288:320;
-    private int FlailDamage=>IsBlitz?5:7;
-    private int HyperDamage => IsBlitz ? 11 : 15;
+    public override int MinInitialHp=>IsBlitz?396:440;
+    private int FlailDamage=>IsBlitz?7:9;
+    private int HyperDamage => IsBlitz ? 14 : 18;
     private int HyperHits => HyperBeamHits(LivingMinions<Act4BronzeOrb>());
 
     // Two initial orbs each contribute one hit. The core beam always fires once.
@@ -169,8 +172,23 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     private async Task Spawn(IReadOnlyList<Creature> _)
     {
         await FillMinions<Act4BronzeOrb>();
+        foreach (var orb in CombatState.Enemies.Where(enemy => enemy.IsAlive && enemy.Monster is Act4BronzeOrb).ToArray())
+            await PowerCmd.Apply<ArtifactPower>(new BlockingPlayerChoiceContext(), orb, 1, Creature, null);
         await Strike(FlailDamage, 1);
     }
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
+    {
+        await base.AfterSideTurnEnd(context, side, participants);
+        if (_orbDominionChecked || side != CombatSide.Player || CombatState.RoundNumber < 2 || !Creature.IsAlive)
+            return;
+
+        _orbDominionChecked = true;
+        int protectedOrbs = CombatState.Enemies.Count(enemy =>
+            enemy.IsAlive && enemy.Monster is Act4BronzeOrb && enemy.HasPower<ArtifactPower>());
+        if (protectedOrbs > 0)
+            await PowerCmd.Apply<StrengthPower>(context, Creature, protectedOrbs * 2, Creature, null);
+    }
+
     private Task Flail(IReadOnlyList<Creature> _)=>Strike(FlailDamage,2);
     private Task HyperBeam(IReadOnlyList<Creature> _)=>Strike(HyperDamage, HyperHits);
 
@@ -198,7 +216,7 @@ public sealed class Act4TorchHead : ClassicMinion
     protected override string ClassicFolder=>"torchHead";
     protected override Vector2 BodyDimensions=>new Vector2(150,218);
     public override int MinInitialHp=>IsBlitz?28:38;
-    private int Damage=>IsBlitz?5:7;
+    private int Damage=>IsBlitz?6:8;
     private bool _marked;
     internal Task RallyAttack() => Strike(Damage);
 
@@ -251,9 +269,22 @@ public sealed class Act4BronzeOrb : ClassicMinion
         var player=players[RunRng.MonsterAi.NextInt(players.Length)];
         var cards=player.PlayerCombatState!.DrawPile.Cards;
         if(cards.Count==0)cards=player.PlayerCombatState.DiscardPile.Cards;
-        var card=cards.OrderByDescending(c=>c.Rarity).ThenBy(c=>c.Id.Entry,StringComparer.Ordinal).FirstOrDefault();if(card==null)return;
-        _captured=card;await CardPileCmd.RemoveFromCombat(card);
+        var eligible = cards.OrderBy(c => c.Id.Entry, StringComparer.Ordinal).ToArray();
+        if (eligible.Length == 0)
+            return;
+        int highest = eligible.Max(card => StasisPriority(card.Rarity));
+        var best = eligible.Where(card => StasisPriority(card.Rarity) == highest).ToArray();
+        _captured = best[RunRng.MonsterAi.NextInt(best.Length)];
+        await CardPileCmd.RemoveFromCombat(_captured);
     }
+    internal static int StasisPriority(CardRarity rarity) => rarity switch
+    {
+        CardRarity.Rare => 3,
+        CardRarity.Uncommon => 2,
+        CardRarity.Common => 1,
+        _ => 0
+    };
+
     private async Task Support(IReadOnlyList<Creature> _)
     {
         var boss=CombatState.Enemies.FirstOrDefault(c=>c.IsAlive && c.Monster is Act4BronzeAutomaton);

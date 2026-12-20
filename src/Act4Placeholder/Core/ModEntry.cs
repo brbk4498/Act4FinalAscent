@@ -353,8 +353,9 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ArchitectMapAssetsPatch), "Icons - preload Architect map history icons")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ImageHelperGetRoomIconOutlinePathPatch), "Icons - ImageHelper.GetRoomIconOutlinePath")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NBossMapPointReadyPatch), "Icons - NBossMapPoint._Ready")) success++; else fail++;
-		if (TryPatch(harmony, typeof(ArchitectMapIconColorPatch), "Icons - preserve Architect artwork colors")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectTopBarIconPatch), "Icons - Architect Standard top bar")) success++; else fail++;
+        if (TryPatch(harmony, typeof(ArchitectTopBarRoomPatch), "Icons - Architect top bar room entry")) success++; else fail++;
+        if (TryPatch(harmony, typeof(ArchitectTopBarInitializePatch), "Icons - Architect top bar initialization")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMinibossIconsPatch), "Icons - Classic miniboss map portraits")) success++; else fail++;
         if (TryPatch(harmony, typeof(BlitzAscentIconsPatch), "Icons - Blitz top bar events and Architect")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NMapScreenOpenPatch), "Map - NMapScreen.Open")) success++; else fail++;
@@ -377,6 +378,11 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ClassicDeathAnimationPatch), "Combat - Classic sprite death fade")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicCreatureBoundsPatch), "Combat - Classic creature intent and bounds anchors")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMidbossMusicPatch), "Combat - Classic midboss music")) success++; else fail++;
+        if (TryPatch(harmony, typeof(DominionStone.DisplayPatch), "Dominion stone display")) success++; else fail++;
+        if (TryPatch(harmony, typeof(DominionStone.IconPatch), "Dominion stone icon")) success++; else fail++;
+        if (TryPatch(harmony, typeof(DominionStone.OutlinePatch), "Dominion stone outline")) success++; else fail++;
+        if (TryPatch(harmony, typeof(DominionStone.BigIconPatch), "Dominion stone large icon")) success++; else fail++;
+        if (TryPatch(harmony, typeof(DominionStone.HoverPatch), "Dominion stone description")) success++; else fail++;
 		if (TryPatch(harmony, typeof(Act4MidbossDominion.CombatStartPatch), "Combat - Act 4 Dominion setup")) success++; else fail++;
 		if (TryPatch(harmony, typeof(Act4MidbossDominion.HpChangedPatch), "Combat - Champ Dominion threshold")) success++; else fail++;
 		if (TryPatch(harmony, typeof(Act4MidbossDominion.DeathPatch), "Combat - Collector Dominion first death")) success++; else fail++;

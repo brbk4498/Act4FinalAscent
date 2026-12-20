@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.68 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Fork version: 0.3.77 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -28,7 +28,7 @@ The original project supplies the custom Act 4, multi-phase Architect boss, summ
 
 Only Final Ascent's fourth act uses this Blitz route:
 
-**Ancient → Empyreal Cache → fight → fight → shop → shop → elite → Royal Treasury → rest → Grand Library → Architect.** Brutal Blitz omits the second shop. Solo players can choose a rest site in place of the second shop when it is available.
+**Ancient → Empyreal Cache → fight → fight → shop → elite → Royal Treasury → rest → Grand Library → Architect.** Existing saved routes retain their layout.
 
 Blitz Acts 1–3 retain their native behavior. Standard retains its branching route and original boss values. Shops use native Blitz merchants; combat rewards retain native Blitz rarity rules.
 

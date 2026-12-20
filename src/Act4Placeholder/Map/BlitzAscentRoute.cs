@@ -37,8 +37,6 @@ internal static class BlitzAscentRoute
  internal static BlitzActMap Create(RunState state)
  {
   var types = new List<MapPointType> { MapPointType.Unknown, MapPointType.Monster, MapPointType.Monster, MapPointType.Shop };
-  if (!AscentBalance.IsBrutal(state))
-   types.Add(MapPointType.Shop);
   types.AddRange([MapPointType.Elite, MapPointType.Unknown, MapPointType.RestSite, MapPointType.Unknown]);
   var points = new List<MapPoint>();
   var start = new MapPoint(3, 0) { PointType = MapPointType.Ancient, CanBeModified = false };

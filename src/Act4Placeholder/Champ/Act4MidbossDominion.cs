@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Act4Placeholder;
 
@@ -41,14 +42,14 @@ internal static class Act4MidbossDominion
     internal static string Describe(Rule rule) => rule switch
     {
         Rule.Champ => ModLoc.T(
-            "The first time each enemy in a normal fight drops below half HP, it gains [blue]3[/blue] Strength.",
-            "普通战斗中，每个敌人的生命值首次低于一半时，获得 [blue]3[/blue] 点力量。"),
+            "The first time each enemy in a normal fight drops below half HP, it gains [blue]4[/blue] Strength and [blue]8[/blue] Block. The Champ gains [blue]8[/blue] Block when he becomes Angry.",
+            "普通战斗中，每个敌人的生命值首次低于一半时，获得 [blue]4[/blue] 点力量和 [blue]8[/blue] 点格挡。冠军勇士愤怒时获得 [blue]8[/blue] 点格挡。"),
         Rule.Collector => ModLoc.T(
-            "When the first enemy in a normal fight dies, the surviving enemy with the most Max HP gains [blue]4[/blue] Strength.",
-            "普通战斗中，第一个敌人死亡时，最大生命值最高的存活敌人获得 [blue]4[/blue] 点力量。"),
+            "When the first enemy in a normal fight dies, the surviving enemy with the most Max HP gains [blue]5[/blue] Strength and [blue]12[/blue] Block. The Collector gains [blue]8[/blue] Block whenever a Torch Head dies.",
+            "普通战斗中，第一个敌人死亡时，最大生命值最高的存活敌人获得 [blue]5[/blue] 点力量和 [blue]12[/blue] 点格挡。火炬头死亡时，收藏家获得 [blue]8[/blue] 点格挡。"),
         _ => ModLoc.T(
-            "Enemies start normal fights with [blue]1[/blue] Artifact. At the end of round [blue]1[/blue], enemies with Artifact gain [blue]2[/blue] Strength.",
-            "普通战斗开始时，敌人获得 [blue]1[/blue] 层人工制品。第 [blue]1[/blue] 回合结束时，仍有人工制品的敌人获得 [blue]2[/blue] 点力量。"),
+            "Enemies start normal fights with [blue]1[/blue] Artifact. At the end of round [blue]1[/blue], enemies with Artifact gain [blue]3[/blue] Strength and [blue]8[/blue] Block. Bronze Orbs gain Artifact when summoned. At the end of your next turn, each surviving Orb with Artifact grants the Automaton [blue]2[/blue] Strength.",
+            "普通战斗开始时，敌人获得 [blue]1[/blue] 层人工制品。第 [blue]1[/blue] 回合结束时，仍有人工制品的敌人获得 [blue]3[/blue] 点力量和 [blue]8[/blue] 点格挡。铜球被召唤时获得人工制品。在你的下一回合结束时，每个仍有人工制品的存活铜球使铜制机械人偶获得 [blue]2[/blue] 点力量。"),
     };
 
     internal static bool CrossedHalfHp(decimal currentHp, decimal maxHp, decimal delta) =>
@@ -104,7 +105,7 @@ internal static class Act4MidbossDominion
             if (creature.IsEnemy && combatState != null && ActiveEffects.TryGetValue(combatState, out var effects) &&
                 effects.Rule == Rule.Champ && CrossedHalfHp(creature.CurrentHp, creature.MaxHp, delta) &&
                 effects.AffectedEnemies.Add(creature))
-                __result = GiveStrengthAsync(__result, creature, 3);
+                __result = GiveStrengthAsync(__result, creature, 4);
         }
     }
 
@@ -133,7 +134,10 @@ internal static class Act4MidbossDominion
         {
             await original;
             if (ToughestSurvivor(combatState.Enemies, defeated) is { } survivor)
-                await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(), survivor, 4, null, null);
+            {
+                await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(), survivor, 5, null, null);
+                await CreatureCmd.GainBlock(survivor, 12, ValueProp.Unpowered, null);
+            }
         }
     }
 
@@ -157,7 +161,10 @@ internal static class Act4MidbossDominion
             var context = new BlockingPlayerChoiceContext();
             foreach (var enemy in combatState.Enemies.Where(enemy => enemy.IsAlive &&
                          effects.AffectedEnemies.Contains(enemy) && enemy.HasPower<ArtifactPower>()).ToArray())
-                await PowerCmd.Apply<StrengthPower>(context, enemy, 2, null, null);
+                {
+                await PowerCmd.Apply<StrengthPower>(context, enemy, 3, null, null);
+                await CreatureCmd.GainBlock(enemy, 8, ValueProp.Unpowered, null);
+            }
         }
     }
 
@@ -165,6 +172,9 @@ internal static class Act4MidbossDominion
     {
         await original;
         if (enemy.IsAlive)
+            {
             await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(), enemy, amount, null, null);
+            await CreatureCmd.GainBlock(enemy, 8, ValueProp.Unpowered, null);
+        }
     }
 }

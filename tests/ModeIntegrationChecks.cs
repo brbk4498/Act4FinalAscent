@@ -218,7 +218,7 @@ internal static class ModeIntegrationChecks
  {
   const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
   var expected=new Dictionary<string,Dictionary<string,string[]>>{
-   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"},["TELEGRAPHED_EXECUTE"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"}},
+   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["TAUNT"]=new[]{"DebuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent","DefendIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"},["TELEGRAPHED_EXECUTE"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"}},
    ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent","SingleAttackIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"},["MARK_TORCH"]=new[]{"DefendIntent","MidbossWarningIntent"},["TORCH_RALLY"]=new[]{"MidbossWarningIntent"},["TORCH_RALLY_INTERRUPTED"]=new[]{"StunIntent"}},
    ["Act4BronzeAutomaton"]=new(){["SPAWN_ORBS"]=new[]{"SummonIntent","SingleAttackIntent","MidbossWarningIntent"},["FLAIL"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["BOOST"]=new[]{"DefendIntent","BuffIntent","MidbossWarningIntent"},["HYPER_BEAM"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["RECOVER"]=new[]{"StunIntent"}},
    ["Act4TorchHead"]=new(){["TACKLE"]=new[]{"SingleAttackIntent"},["MARKED_TACKLE"]=new[]{"SingleAttackIntent","MidbossWarningIntent"}},
@@ -501,15 +501,15 @@ internal static class ModeIntegrationChecks
   var map = (BlitzActMap)args[2];
   state.Map = map;
   var expected = new[] {MapPointType.Ancient, MapPointType.Unknown, MapPointType.Monster,
-    MapPointType.Monster, MapPointType.Shop, MapPointType.Shop, MapPointType.Elite, MapPointType.Unknown,
+    MapPointType.Monster, MapPointType.Shop, MapPointType.Elite, MapPointType.Unknown,
     MapPointType.RestSite, MapPointType.Unknown, MapPointType.Boss};
-  Check(map.GetMapPoints().Select(p=>p.PointType).SequenceEqual(expected), "Blitz Ascent contains supplies, two shops, elite, rest and final boss in order");
-  Check(map.GetMapPoints().Count(p=>p.PointType == MapPointType.Shop) == 2, "Two shops are available only in Ascent");
+  Check(map.GetMapPoints().Select(p=>p.PointType).SequenceEqual(expected), "Blitz Ascent contains supplies, one shop, elite, rest and final boss in order");
+  Check(map.GetMapPoints().Count(p=>p.PointType == MapPointType.Shop) == 1, "Blitz Ascent has one shop");
   Check(map.GetMapPoints().Last() == map.BossMapPoint, "Blitz route terminates at its boss");
-  Check(map.GetMapPoints().TakeWhile(p=>p.PointType!=MapPointType.Elite).Count(p=>p.PointType==MapPointType.Shop)==2,"Both Blitz shops precede the first elite");
+  Check(map.GetMapPoints().TakeWhile(p=>p.PointType!=MapPointType.Elite).Count(p=>p.PointType==MapPointType.Shop)==1,"The Blitz shop precedes the first elite");
   Check(map.GetMapPoints().Count(p=>p.PointType==MapPointType.Monster)==2,"Both normal fights exist in the Blitz route");
   var unknownPatch=mod.GetType("Act4Placeholder.HookModifyUnknownMapPointRoomTypesAct4RewardPatch")!.GetMethod("Postfix",BindingFlags.Static|BindingFlags.NonPublic)!;
-  foreach(int row in new[]{1,7,9}) {
+  foreach(int row in new[]{1,6,8}) {
    state.ActFloor=row+1;
    var unknownArgs=new object[]{state,new HashSet<MegaCrit.Sts2.Core.Rooms.RoomType>()};
    unknownPatch.Invoke(null,unknownArgs);
@@ -530,8 +530,8 @@ internal static class ModeIntegrationChecks
   var brutalArgs=new object[]{state,3,new BlitzActMap(state)};
   patch.Invoke(null,brutalArgs);
   var brutal=(BlitzActMap)brutalArgs[2];
-  var brutalExpected=expected.Where((_,i)=>i!=5);
-  Check(brutal.GetMapPoints().Select(p=>p.PointType).SequenceEqual(brutalExpected),"Brutal Blitz skips only the second shop");
+  var brutalExpected=expected;
+  Check(brutal.GetMapPoints().Select(p=>p.PointType).SequenceEqual(brutalExpected),"Brutal Blitz keeps the one-shop route");
   state.Map=new BlitzActMap(SerializableActMap.FromActMap(brutal),state);
   Check(((BlitzActMap)state.Map).GetMapPoints().Select(p=>p.PointType).SequenceEqual(brutalExpected),
     "Brutal Blitz's shorter route survives a save and reload");
@@ -638,7 +638,7 @@ internal static class ModeIntegrationChecks
   var coords=new List<MapCoord>{new(3,1)};
   typeof(RunState).GetField("_visitedMapCoords",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(state,coords);
   var blitzElite=(MapPoint)upcoming.Invoke(null,new object[]{state})!;
-  Check(blitzElite.coord.row==6,"The Cache previews the upcoming Blitz midboss slot");
+  Check(blitzElite.coord.row==5,"The Cache previews the upcoming Blitz midboss slot");
 
   typeof(RunState).GetField("_players",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(state,new List<MegaCrit.Sts2.Core.Entities.Players.Player>());
   state.Map=(ActMap)Activator.CreateInstance(mod.GetType("Act4Placeholder.ShortAct4Map")!,state)!;
@@ -668,15 +668,18 @@ internal static class ModeIntegrationChecks
   var soloPlayer=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player));
   var players=new List<MegaCrit.Sts2.Core.Entities.Players.Player>{soloPlayer};
   playersField.SetValue(state,players);
+  var changedFight=blitzMap.GetPoint(new MapCoord(3,3))!;
+  changedFight.PointType=MapPointType.Shop; // Simulate a previously saved two-shop route.
   var secondShop=(MapPoint)shopSwap.Invoke(null,new object[]{state})!;
   secondShop.PointType=MapPointType.RestSite;
   var swappedMap=new BlitzActMap(SerializableActMap.FromActMap(blitzMap),state);
-  Check(secondShop.coord.row==5 && swappedMap.GetPoint(secondShop.coord)?.PointType==MapPointType.RestSite &&
-   swappedMap.GetPoint(new MapCoord(3,4))?.PointType==MapPointType.Shop &&
+  Check(secondShop.coord.row==4 && swappedMap.GetPoint(secondShop.coord)?.PointType==MapPointType.RestSite &&
+   swappedMap.GetPoint(new MapCoord(3,3))?.PointType==MapPointType.Shop &&
    shopSwap.Invoke(null,new object[]{state})==null,"Solo Blitz can trade only its second pre-elite shop for a saved rest site");
   secondShop.PointType=MapPointType.Shop;
   players.Add(soloPlayer);
-  Check(shopSwap.Invoke(null,new object[]{state})==null,"Co-op Blitz keeps both pre-elite shops");
+  Check(shopSwap.Invoke(null,new object[]{state})==null,"Existing co-op Blitz routes do not offer the solo shop swap");
+  changedFight.PointType=MapPointType.Monster;
   players.Clear();
   coords.Clear();
  }
@@ -723,6 +726,13 @@ internal static class ModeIntegrationChecks
  {
   const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
   const BindingFlags instance=BindingFlags.NonPublic|BindingFlags.Instance;
+  var factor = mod.GetType("Act4Placeholder.ModSupport")!.GetMethod("NormalEncounterHpFactor",flags)!;
+  decimal HpFactor(Type type) => (decimal)factor.Invoke(null,new object[]{RuntimeHelpers.GetUninitializedObject(type)})!;
+  Check(HpFactor(typeof(MegaCrit.Sts2.Core.Models.Monsters.DevotedSculptor)) == 1.8m &&
+        HpFactor(typeof(MegaCrit.Sts2.Core.Models.Monsters.SlimedBerserker)) == 1.7m &&
+        HpFactor(typeof(MegaCrit.Sts2.Core.Models.Monsters.TurretOperator)) == 2.3m &&
+        HpFactor(typeof(MegaCrit.Sts2.Core.Models.Monsters.ScrollOfBiting)) == 2m,
+        "Normal-fight HP factors vary by monster and retain the fallback");
   var dominion=mod.GetType("Act4Placeholder.Act4MidbossDominion")!;
   var supports=dominion.GetMethod("SupportsMode",flags)!;
   Check(Enum.GetValues<GameMode>().All(mode=>(bool)supports.Invoke(null,new object[]{mode})! == (mode is GameMode.Standard or GameMode.Blitz)),
@@ -849,6 +859,13 @@ internal static class ModeIntegrationChecks
   Check(mark.FollowUpState?.Id=="TORCH_RALLY","Collector's mark telegraphs a full player round to stop Torch Rally");
   collectorType.GetField("_turn",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(collector,4);
   Check(cm.States["CHOOSE"].GetNextState(null!,null!)=="MEGA_DEBUFF","Collector's Mega Debuff follows the Torch Rally on turn five");
+  var orbType=mod.GetType("Act4Placeholder.Act4BronzeOrb")!;
+  var priority=orbType.GetMethod("StasisPriority",BindingFlags.Static|BindingFlags.NonPublic)!;
+  int Priority(MegaCrit.Sts2.Core.Entities.Cards.CardRarity rarity)=>(int)priority.Invoke(null,new object[]{rarity})!;
+  Check(Priority(MegaCrit.Sts2.Core.Entities.Cards.CardRarity.Rare) > Priority(MegaCrit.Sts2.Core.Entities.Cards.CardRarity.Uncommon) &&
+        Priority(MegaCrit.Sts2.Core.Entities.Cards.CardRarity.Uncommon) > Priority(MegaCrit.Sts2.Core.Entities.Cards.CardRarity.Common) &&
+        Priority(MegaCrit.Sts2.Core.Entities.Cards.CardRarity.Common) > Priority(MegaCrit.Sts2.Core.Entities.Cards.CardRarity.Curse),
+        "Stasis prioritizes rare playable cards over ordinary and status cards");
   var autoType=mod.GetType("Act4Placeholder.Act4BronzeAutomaton")!;
   var automaton=RuntimeHelpers.GetUninitializedObject(autoType);
   var am=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)autoType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(automaton,null)!;
