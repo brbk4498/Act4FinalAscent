@@ -2,6 +2,14 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.79 - 2026-12-19
+
+- Updated the Architect top-bar icon with a simplified mask design.
+
+## 0.3.78 - 2026-12-19
+
+- Restored the colored Architect icon to the Standard and Blitz top bars.
+
 ## 0.3.77 - 2026-12-19
 
 - Restored the Champ's Taunt and original Face Slap debuffs.

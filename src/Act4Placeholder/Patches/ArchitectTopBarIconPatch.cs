@@ -18,7 +18,7 @@ internal static class ArchitectTopBarIconPatch
         if (!IsArchitectAct(____runState) || ____bossIcon == null)
             return;
 
-        ClassicMinibossIcons.ApplyTextures(____bossIcon, ____bossIconOutline, "architect-boss.png");
+        ClassicMinibossIcons.ApplyTextures(____bossIcon, ____bossIconOutline, "architect-topbar.png");
         ____bossIcon.SelfModulate = Colors.White;
     }
 }
@@ -31,7 +31,7 @@ internal static class ArchitectTopBarRoomPatch
     private static void Postfix(IRunState? ____runState, TextureRect? ____bossIcon, TextureRect? ____bossIconOutline)
     {
         if (ArchitectTopBarIconPatch.IsArchitectAct(____runState) && ____bossIcon != null)
-            ClassicMinibossIcons.ApplyTextures(____bossIcon, ____bossIconOutline, "architect-boss.png");
+            ClassicMinibossIcons.ApplyTextures(____bossIcon, ____bossIconOutline, "architect-topbar.png");
     }
 }
 
@@ -41,6 +41,6 @@ internal static class ArchitectTopBarInitializePatch
     private static void Postfix(IRunState runState, TextureRect? ____bossIcon, TextureRect? ____bossIconOutline)
     {
         if (ArchitectTopBarIconPatch.IsArchitectAct(runState) && ____bossIcon != null)
-            ClassicMinibossIcons.ApplyTextures(____bossIcon, ____bossIconOutline, "architect-boss.png");
+            ClassicMinibossIcons.ApplyTextures(____bossIcon, ____bossIconOutline, "architect-topbar.png");
     }
 }

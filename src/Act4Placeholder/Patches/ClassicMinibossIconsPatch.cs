@@ -26,10 +26,21 @@ internal static class ClassicMinibossIcons
         int height=Math.Clamp((int)Math.Round(sourceSize.Y*ratio),1,extent);
         return new Rect2I((IconCanvasSize-width)/2,(IconCanvasSize-height)/2,width,height);
     }
-    private static Image Normalize(Image source,bool architect)
+    internal static Rect2I TopBarArtworkRect(Vector2I sourceSize)
+    {
+        if (sourceSize.X <= 0 || sourceSize.Y <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sourceSize));
+        // Native question-mark sprite occupies 73 pixels on a 128-pixel canvas.
+        const int extent = 146;
+        double ratio = (double)extent / Math.Max(sourceSize.X, sourceSize.Y);
+        int width = Math.Clamp((int)Math.Round(sourceSize.X * ratio), 1, extent);
+        int height = Math.Clamp((int)Math.Round(sourceSize.Y * ratio), 1, extent);
+        return new Rect2I((IconCanvasSize - width) / 2, (IconCanvasSize - height) / 2, width, height);
+    }
+    private static Image Normalize(Image source,bool architect,bool topBar)
     {
         var used=source.GetUsedRect();
-        var target=ArtworkRectFor(used.Size,architect);
+        var target=topBar ? TopBarArtworkRect(used.Size) : ArtworkRectFor(used.Size,architect);
         using var artwork=source.GetRegion(used);
         artwork.Resize(target.Size.X,target.Size.Y,Image.Interpolation.Lanczos);
         var result=Image.CreateEmpty(IconCanvasSize,IconCanvasSize,false,Image.Format.Rgba8);
@@ -71,7 +82,7 @@ internal static class ClassicMinibossIcons
         if(Textures.TryGetValue(path,out var texture))return texture;
         using var image=Image.LoadFromFile(path);
         if(image==null || image.IsEmpty())throw new InvalidDataException("Missing classic boss map icon: "+path);
-        using var normalized=Normalize(image,file=="architect-boss.png");
+        using var normalized=Normalize(image,file=="architect-boss.png",file=="architect-topbar.png");
         texture=ImageTexture.CreateFromImage(normalized);
         using var mask=Image.CreateFromData(IconCanvasSize,IconCanvasSize,false,Image.Format.Rgba8,OutlinePixels(normalized.GetData(),IconCanvasSize,IconCanvasSize,6));
         mask.GenerateMipmaps();

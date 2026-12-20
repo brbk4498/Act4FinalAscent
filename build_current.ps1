@@ -58,6 +58,7 @@ try {
             Get-ChildItem -LiteralPath $sourceAssets -File | Where-Object { $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.json' } | Copy-Item -Destination $assetDestination
         }
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/map-icons/architect-boss.png') -Destination (Join-Path $package 'classicIcons/architect-boss.png') -Force
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/map-icons/architect-topbar.png') -Destination (Join-Path $package 'classicIcons/architect-topbar.png') -Force
         foreach ($name in @('champ','collector','automaton','architect')) {
             if (!(Test-Path -LiteralPath (Join-Path $package "classicIcons\$name-boss.png") -PathType Leaf)) { throw "Required boss icon missing: $name" }
         }
