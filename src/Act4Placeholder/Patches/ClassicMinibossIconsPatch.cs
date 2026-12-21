@@ -30,8 +30,9 @@ internal static class ClassicMinibossIcons
     {
         if (sourceSize.X <= 0 || sourceSize.Y <= 0)
             throw new ArgumentOutOfRangeException(nameof(sourceSize));
-        // Native question-mark sprite occupies 73 pixels on a 128-pixel canvas.
-        const int extent = 146;
+        // The boss slot itself is smaller than the normal encounter slots.
+        // Fill more of its texture canvas so the symbol remains legible there.
+        const int extent = 240;
         double ratio = (double)extent / Math.Max(sourceSize.X, sourceSize.Y);
         int width = Math.Clamp((int)Math.Round(sourceSize.X * ratio), 1, extent);
         int height = Math.Clamp((int)Math.Round(sourceSize.Y * ratio), 1, extent);
@@ -39,6 +40,16 @@ internal static class ClassicMinibossIcons
     }
     private static Image Normalize(Image source,bool architect,bool topBar)
     {
+        // Ignore almost transparent specks around the generated top-bar art;
+        // GetUsedRect otherwise includes them and shrinks the visible symbol.
+        if (topBar)
+        {
+            source.Convert(Image.Format.Rgba8);
+            var pixels = source.GetData();
+            for (int i = 3; i < pixels.Length; i += 4)
+                if (pixels[i] <= 1) pixels[i] = 0;
+            source.SetData(source.GetWidth(), source.GetHeight(), false, Image.Format.Rgba8, pixels);
+        }
         var used=source.GetUsedRect();
         var target=topBar ? TopBarArtworkRect(used.Size) : ArtworkRectFor(used.Size,architect);
         using var artwork=source.GetRegion(used);
@@ -91,6 +102,36 @@ internal static class ClassicMinibossIcons
     }
     internal static (float Anchor,float Offset) OutlineEdge(bool child,Side side,float anchor,float offset)=>
         child?((side==Side.Left || side==Side.Top)?0f:1f,0f):(anchor,offset);
+    internal static void ResizeTopBarIcon(TextureRect icon, TextureRect? outline, bool enabled)
+    {
+        ResizeTopBarControl(icon, enabled);
+        if (outline != null && outline.GetParent() != icon)
+            ResizeTopBarControl(outline, enabled);
+    }
+    private static void ResizeTopBarControl(TextureRect control, bool enabled)
+    {
+        const string scaleKey = "act4_original_topbar_scale";
+        const string pivotKey = "act4_original_topbar_pivot";
+        if (enabled)
+        {
+            if (!control.HasMeta(scaleKey))
+            {
+                control.SetMeta(scaleKey, control.Scale);
+                control.SetMeta(pivotKey, control.PivotOffset);
+            }
+            control.PivotOffset = control.Size / 2f;
+            // The native question-mark icon is about 46 pixels tall in the
+            // reference Blitz screenshot; 1.5 made this icon about 61 pixels.
+            control.Scale = control.GetMeta(scaleKey).AsVector2() * 1.125f;
+        }
+        else if (control.HasMeta(scaleKey))
+        {
+            control.Scale = control.GetMeta(scaleKey).AsVector2();
+            control.PivotOffset = control.GetMeta(pivotKey).AsVector2();
+            control.RemoveMeta(scaleKey);
+            control.RemoveMeta(pivotKey);
+        }
+    }
     internal static void ApplyTextures(TextureRect icon,TextureRect? outline,string file)
     {
         icon.ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize;

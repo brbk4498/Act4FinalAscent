@@ -801,7 +801,7 @@ internal static class ModeIntegrationChecks
   Check(tall.Size==new Godot.Vector2I(88,176),"Tall custom symbols retain their aspect ratio");
   var fitTopBar=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("TopBarArtworkRect",BindingFlags.Static|BindingFlags.NonPublic)!;
   var topBarRect=(Godot.Rect2I)fitTopBar.Invoke(null,new object[]{new Godot.Vector2I(1000,1000)})!;
-  Check(topBarRect==new Godot.Rect2I(55,55,146,146),"Architect top-bar artwork matches the native question-mark canvas proportions");
+  Check(topBarRect==new Godot.Rect2I(8,8,240,240),"Architect top-bar artwork fills the smaller boss slot");
   var fitRole=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("ArtworkRectFor",BindingFlags.Static|BindingFlags.NonPublic)!;
   var architectRect=(Godot.Rect2I)fitRole.Invoke(null,new object[]{new Godot.Vector2I(1000,1254),true})!;
   Check(architectRect.Size.Y==224 && architectRect.Position.Y==16,"Architect compensates for the smaller native boss-icon slot");

@@ -13,11 +13,13 @@ internal static class BlitzAscentIconsPatch
  private static void Postfix(NBlitzTopBarMapPoint __instance)
  {
   var state = RunManager.Instance?.DebugOnlyGetState();
-  if (!AscentBalance.IsBlitzAscent(state) || !ModSupport.IsAct4Placeholder(state)) return;
   var point = __instance.Point;
   var icon = __instance.GetNodeOrNull<TextureRect>("%Icon");
   var outline = __instance.GetNodeOrNull<TextureRect>("%Outline");
   if (icon == null) return;
+  bool architect = AscentBalance.IsBlitzAscent(state) && ModSupport.IsAct4Placeholder(state) && point == state!.Map.BossMapPoint;
+  ClassicMinibossIcons.ResizeTopBarIcon(icon,outline,architect);
+  if (!AscentBalance.IsBlitzAscent(state) || !ModSupport.IsAct4Placeholder(state)) return;
   if(point.PointType==MapPointType.Elite) {
    ClassicMinibossIcons.Apply(state,point,icon,outline);
    return;
