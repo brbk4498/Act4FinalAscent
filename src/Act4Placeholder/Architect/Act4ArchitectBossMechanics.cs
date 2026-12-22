@@ -1374,8 +1374,9 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private int GetSummonLinkedThornsAmount()
 	{
-		return ModSupport.IsBrutalAct4(GetRunState()) ? 7 : 5;
+		return ShadowThornsAmount(ModSupport.IsBrutalAct4(GetRunState()));
 	}
+	internal static int ShadowThornsAmount(bool brutal) => brutal ? 4 : 3;
 
 	/// EN: Refresh the preview powers that hint the next attack pattern.
 	/// ZH: 刷新用于提示下一类攻击模式的预览能力。

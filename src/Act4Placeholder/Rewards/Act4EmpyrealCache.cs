@@ -156,28 +156,28 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 		if (isSolo && owner != null)
 		{
 			// EN: Single-player: unconditional Empyreal Cache buff. Reuses the weakest-buff
-			//     persistence so ApplyAct4WeakestPlayerBuffAsync applies +2/+2 each combat.
+			//     persistence so ApplyAct4WeakestPlayerBuffAsync applies +3/+3 each combat.
 			// ZH: 单人模式：帝国宝库无条件增益。复用最弱增益持久化机制，
-			//     ApplyAct4WeakestPlayerBuffAsync 每场战斗施加 +2/+2。
+			//     ApplyAct4WeakestPlayerBuffAsync 每场战斗施加 +3/+3。
 			ModSupport.GrantAct4WeakestBuff(owner);
 
 			string classBonusSuffix = BuildClassBonusSuffix(owner, 1);
 			string buffKey = "ACT4_EMPYREAL_CACHE_SOLO_BUFF_NOTIFY";
 			string buffTitle = ModLoc.T("Understood", "明白了", fra: "Compris", deu: "Verstanden", jpn: "了解しました", kor: "이해했습니다", por: "Entendido", rus: "Понятно", spa: "Entendido");
-			string buffDescBase = ModLoc.T("+2 Strength and +2 Dexterity", "+2力量和+2敏捷", fra: "+2 Force et +2 Dextérité", deu: "+2 Stärke und +2 Geschicklichkeit", jpn: "+2力と+2敏捷性", kor: "+2 힘과 +2 민첩성", por: "+2 Força e +2 Destreza", rus: "+2 Сила и +2 Ловкость", spa: "+2 Fuerza y +2 Destreza");
+			string buffDescBase = ModLoc.T("+3 Strength and +3 Dexterity", "+3力量和+3敏捷", fra: "+3 Force et +3 Dextérité", deu: "+3 Stärke und +3 Geschicklichkeit", jpn: "+3力と+3敏捷性", kor: "+3 힘과 +3 민첩성", por: "+3 Força e +3 Destreza", rus: "+3 Сила и +3 Ловкость", spa: "+3 Fuerza y +3 Destreza");
 			string buffDescTrail = ModLoc.T(" will be applied at the start of every Act 4 combat.", "将在每场第四幕战斗开始时生效。", fra: " seront appliqués au début de chaque combat de l'Acte 4.", deu: " werden zu Beginn jedes Kampfes in Akt 4 angewendet.", jpn: "が第4幕の各戦闘開始時に適用されます。", kor: "이(가) 4막의 각 전투 시작 시 적용됩니다.", por: " serão aplicados no início de cada combate do Ato 4.", rus: " будут применяться в начале каждого боя Акта 4.", spa: " se aplicarán al inicio de cada combate del Acto 4.");
 			string buffDesc = buffDescBase + classBonusSuffix + buffDescTrail;
 
 			string bodyBase = ModLoc.T(
-				"The stranger studies you for a long moment, as though measuring what you carry alone. \"To walk this road with no companion takes a different kind of resolve,\" they say quietly. \"Here, something to help you endure what lies ahead.\" You will enter every Act 4 battle with +2 Strength and +2 Dexterity",
-				"陌生人端详了你良久，仿佛在衡量你独自承受了什么。“独行此路需要另一种意志，”他们低声说道。“拿着这个——帮你撑过前方的考验。”你将在每场第四幕战斗中获得+2力量和+2敏捷",
-				fra: "L'étranger vous observe longuement, comme s'il mesurait ce que vous portez seul. \"Parcourir cette route sans compagnon demande une autre sorte de détermination\", dit-il calmement. \"Tenez, pour vous aider à endurer ce qui vous attend.\" Vous entrerez chaque combat de l'Acte 4 avec +2 Force et +2 Dextérité",
-				deu: "Der Fremde betrachtet Sie lange, als würde er abschätzen, was Sie allein tragen. \"Diesen Weg ohne Gefährten zu gehen erfordert eine andere Art von Entschlossenheit\", sagt er leise. \"Hier, etwas, das Ihnen hilft zu bestehen, was vor Ihnen liegt.\" Sie werden jeden Kampf in Akt 4 mit +2 Stärke und +2 Geschicklichkeit beginnen",
-				jpn: "見知らぬ人があなたをじっと見つめ、一人で背負うものを量るかのように言います。「仲間なしにこの道を歩くには別の覚悟が必要だ」と静かに言います。「これを持って——これから先を耐え抜くために。」第4幕の各戦闘に+2力と+2敏捷性で臨みます",
-				kor: "낯선 이가 한참 동안 당신을 살피며, 혼자 짊어진 무게를 가늠하는 듯합니다. \"동료 없이 이 길을 걷는 건 다른 종류의 각오가 필요하지요\"라고 조용히 말합니다. \"여기요, 앞으로의 시련을 견디는 데 도움이 될 겁니다.\" 4막의 모든 전투를 +2 힘과 +2 민첩성으로 시작합니다",
-				por: "O estranho observa você por um longo momento, como se medisse o que você carrega sozinho. \"Trilhar este caminho sem companheiro exige um tipo diferente de determinação\", diz ele calmamente. \"Tome, algo para ajudá-lo a suportar o que está por vir.\" Você entrará em cada combate do Ato 4 com +2 Força e +2 Destreza",
-				rus: "Незнакомец долго изучает вас, словно оценивая то, что вы несёте в одиночку. «Идти по этому пути без спутника требует иной решимости», тихо говорит он. «Вот, кое-что, чтобы вы выстояли в грядущих испытаниях.» Вы будете входить в каждый бой Акта 4 с +2 Силой и +2 Ловкостью",
-				spa: "El extraño lo estudia largamente, como si midiera lo que carga solo. \"Recorrer este camino sin compañero requiere otra clase de resolución\", dice en voz baja. \"Tome, algo que le ayude a soportar lo que viene.\" Entrará en cada combate del Acto 4 con +2 Fuerza y +2 Destreza"
+				"The stranger studies you for a long moment, as though measuring what you carry alone. \"To walk this road with no companion takes a different kind of resolve,\" they say quietly. \"Here, something to help you endure what lies ahead.\" You will enter every Act 4 battle with +3 Strength and +3 Dexterity",
+				"陌生人端详了你良久，仿佛在衡量你独自承受了什么。“独行此路需要另一种意志，”他们低声说道。“拿着这个——帮你撑过前方的考验。”你将在每场第四幕战斗中获得+3力量和+3敏捷",
+				fra: "L'étranger vous observe longuement, comme s'il mesurait ce que vous portez seul. \"Parcourir cette route sans compagnon demande une autre sorte de détermination\", dit-il calmement. \"Tenez, pour vous aider à endurer ce qui vous attend.\" Vous entrerez chaque combat de l'Acte 4 avec +3 Force et +3 Dextérité",
+				deu: "Der Fremde betrachtet Sie lange, als würde er abschätzen, was Sie allein tragen. \"Diesen Weg ohne Gefährten zu gehen erfordert eine andere Art von Entschlossenheit\", sagt er leise. \"Hier, etwas, das Ihnen hilft zu bestehen, was vor Ihnen liegt.\" Sie werden jeden Kampf in Akt 4 mit +3 Stärke und +3 Geschicklichkeit beginnen",
+				jpn: "見知らぬ人があなたをじっと見つめ、一人で背負うものを量るかのように言います。「仲間なしにこの道を歩くには別の覚悟が必要だ」と静かに言います。「これを持って——これから先を耐え抜くために。」第4幕の各戦闘に+3力と+3敏捷性で臨みます",
+				kor: "낯선 이가 한참 동안 당신을 살피며, 혼자 짊어진 무게를 가늠하는 듯합니다. \"동료 없이 이 길을 걷는 건 다른 종류의 각오가 필요하지요\"라고 조용히 말합니다. \"여기요, 앞으로의 시련을 견디는 데 도움이 될 겁니다.\" 4막의 모든 전투를 +3 힘과 +3 민첩성으로 시작합니다",
+				por: "O estranho observa você por um longo momento, como se medisse o que você carrega sozinho. \"Trilhar este caminho sem companheiro exige um tipo diferente de determinação\", diz ele calmamente. \"Tome, algo para ajudá-lo a suportar o que está por vir.\" Você entrará em cada combate do Ato 4 com +3 Força e +3 Destreza",
+				rus: "Незнакомец долго изучает вас, словно оценивая то, что вы несёте в одиночку. «Идти по этому пути без спутника требует иной решимости», тихо говорит он. «Вот, кое-что, чтобы вы выстояли в грядущих испытаниях.» Вы будете входить в каждый бой Акта 4 с +3 Силой и +3 Ловкостью",
+				spa: "El extraño lo estudia largamente, como si midiera lo que carga solo. \"Recorrer este camino sin compañero requiere otra clase de resolución\", dice en voz baja. \"Tome, algo que le ayude a soportar lo que viene.\" Entrará en cada combate del Acto 4 con +3 Fuerza y +3 Destreza"
 			);
 			string bodyText = bodyBase + classBonusSuffix + ".";
 
@@ -204,7 +204,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 			string classBonusSuffix = BuildClassBonusSuffix(((EventModel)this).Owner, 2);
 			string buffKey = "ACT4_EMPYREAL_CACHE_WEAKEST_BUFF_NOTIFY";
 			string buffTitle = ModLoc.T("Understood", "明白了", fra: "Compris", deu: "Verstanden", jpn: "了解しました", kor: "이해했습니다", por: "Entendido", rus: "Понятно", spa: "Entendido");
-			string buffDescBase = ModLoc.T("+4 Strength and +4 Dexterity", "+4力量和+4敏捷", fra: "+4 Force et +4 Dextérité", deu: "+4 Stärke und +4 Geschicklichkeit", jpn: "+4力と+4敏捷性", kor: "+4 힘과 +4 민첩성", por: "+4 Força e +4 Destreza", rus: "+4 Сила и +4 Ловкость", spa: "+4 Fuerza y +4 Destreza");
+			string buffDescBase = ModLoc.T("+5 Strength and +5 Dexterity", "+5力量和+5敏捷", fra: "+5 Force et +5 Dextérité", deu: "+5 Stärke und +5 Geschicklichkeit", jpn: "+5力と+5敏捷性", kor: "+5 힘과 +5 민첩성", por: "+5 Força e +5 Destreza", rus: "+5 Сила и +5 Ловкость", spa: "+5 Fuerza y +5 Destreza");
 			string buffDescTrail = ModLoc.T(" will be applied at the start of every Act 4 combat.", "将在每场第四幕战斗开始时生效。", fra: " seront appliqués au début de chaque combat de l'Acte 4.", deu: " werden zu Beginn jedes Kampfes in Akt 4 angewendet.", jpn: "が第4幕の各戦闘開始時に適用されます。", kor: "이(가) 4막의 각 전투 시작 시 적용됩니다.", por: " serão aplicados no início de cada combate do Ato 4.", rus: " будут применяться в начале каждого боя Акта 4.", spa: " se aplicarán al inicio de cada combate del Acto 4.");
 			string buffDesc = buffDescBase + classBonusSuffix + buffDescTrail;
 			// EN: Build the color-coded damage summary to append to the dialogue text.
@@ -237,15 +237,15 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 				}, buffKey, buffTitle, buffDesc)
 			};
 			SetEventState(Act4RewardEventBase.PlainText(ModLoc.T(
-				"Your allies outpaced you in the struggle. The stranger notes the gap and presses something extra into your hands. \"You dealt the least damage of your party,\" they say plainly. \"Take this, it should even the odds.\" You will enter every Act 4 battle with +4 Strength and +4 Dexterity.",
-				"你的队友在战斗中超过了你。讲者注意到差距，将额外的东西交到你手中。“你在队伍中造成的伤害最少，”他直接说道，“接受这个——应能补平差距。”你将在每场第四幕战斗中获得+4力量和+4敏捷。",
-				fra: "Vos alliés vous ont dépassé dans la lutte. L'étranger remarque l'écart et vous glisse quelque chose. \"Vous avez infligé le moins de dégâts de votre groupe\", dit-il franchement. \"Prenez ceci, cela devrait égaler les chances.\" Vous entrerez chaque combat de l'Acte 4 avec +4 Force et +4 Dextérité.",
-				deu: "Ihre Verbündeten übertrafen Sie im Kampf. Der Fremde bemerkt den Unterschied und drückt Ihnen etwas in die Hand. \"Sie haben am wenigsten Schaden in Ihrer Gruppe verursacht\", sagt er offen. \"Nehmen Sie dies, es sollte die Chancen ausgleichen.\" Sie werden jeden Kampf in Akt 4 mit +4 Stärke und +4 Geschicklichkeit beginnen.",
-				jpn: "お供の仲間が戦いであなたを上回りました。講誓人はその差を見て、手に余分なものを渡します。「あなたはパーティで最も少ないダメージを与えました」と彼は率直に言います。「これを受け取ってください——均衡が取れるはずです。」第4幕の各戦闘に+4力と+4敏捷性で臨みます。",
-				kor: "당신의 동료들이 전투에서 앞서 나갔습니다. 낙선인은 격차를 알아보고 손에 묶가를 더 쥐어줍니다. \"당신이 파티에서 가장 적은 피해를 입혀다군요\"라고 그가 솔직하게 말합니다. \"이것을 받으세요, 균형을 맞춰드릴 겁니다.\" 4막의 모든 전투를 +4 힘과 +4 민첫성으로 시작합니다.",
-				por: "Seus aliados superaram você na luta. O estranho nota a diferença e pressiona algo extra em suas mãos. \"Você causou o menor dano do grupo\", ele diz diretamente. \"Pegue isto, deve equilibrar as chances.\" Você entrará em cada combate do Ato 4 com +4 Força e +4 Destreza.",
-				rus: "Ваши союзники превзошли вас в бою. Незнакомец замечает разрыв и вкладывает что-то дополнительное в ваши руки. «Вы нанесли наименьший ущерб в группе», прямо говорит он. «Возьмите это, должно выровнять шансы.» Вы будете входить в каждый бой Акта 4 с +4 Силой и +4 Ловкостью.",
-				spa: "Sus aliados lo superaron en la batalla. El extraño nota la brecha y le presiona algo en las manos. \"Usted infligió el menor daño de su grupo\", dice llanamente. \"Tome esto, debería equilibrar las probabilidades.\" Entrará en cada combate del Acto 4 con +4 Fuerza y +4 Destreza."
+				"Your allies outpaced you in the struggle. The stranger notes the gap and presses something extra into your hands. \"You dealt the least damage of your party,\" they say plainly. \"Take this, it should even the odds.\" You will enter every Act 4 battle with +5 Strength and +5 Dexterity.",
+				"你的队友在战斗中超过了你。讲者注意到差距，将额外的东西交到你手中。“你在队伍中造成的伤害最少，”他直接说道，“接受这个——应能补平差距。”你将在每场第四幕战斗中获得+5力量和+5敏捷。",
+				fra: "Vos alliés vous ont dépassé dans la lutte. L'étranger remarque l'écart et vous glisse quelque chose. \"Vous avez infligé le moins de dégâts de votre groupe\", dit-il franchement. \"Prenez ceci, cela devrait égaler les chances.\" Vous entrerez chaque combat de l'Acte 4 avec +5 Force et +5 Dextérité.",
+				deu: "Ihre Verbündeten übertrafen Sie im Kampf. Der Fremde bemerkt den Unterschied und drückt Ihnen etwas in die Hand. \"Sie haben am wenigsten Schaden in Ihrer Gruppe verursacht\", sagt er offen. \"Nehmen Sie dies, es sollte die Chancen ausgleichen.\" Sie werden jeden Kampf in Akt 4 mit +5 Stärke und +5 Geschicklichkeit beginnen.",
+				jpn: "お供の仲間が戦いであなたを上回りました。講誓人はその差を見て、手に余分なものを渡します。「あなたはパーティで最も少ないダメージを与えました」と彼は率直に言います。「これを受け取ってください——均衡が取れるはずです。」第4幕の各戦闘に+5力と+5敏捷性で臨みます。",
+				kor: "당신의 동료들이 전투에서 앞서 나갔습니다. 낙선인은 격차를 알아보고 손에 묶가를 더 쥐어줍니다. \"당신이 파티에서 가장 적은 피해를 입혀다군요\"라고 그가 솔직하게 말합니다. \"이것을 받으세요, 균형을 맞춰드릴 겁니다.\" 4막의 모든 전투를 +5 힘과 +5 민첫성으로 시작합니다.",
+				por: "Seus aliados superaram você na luta. O estranho nota a diferença e pressiona algo extra em suas mãos. \"Você causou o menor dano do grupo\", ele diz diretamente. \"Pegue isto, deve equilibrar as chances.\" Você entrará em cada combate do Ato 4 com +5 Força e +5 Destreza.",
+				rus: "Ваши союзники превзошли вас в бою. Незнакомец замечает разрыв и вкладывает что-то дополнительное в ваши руки. «Вы нанесли наименьший ущерб в группе», прямо говорит он. «Возьмите это, должно выровнять шансы.» Вы будете входить в каждый бой Акта 4 с +5 Силой и +5 Ловкостью.",
+				spa: "Sus aliados lo superaron en la batalla. El extraño nota la brecha y le presiona algo en las manos. \"Usted infligió el menor daño de su grupo\", dice llanamente. \"Tome esto, debería equilibrar las probabilidades.\" Entrará en cada combate del Acto 4 con +5 Fuerza y +5 Destreza."
 			) + damageSummary), buffOptions);
 		}
 		else

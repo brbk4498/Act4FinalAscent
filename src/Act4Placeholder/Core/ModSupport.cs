@@ -2748,11 +2748,11 @@ internal static class ModSupport
 		if (!IsAct4Placeholder(runState)) return;
 		if (!HasAct4WeakestBuff(player)) return;
 
-		// EN: Solo players receive a smaller buff (+2/+2, +1 class bonus) from the Empyreal Cache
-		//     dialogue; co-op weakest players receive the full buff (+4/+4, +2 class bonus).
-		// ZH: 单人玩家获得较少增益（+2/+2，+1职业加成），联机最弱玩家获得完整增益（+4/+4，+2职业加成）。
+		// EN: Solo players receive a smaller buff (+3/+3, +1 class bonus) from the Empyreal Cache
+		//     dialogue; co-op weakest players receive the full buff (+5/+5, +2 class bonus).
+		// ZH: 单人玩家获得较少增益（+3/+3，+1职业加成），联机最弱玩家获得完整增益（+5/+5，+2职业加成）。
 		bool isSolo = ((IReadOnlyCollection<Player>)runState.Players).Count <= 1;
-		decimal strDex = isSolo ? 2m : 4m;
+		decimal strDex = isSolo ? 3m : 5m;
 		decimal classBonus = isSolo ? 1m : 2m;
 
 		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, strDex, creature, (CardModel?)null, false);

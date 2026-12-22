@@ -377,6 +377,7 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(Act4ArchitectBackgroundPatch), "Combat - EncounterModel.CreateBackground")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicDeathAnimationPatch), "Combat - Classic sprite death fade")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicCreatureBoundsPatch), "Combat - Classic creature intent and bounds anchors")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicBossNameplatePatch), "Combat - readable source and Collector nameplate")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMidbossMusicPatch), "Combat - Classic midboss music")) success++; else fail++;
         if (TryPatch(harmony, typeof(DominionStone.DisplayPatch), "Dominion stone display")) success++; else fail++;
         if (TryPatch(harmony, typeof(DominionStone.IconPatch), "Dominion stone icon")) success++; else fail++;

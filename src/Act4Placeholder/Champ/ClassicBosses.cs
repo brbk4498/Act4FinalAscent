@@ -20,6 +20,23 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace Act4Placeholder;
 
+internal static class ClassicMidbossTuning
+{
+    internal static bool IsBrutal
+    {
+        get
+        {
+            var state = RunManager.Instance?.DebugOnlyGetState();
+            return state != null && state.CurrentActIndex == 3 &&
+                AscentBalance.OwnsAct(state, 3) && AscentBalance.IsBrutal(state);
+        }
+    }
+    internal static int BossHp(int baseHp, bool brutal) =>
+        brutal ? (int)Math.Ceiling(baseHp * 1.15m) : baseHp;
+    internal static int Attack(int baseDamage, int brutalBonus, bool brutal) =>
+        baseDamage + (brutal ? brutalBonus : 0);
+}
+
 public abstract class ClassicMidbossEncounter : EncounterModel
 {
     private static bool IsCoOp => RunManager.Instance?.DebugOnlyGetState()?.Players.Count > 1;
@@ -68,11 +85,12 @@ public sealed class Act4Collector : ClassicSummoner
     private int _turn;
     private Act4TorchHead? _markedTorch;
     protected override string ClassicFolder=>"collector";
-    public override int MinInitialHp=>IsBlitz?375:420;
-    private int Damage=>IsBlitz?24:28;
+    public override int MinInitialHp=>ClassicMidbossTuning.BossHp(IsBlitz?375:420,ClassicMidbossTuning.IsBrutal);
+    private int Damage=>ClassicMidbossTuning.Attack(IsBlitz?24:28,4,ClassicMidbossTuning.IsBrutal);
+    private int SpawnDamage=>ClassicMidbossTuning.Attack(IsBlitz?6:8,3,ClassicMidbossTuning.IsBrutal);
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var spawn=new MoveState("SPAWN",Spawn,new SummonIntent(),new SingleAttackIntent(()=>IsBlitz?6:8));
+        var spawn=new MoveState("SPAWN",Spawn,new SummonIntent(),new SingleAttackIntent(()=>SpawnDamage));
         var fireball=new MoveState("FIREBALL",Fireball,new SingleAttackIntent(()=>Damage));
         var buff=new MoveState("BUFF",Buff,new DefendIntent(),new BuffIntent());
         var debuff=new MoveState("MEGA_DEBUFF",MegaDebuff,new DebuffIntent());
@@ -130,7 +148,7 @@ public sealed class Act4Collector : ClassicSummoner
         }
     }
 
-    private async Task Spawn(IReadOnlyList<Creature> _){_turn++;await FillMinions<Act4TorchHead>();await Strike(IsBlitz?6:8);}
+    private async Task Spawn(IReadOnlyList<Creature> _){_turn++;await FillMinions<Act4TorchHead>();await Strike(SpawnDamage);}
     private async Task Fireball(IReadOnlyList<Creature> _){_turn++;await Strike(Damage);}
     private async Task Buff(IReadOnlyList<Creature> _)
     {
@@ -150,9 +168,9 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     private bool _orbDominionChecked;
     protected override string ClassicFolder=>"automaton";
     protected override Vector2 BodyDimensions=>new Vector2(245,396);
-    public override int MinInitialHp=>IsBlitz?396:440;
-    private int FlailDamage=>IsBlitz?7:9;
-    private int HyperDamage => IsBlitz ? 14 : 18;
+    public override int MinInitialHp=>ClassicMidbossTuning.BossHp(IsBlitz?396:440,ClassicMidbossTuning.IsBrutal);
+    private int FlailDamage=>ClassicMidbossTuning.Attack(IsBlitz?7:9,2,ClassicMidbossTuning.IsBrutal);
+    private int HyperDamage => ClassicMidbossTuning.Attack(IsBlitz ? 14 : 18,3,ClassicMidbossTuning.IsBrutal);
     private int HyperHits => HyperBeamHits(LivingMinions<Act4BronzeOrb>());
 
     // Two initial orbs each contribute one hit. The core beam always fires once.
@@ -216,7 +234,7 @@ public sealed class Act4TorchHead : ClassicMinion
     protected override string ClassicFolder=>"torchHead";
     protected override Vector2 BodyDimensions=>new Vector2(150,218);
     public override int MinInitialHp=>IsBlitz?28:38;
-    private int Damage=>IsBlitz?6:8;
+    private int Damage=>ClassicMidbossTuning.Attack(IsBlitz?6:8,2,ClassicMidbossTuning.IsBrutal);
     private bool _marked;
     internal Task RallyAttack() => Strike(Damage);
 
@@ -246,7 +264,7 @@ public sealed class Act4BronzeOrb : ClassicMinion
     protected override string ClassicFolder=>"bronzeOrb";
     protected override Vector2 BodyDimensions=>new Vector2(140,155);
     public override int MinInitialHp=>IsBlitz?30:45;
-    private int Damage=>IsBlitz?4:6;
+    private int Damage=>ClassicMidbossTuning.Attack(IsBlitz?4:6,1,ClassicMidbossTuning.IsBrutal);
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var stasis=new MoveState("STASIS",Stasis,new DebuffIntent());

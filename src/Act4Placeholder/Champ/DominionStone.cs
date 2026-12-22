@@ -28,7 +28,7 @@ public sealed class DominionStone : RelicModel
     {
         LocManager.Instance.GetTable("relics").MergeWith(new Dictionary<string, string>
         {
-            ["DOMINION_STONE.title"] = ModLoc.T("Dominion Stone", "统御之石"),
+            ["DOMINION_STONE.title"] = ModLoc.T("Architect’s Decree", "建筑师的敕令"),
             ["DOMINION_STONE.description"] = ModLoc.T("Shows the upcoming midboss's Dominion rule.", "显示即将遭遇的中途首领的统御规则。"),
             ["DOMINION_STONE.flavor"] = ModLoc.T("Three marks, one fate.", "三道刻痕，一种命运。")
         });
@@ -119,7 +119,7 @@ public sealed class DominionStone : RelicModel
             }
             else
                 text = ModLoc.T("The Dominion affects normal fights and the Act 4 midboss.", "统御规则影响第四幕普通战斗和中途首领。");
-            __result = new HoverTip(Act4RewardEventBase.PlainText(ModLoc.T("Dominion Stone", "统御之石")), text);
+            __result = new HoverTip(Act4RewardEventBase.PlainText(ModLoc.T("Architect’s Decree", "建筑师的敕令")), text);
             return false;
         }
     }

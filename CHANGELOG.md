@@ -2,6 +2,16 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.81 - 2026-12-22
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Renamed Dominion Stone to Architect’s Decree.
+- Improved the Collector's nameplate spacing and made Final Ascent's monster source label easier to read.
+- Reduced the Architect's Shadow Thorns from 5 to 3, or from 7 to 4 in Brutal.
+- Increased the Empyreal Cache combat buff by 1 Strength and Dexterity for solo players and the eligible co-op player.
+- Increased midboss health and attack damage in Brutal Act 4, including stronger Torch Head and Bronze Orb attacks.
+
 ## 0.3.80 - 2026-12-20
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

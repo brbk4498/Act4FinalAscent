@@ -41,11 +41,11 @@ public sealed class Act4Champ : MonsterModel
     protected override string VisualsPath => "res://scenes/creature_visuals/ironclad.tscn";
     private bool Blitz => RunManager.Instance?.DebugOnlyGetState()?.GameMode==GameMode.Blitz;
     public override bool HasDeathSfx => false;
-    public override int MinInitialHp => Blitz ? 495 : 550;
+    public override int MinInitialHp => ClassicMidbossTuning.BossHp(Blitz ? 495 : 550, ClassicMidbossTuning.IsBrutal);
     public override int MaxInitialHp => MinInitialHp;
-    private int SlashDamage => Blitz ? 24 : 26;
-    private int SlapDamage => Blitz ? 10 : 12;
-    private int ExecuteDamage => Blitz ? 13 : 14;
+    private int SlashDamage => ClassicMidbossTuning.Attack(Blitz ? 24 : 26, 4, ClassicMidbossTuning.IsBrutal);
+    private int SlapDamage => ClassicMidbossTuning.Attack(Blitz ? 10 : 12, 2, ClassicMidbossTuning.IsBrutal);
+    private int ExecuteDamage => ClassicMidbossTuning.Attack(Blitz ? 13 : 14, 2, ClassicMidbossTuning.IsBrutal);
     internal static void EnsureLocalization()
     {
         LocManager.Instance.GetTable("monsters").MergeWith(new Dictionary<string,string>{

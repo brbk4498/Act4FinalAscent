@@ -854,6 +854,20 @@ internal static class ModeIntegrationChecks
    Check((bool)isBoss.Invoke(null,new object[]{encounter})! && encounter.RoomType==RoomType.Elite,"Classic miniboss retains elite rewards and continues the route: "+type);
   }
   Check(!(bool)isBoss.Invoke(null,new object?[]{null})!,"Unrelated rooms cannot receive classic miniboss rewards");
+  var tuning=mod.GetType("Act4Placeholder.ClassicMidbossTuning")!;
+  var thorns=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("ShadowThornsAmount",BindingFlags.Static|BindingFlags.NonPublic)!;
+  Check((int)thorns.Invoke(null,new object[]{false})! == 3 && (int)thorns.Invoke(null,new object[]{true})! == 4,
+        "Architect Shadow Thorns uses the intended normal and Brutal damage");
+  var hpTuning=tuning.GetMethod("BossHp",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var damageTuning=tuning.GetMethod("Attack",BindingFlags.Static|BindingFlags.NonPublic)!;
+  foreach(int baseHp in new[]{495,550,375,420,396,440})
+   Check((int)hpTuning.Invoke(null,new object[]{baseHp,false})! == baseHp &&
+         (int)hpTuning.Invoke(null,new object[]{baseHp,true})! == (int)Math.Ceiling(baseHp*1.15m),
+         "Brutal midboss HP gains 15% while normal HP is unchanged: "+baseHp);
+  foreach(var (damage,bonus) in new[]{(24,4),(26,4),(10,2),(12,2),(13,2),(14,2),(28,4),(6,3),(8,3),(7,2),(9,2),(14,3),(18,3),(6,2),(8,2),(4,1),(6,1)})
+   Check((int)damageTuning.Invoke(null,new object[]{damage,bonus,false})! == damage &&
+         (int)damageTuning.Invoke(null,new object[]{damage,bonus,true})! == damage+bonus,
+         "Brutal attack bonus leaves normal damage unchanged: "+damage+"+"+bonus);
   AuditRestoredMinibossRewards(mod);
   var collectorType=mod.GetType("Act4Placeholder.Act4Collector")!;
   var collector=RuntimeHelpers.GetUninitializedObject(collectorType);
