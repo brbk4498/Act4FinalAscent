@@ -579,14 +579,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				// turn ended. Invalidate stale host requests before retrying.
 				_retaliationQueueRequestGeneration++;
 				_hasQueuedRetaliationActionRequested = false;
-				await Cmd.Wait(5f, false);
-				if (((MonsterModel)this).Creature.IsDead || IsAwaitingPhaseTransition)
-				{
-					return;
-				}
 				RequestQueuedRetaliationActionIfHost(combatState);
 				LogArchitect($"AfterSideTurnStart:queued-retaliation-action requested={_hasQueuedRetaliationActionRequested}");
-				return;
 			}
 			bool scheduledSummon = TryScheduleSummonIntent();
 			if (scheduledSummon)

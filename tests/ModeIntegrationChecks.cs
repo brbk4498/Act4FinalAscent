@@ -337,6 +337,32 @@ internal static class ModeIntegrationChecks
    Bg(true,"collector-throne.png")==Path.Combine(aiFolder,"collector-throne.png"),
    "All classic bosses share the Kiln District backdrop, with a separate Collector throne");
   Check(Bg(false)==originalBg,"Original artwork selection restores the original background");
+
+  string groupedModel=Path.Combine(root,"assets","models","champ","Idle.png");
+  Directory.CreateDirectory(Path.GetDirectoryName(groupedModel)!);File.WriteAllText(groupedModel,"fixture");
+  Check(Resolve(false)==groupedModel,"Grouped model takes precedence over legacy path");
+  var entry=mod.GetType("Act4Placeholder.ClassicAnimatedMonster")!.GetMethod("AssetEntryFor",flags)!;
+  string Entry(string folder)=>(string)entry.Invoke(null,new object[]{folder})!;
+  Check(Entry("bronzeOrb")=="orb.png" && Entry("collector")=="clips.json" && Entry("torchHead")=="clips.json", "Orb and animated monsters resolve their real packaged entry files");
+  string groupedOrb=Path.Combine(root,"assets","models","bronzeOrb","orb.png");Directory.CreateDirectory(Path.GetDirectoryName(groupedOrb)!);File.WriteAllText(groupedOrb,"fixture");
+  Check((string)resolve.Invoke(null,new object[]{root,"bronzeOrb",Entry("bronzeOrb"),false})! == groupedOrb,"Bronze Orb artwork resolves in the grouped package");
+  string groupedOriginal=Path.Combine(bgRoot,"assets","arenas","original","city.png");
+  Directory.CreateDirectory(Path.GetDirectoryName(groupedOriginal)!);File.WriteAllText(groupedOriginal,"fixture");
+  Check(Bg(false)==groupedOriginal,"Grouped original background resolves");
+  string groupedKiln=Path.Combine(bgRoot,"assets","arenas","kiln");Directory.CreateDirectory(groupedKiln);
+  foreach(string name in new[]{"kiln-district.png","collector-throne.png"})File.WriteAllText(Path.Combine(groupedKiln,name),"fixture");
+  Check(Bg(true)==Path.Combine(groupedKiln,"kiln-district.png") && Bg(true,"collector-throne.png")==Path.Combine(groupedKiln,"collector-throne.png"),"Grouped arena and throne resolve together");
+  var iconPath=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("IconPathFor",flags)!;
+  string Icon()=>(string)iconPath.Invoke(null,new object[]{root,"architect-topbar.png"})!;
+  Check(Icon()==Path.Combine(root,"classicIcons","architect-topbar.png"),"Legacy map icon path remains supported");
+  string groupedIcon=Path.Combine(root,"assets","icons","map","architect-topbar.png");Directory.CreateDirectory(Path.GetDirectoryName(groupedIcon)!);File.WriteAllText(groupedIcon,"fixture");
+  Check(Icon()==groupedIcon,"Grouped map icon path resolves");
+  var relicPath=mod.GetType("Act4Placeholder.DominionStone")!.GetMethod("IconPathFor",flags)!;
+  string Relic()=>(string)relicPath.Invoke(null,new object[]{root})!;
+  Check(Relic()==Path.Combine(root,"dominion-stone.png"),"Legacy relic icon path remains supported");
+  string groupedRelic=Path.Combine(root,"assets","icons","relics","architects-decree.png");Directory.CreateDirectory(Path.GetDirectoryName(groupedRelic)!);File.WriteAllText(groupedRelic,"fixture");
+  Check(Relic()==groupedRelic,"Grouped relic icon path resolves");
+
   var parseBackground=settings.GetMethod("ParseBackgroundPreference",flags)!;
   Check((bool)parseBackground.Invoke(null,new object[]{"{\"art_style\":\"OriginalST1\",\"background_style\":\"AI\"}"})!,"Background preference can enable AI arenas while preserving original models");
   Check(!(bool)parseBackground.Invoke(null,new object[]{"invalid"})!,"Malformed background preference defaults safely");
@@ -344,7 +370,10 @@ internal static class ModeIntegrationChecks
   Check((bool)initialBackground.Invoke(null,new object?[]{null})! &&
    !(bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"OriginalST1\",\"background_style\":\"OriginalST1\"}"})! &&
    (bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"OriginalST1\",\"background_style\":\"AI\"}"})! &&
-   (bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"AI\"}"})!,
+   (bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"AI\"}"})! &&
+   (bool)initialBackground.Invoke(null,new object?[]{"{}"})! &&
+   (bool)initialBackground.Invoke(null,new object?[]{"invalid"})! &&
+   !(bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"AI\",\"background_style\":\"OriginalST1\"}"})!,
    "New settings default to Kiln District while saved artwork choices and legacy AI preferences are retained");
   var bridge=mod.GetType("Act4Placeholder.OptionalModConfig")!;
   var register=bridge.GetMethod("RegisterWith",flags)!;
@@ -868,6 +897,42 @@ internal static class ModeIntegrationChecks
   Check(!wait.IsCompleted,"Retaliation does not interrupt after only one player resolves a choice");
   Interlocked.Decrement(ref pendingChoices);queueDrained.SetResult(true);
   Check(wait.Wait(TimeSpan.FromSeconds(3)),"Retaliation proceeds once all player choices finish");
+  var playerType=typeof(MegaCrit.Sts2.Core.Entities.Players.Player);
+  var firstPlayer=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(playerType);
+  var secondPlayer=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(playerType);
+  playerType.GetField("<NetId>k__BackingField",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(firstPlayer,1ul);
+  playerType.GetField("<NetId>k__BackingField",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(secondPlayer,2ul);
+  var queueSetType=typeof(MegaCrit.Sts2.Core.GameActions.Multiplayer.ActionQueueSet);
+  var actualQueues=(MegaCrit.Sts2.Core.GameActions.Multiplayer.ActionQueueSet)RuntimeHelpers.GetUninitializedObject(queueSetType);
+  var innerQueueType=queueSetType.GetNestedType("ActionQueue",BindingFlags.NonPublic)!;
+  var allQueues=(System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(innerQueueType))!;
+  object MakeQueue() {
+   var queue=RuntimeHelpers.GetUninitializedObject(innerQueueType);
+   innerQueueType.GetField("actions")!.SetValue(queue,new List<MegaCrit.Sts2.Core.GameActions.GameAction>());
+   allQueues.Add(queue);return queue;
+  }
+  var firstQueue=MakeQueue();var secondQueue=MakeQueue();
+  queueSetType.GetField("_actionQueues",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(actualQueues,allQueues);
+  var firstActions=(List<MegaCrit.Sts2.Core.GameActions.GameAction>)innerQueueType.GetField("actions")!.GetValue(firstQueue)!;
+  var secondActions=(List<MegaCrit.Sts2.Core.GameActions.GameAction>)innerQueueType.GetField("actions")!.GetValue(secondQueue)!;
+  var actionType=mod.GetType("Act4Placeholder.Act4ArchitectQueuedRetaliationAction")!;
+  var retaliation=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(actionType,firstPlayer)!;
+  var selecting=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(actionType,secondPlayer)!;
+  firstActions.Add(retaliation);
+  var inspect=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("TryGetOtherQueuedActions",BindingFlags.Static|BindingFlags.NonPublic)!;
+  object[] inspectArgs={actualQueues,retaliation,false};
+  Check((bool)inspect.Invoke(null,inspectArgs)! && !(bool)inspectArgs[2],"Retaliation executes when it is the only queued action");
+  secondActions.Add(selecting);
+  typeof(MegaCrit.Sts2.Core.GameActions.GameAction).GetProperty("State")!.SetValue(selecting,MegaCrit.Sts2.Core.Entities.Actions.GameActionState.GatheringPlayerChoice);
+  inspectArgs=new object[]{actualQueues,retaliation,false};
+  Check((bool)inspect.Invoke(null,inspectArgs)! && (bool)inspectArgs[2],"Retaliation detects a co-op choice that began after its enqueue");
+  typeof(MegaCrit.Sts2.Core.GameActions.GameAction).GetProperty("State")!.SetValue(selecting,MegaCrit.Sts2.Core.Entities.Actions.GameActionState.WaitingForExecution);
+  secondActions.Remove(selecting);
+  inspectArgs=new object[]{actualQueues,retaliation,true};
+  Check((bool)inspect.Invoke(null,inspectArgs)! && !(bool)inspectArgs[2],"Retaliation becomes safe once the other player's queue clears");
+  inspectArgs=new object[]{actualQueues,selecting,false};
+  Check(!(bool)inspect.Invoke(null,inspectArgs)!,"Retaliation fails closed when its own action is absent");
+
   var thorns=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("ShadowThornsAmount",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((int)thorns.Invoke(null,new object[]{false})! == 3 && (int)thorns.Invoke(null,new object[]{true})! == 4,
         "Architect Shadow Thorns uses the intended normal and Brutal damage");

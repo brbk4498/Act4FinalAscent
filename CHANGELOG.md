@@ -2,6 +2,17 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.86
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Removed the fixed five-second pause when retrying Architect retaliation and stopped local co-op timers from forcing turn end.
+- Reduced per-hit counter work for All or Nothing and Judgment.
+- Removed unused Treasury reward screens and updated the route and balance documentation.
+- Made Architect retaliation wait for co-op card choices, including choices started while retaliation is being queued.
+- Limited the hand-selection cancellation to solo Architect retaliation.
+- Organized packaged artwork and fixed the Bronze Orb asset path. The AI arena remains the default.
+
 ## 0.3.83 - 2026-12-23
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

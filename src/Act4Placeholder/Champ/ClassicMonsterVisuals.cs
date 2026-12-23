@@ -21,9 +21,10 @@ public abstract class ClassicAnimatedMonster : MonsterModel
     protected override string VisualsPath => "res://scenes/creature_visuals/ironclad.tscn";
     public override bool HasDeathSfx => false;
     public override int MaxInitialHp => MinInitialHp;
+    internal static string AssetEntryFor(string folder)=>folder=="bronzeOrb"?"orb.png":"clips.json";
     private SpriteFrames Frames()
     {
-        string folder=Path.GetDirectoryName(Act4ArtSettings.AssetPath(ClassicFolder,"clips.json"))!;
+        string folder=Path.GetDirectoryName(Act4ArtSettings.AssetPath(ClassicFolder,AssetEntryFor(ClassicFolder)))!;
         if(Cache.TryGetValue(folder,out var cached) && cached.TryGetTarget(out var frames) && GodotObject.IsInstanceValid(frames))return frames;
         frames=new SpriteFrames();frames.RemoveAnimation("default");
         if(ClassicFolder=="bronzeOrb")

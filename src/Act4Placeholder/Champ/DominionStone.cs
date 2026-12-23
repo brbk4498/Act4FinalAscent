@@ -34,12 +34,18 @@ public sealed class DominionStone : RelicModel
         });
     }
 
+    internal static string IconPathFor(string root)
+    {
+        string grouped = Path.Combine(root, "assets", "icons", "relics", "architects-decree.png");
+        return File.Exists(grouped) ? grouped : Path.Combine(root, "dominion-stone.png");
+    }
+
     private static Texture2D? _icon;
     internal static Texture2D GetIcon()
     {
         if (_icon != null && GodotObject.IsInstanceValid(_icon)) return _icon;
         string root = Path.GetDirectoryName(typeof(DominionStone).Assembly.Location)!;
-        using var image = Image.LoadFromFile(Path.Combine(root, "dominion-stone.png"));
+        using var image = Image.LoadFromFile(IconPathFor(root));
         if (image == null || image.IsEmpty()) throw new InvalidDataException("Missing Dominion Stone icon.");
         _icon = ImageTexture.CreateFromImage(image);
         return _icon;

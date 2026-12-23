@@ -1,17 +1,17 @@
-using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Models;
 namespace Act4Placeholder;
 internal static class AscentBalance
 {
- private static readonly HashSet<RunState> BrutalRuns = new();
+ private static readonly ConditionalWeakTable<RunState, object> BrutalRuns = new();
 
- internal static bool IsBrutal(RunState? state) => state != null && BrutalRuns.Contains(state);
+ internal static bool IsBrutal(RunState? state) => state != null && BrutalRuns.TryGetValue(state, out _);
 
  internal static void SetBrutal(RunState state, bool brutal)
  {
   if (brutal)
-   BrutalRuns.Add(state);
+   BrutalRuns.GetValue(state, static _ => new object());
   else
    BrutalRuns.Remove(state);
  }

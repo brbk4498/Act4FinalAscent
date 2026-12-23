@@ -36,7 +36,7 @@ public sealed class Act4ArchitectQueuedRetaliationAction : GameAction
 		{
 			return;
 		}
-		await architect.ExecuteQueuedRetaliationActionAsync();
+		await architect.ExecuteQueuedRetaliationActionAsync(this);
 	}
 
 	public override INetAction ToNetAction() => default(NetAct4ArchitectQueuedRetaliationAction);

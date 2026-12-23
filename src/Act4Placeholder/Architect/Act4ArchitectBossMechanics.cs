@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Extensions;
 //=============================================================================
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -135,9 +136,58 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	/// EN: Execute the deferred retaliation after turn-start processing is finished.
 	/// ZH: 在回合开始处理结束后执行延迟反击。
-	internal async Task ExecuteQueuedRetaliationActionAsync()
+	// Recheck the queues after this synchronized action starts. Another player can
+	// begin a choice after the host observes an empty queue but before it executes.
+	// Never cancel a remote choice: its owner must complete and synchronize it.
+	internal static bool TryGetOtherQueuedActions(ActionQueueSet queues, GameAction current, out bool busy)
+	{
+		busy = true;
+		try
+		{
+			var queuesField = typeof(ActionQueueSet).GetField("_actionQueues", BindingFlags.Instance | BindingFlags.NonPublic);
+			if (queuesField?.GetValue(queues) is not IEnumerable allQueues) return false;
+			bool foundCurrent = false;
+			bool foundOther = false;
+			foreach (object queue in allQueues)
+			{
+				if (queue.GetType().GetField("actions", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(queue) is not IEnumerable actions)
+					return false;
+				foreach (object item in actions)
+				{
+					if (item is not GameAction action) return false;
+					if (ReferenceEquals(action, current)) foundCurrent = true;
+					else foundOther = true;
+				}
+			}
+			if (!foundCurrent) return false;
+			busy = foundOther;
+			return true;
+		}
+		catch (Exception ex)
+		{
+			Act4Logger.Info($"Retaliation queue inspection failed: {ex.Message}");
+			return false;
+		}
+	}
+
+	internal async Task ExecuteQueuedRetaliationActionAsync(GameAction action)
 	{
 		_hasQueuedRetaliationActionRequested = false;
+		var queues = RunManager.Instance?.ActionQueueSet;
+		if (queues == null || !TryGetOtherQueuedActions(queues, action, out bool busy))
+		{
+			// Do not force-end turns when queue internals cannot be verified.
+			_hasQueuedRetaliationForNextPlayerTurn = true;
+			LogArchitectKey("RetaliationQueue:cannot-inspect; deferred");
+			return;
+		}
+		if (busy)
+		{
+			_hasQueuedRetaliationForNextPlayerTurn = true;
+			if (Creature.CombatState is { } combatState) RequestQueuedRetaliationActionIfHost(combatState);
+			LogArchitect("RetaliationQueue:other-action-pending; waiting for choices");
+			return;
+		}
 		await TryTriggerRetaliationAsync();
 	}
 
@@ -147,7 +197,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		if (target == ((MonsterModel)this).Creature && props.HasFlag(ValueProp.Unpowered))
 		{
-			LogArchitect($"AfterDamageReceived:skip-unpowered hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} unblocked={result.UnblockedDamage} pending={PendingPhaseNumber} phase={PhaseNumber}");
+			if (Act4Config.ArchitectVerboseLogging)
+				LogArchitect($"AfterDamageReceived:skip-unpowered hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} unblocked={result.UnblockedDamage} pending={PendingPhaseNumber} phase={PhaseNumber}");
 			// Still check summon thresholds for non-attack damage (poison, orbs, etc.)
 			if (result.UnblockedDamage > 0 && !((MonsterModel)this).Creature.IsDead)
 			{
@@ -166,7 +217,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		if (target == ((MonsterModel)this).Creature)
 		{
-			LogArchitect($"AfterDamageReceived:before hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} unblocked={result.UnblockedDamage} pending={PendingPhaseNumber} phase={PhaseNumber} dealer={(dealer != null ? dealer.GetType().Name : "null")} props={props}");
+			if (Act4Config.ArchitectVerboseLogging)
+				LogArchitect($"AfterDamageReceived:before hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} unblocked={result.UnblockedDamage} pending={PendingPhaseNumber} phase={PhaseNumber} dealer={(dealer != null ? dealer.GetType().Name : "null")} props={props}");
 		}
 		await base.AfterDamageReceived(choiceContext, target, result, props, dealer, cardSource);
 		if (target == ((MonsterModel)this).Creature)
@@ -199,7 +251,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			// handles everything from here.
 			if (IsAwaitingPhaseTransition)
 			{
-				LogArchitect($"AfterDamageReceived:skip-retaliation-phase-transition pending={PendingPhaseNumber}");
+				if (Act4Config.ArchitectVerboseLogging)
+					LogArchitect($"AfterDamageReceived:skip-retaliation-phase-transition pending={PendingPhaseNumber}");
 			}
 			else if (ShouldQueueRetaliationForNextPlayerTurn())
 			{
@@ -221,7 +274,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				else
 					await TryTriggerRetaliationAsync();
 			}
-			LogArchitect($"AfterDamageReceived:after hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} pending={PendingPhaseNumber} phase={PhaseNumber} awaiting={IsAwaitingPhaseTransition}");
+			if (Act4Config.ArchitectVerboseLogging)
+				LogArchitect($"AfterDamageReceived:after hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} pending={PendingPhaseNumber} phase={PhaseNumber} awaiting={IsAwaitingPhaseTransition}");
 		}
 		else if (IsPhaseThree && target != null && target.Monster is ArchitectShadowChampion && target.IsDead)
 		{
@@ -1487,8 +1541,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		Act4AudioHelper.PlayTmp("enemy_turn.mp3");
 		ShowArchitectSpeech(ModLoc.T("Enough.\nYour turn is over.", "够了。\n你的回合结束了。"), IsPhaseThree ? VfxColor.Black : (IsPhaseTwo ? VfxColor.Purple : VfxColor.Blue), 3f);
 		NPowerUpVfx.CreateGhostly(((MonsterModel)this).Creature);
-		NPlayerHand.Instance?.CancelAllCardPlay();
-		NPlayerHand.Instance?.ForceRefreshCardIndices();
+		var hand = NPlayerHand.Instance;
+		hand?.CancelAllCardPlay();
+		if (CombatState.Players.Count <= 1 && hand != null)
+			NPlayerHandCancelSelectionOnCancelAllPatch.CancelActiveSelection(hand);
+		hand?.ForceRefreshCardIndices();
 		if (CombatState.Players.Count <= 1)
 			NOverlayStack.Instance?.Clear();
 		foreach (Player player in ((MonsterModel)this).CombatState.Players)
@@ -1496,7 +1553,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			if (player?.Creature != null && player.Creature.IsAlive && !instance.IsPlayerReadyToEndTurn(player))
 				PlayerCmd.EndTurn(player, canBackOut: false);
 		}
-		_ = TaskHelper.RunSafely(RetaliationEndingTurnTimeoutAsync());
+		if (CombatState.Players.Count == 1)
+			_ = TaskHelper.RunSafely(RetrySoloRetaliationTurnEndAsync(CombatState, CombatState.RoundNumber, PhaseNumber));
 		// Damage may have triggered a phase transition while the power was syncing.
 		if (IsAwaitingPhaseTransition || ((MonsterModel)this).Creature.IsDead)
 		{
@@ -1518,27 +1576,26 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		LogArchitectKey($"RetaliationTriggered phase={PhaseNumber} hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp}");
 	}
 
-	/// EN: Watchdog that clears the retaliation guard flag if the player turn never advances within 10 s.
-	///     Handles the rare case where a PlayerCmd.EndTurn packet is dropped in multiplayer, leaving
-	///     _isRetaliationEndingTurn permanently true and blocking any future retaliation triggers.
-	/// ZH: 若玩家回合在10秒内未推进，則清除反击守卫标志的监视任务。用于处理联机中 EndTurn 数据包丢失导致标志永久卡死的罕见问题。
-	private async Task RetaliationEndingTurnTimeoutAsync()
+	// Co-op turn ends only through the synchronized action. A local timer must
+	// never force another turn end while a remote player may be making a choice.
+	private async Task RetrySoloRetaliationTurnEndAsync(ICombatState combat, int round, int phase)
 	{
 		await Cmd.Wait(10f, false);
-		if (!_isRetaliationEndingTurn) return; // Cleared normally  -  no action needed.
-		LogArchitect("RetaliationTimeout:stale-flag-cleared; forcing EndTurn retry");
+		var manager = CombatManager.Instance;
+		if (!_isRetaliationEndingTurn || !ReferenceEquals(manager.DebugOnlyGetState(), combat) ||
+			combat.CurrentSide != CombatSide.Player || combat.RoundNumber != round ||
+			PhaseNumber != phase || IsAwaitingPhaseTransition || Creature.IsDead)
+			return;
+
 		_isRetaliationEndingTurn = false;
-		CombatManager combatMgr = CombatManager.Instance;
-		if (combatMgr != null && combatMgr.IsInProgress && !combatMgr.EndingPlayerTurnPhaseOne && !combatMgr.EndingPlayerTurnPhaseTwo)
-		{
-			if (((MonsterModel)this).CombatState?.Players.Count <= 1)
-				NOverlayStack.Instance?.Clear();
-			foreach (Player player in ((MonsterModel)this).CombatState?.Players ?? Enumerable.Empty<Player>())
-			{
-				if (player?.Creature?.IsAlive == true && !combatMgr.IsPlayerReadyToEndTurn(player))
-					PlayerCmd.EndTurn(player, canBackOut: false);
-			}
-		}
+		if (!manager.IsInProgress || manager.EndingPlayerTurnPhaseOne || manager.EndingPlayerTurnPhaseTwo ||
+			NPlayerHand.Instance?.IsInCardSelection == true ||
+			RunManager.Instance?.ActionQueueSet?.IsEmpty != true)
+			return;
+
+		var player = combat.Players[0];
+		if (player.Creature.IsAlive && !manager.IsPlayerReadyToEndTurn(player))
+			PlayerCmd.EndTurn(player, canBackOut: false);
 	}
 
 	private int GetPhaseTwoAllOrNothingThresholdPercent()
@@ -1685,18 +1742,18 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				int remaining = ArchitectJudgmentPower.RemainingDamage(Creature.MaxHp, _currentPlayerRoundDamageTaken);
 				_phaseThreeJudgmentTriggered |= remaining == 0;
 				// Keep the icon at zero until Judgment resolves at the start of the enemy turn.
-				judgment.SetAmount(remaining);
+				if (judgment.Amount != remaining) judgment.SetAmount(remaining, silent: true);
 			}
 			return;
 		}
-		if (((MonsterModel)this).Creature.GetPower<ArchitectAllOrNothingPower>() == null)
+		if (Creature.GetPower<ArchitectAllOrNothingPower>() is not { } counter)
 		{
 			return;
 		}
 		int damagePercent = (int)Math.Ceiling((double)(_currentPlayerRoundDamageTaken * 100m / Math.Max(1m, (decimal)((MonsterModel)this).Creature.MaxHp)));
 		_phaseTwoAllOrNothingShouldStun = damagePercent > _phaseTwoAllOrNothingThresholdPercent;
 		int remainingThreshold = _phaseTwoAllOrNothingShouldStun ? 1 : Math.Max(1, _phaseTwoAllOrNothingThresholdPercent - damagePercent);
-		await PowerCompatibility.SetAmount<ArchitectAllOrNothingPower>(((MonsterModel)this).Creature, (decimal)remainingThreshold, ((MonsterModel)this).Creature, (CardModel?)null);
+		if (counter.Amount != remainingThreshold) counter.SetAmount(remainingThreshold, silent: true);
 		if (_phaseTwoAllOrNothingShouldStun && ((MonsterModel)this).Creature.GetPower<ArchitectStunnedPower>() == null)
 		{
 			await PowerCompatibility.SetAmount<ArchitectStunnedPower>(((MonsterModel)this).Creature, 1m, ((MonsterModel)this).Creature, (CardModel?)null);

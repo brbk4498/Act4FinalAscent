@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.83 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Fork version: 0.3.86 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -15,7 +15,7 @@ The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4
 ## What this fork changes
 
 - Supports STS2 Public Beta v0.115.0 and integrates Standard and Blitz into one mod.
-- Adds a Blitz Act 4 route with supply events and shops before the midboss.
+- Adds a Blitz Act 4 route with supply events and one shop before the midboss.
 - Filters unsuitable Blitz rewards and provides preliminary Architect tuning.
 - Corrects event/map icons, save/history handling, reconnect parsing, and logging.
 - Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
@@ -30,7 +30,7 @@ Only Final Ascent's fourth act uses this Blitz route:
 
 **Ancient → Empyreal Cache → fight → fight → shop → elite → Royal Treasury → rest → Grand Library → Architect.** Existing saved routes retain their layout.
 
-Blitz Acts 1–3 retain their native behavior. Standard retains its branching route and original boss values. Shops use native Blitz merchants; combat rewards retain native Blitz rarity rules.
+Final Ascent’s custom route starts in Act 4. Standard uses a branching route with one guaranteed normal fight before the midboss. Shops use native Blitz merchants; combat rewards retain native Blitz rarity rules.
 
 Blitz supply choices exclude gold-dependent and rest-site relics. Direct combat gold rewards are removed in Blitz Act 4. Previously gold-based supply fallbacks grant 3 Max HP; potion choices explain this fallback when a potion cannot be added.
 
@@ -39,6 +39,8 @@ Solo level-zero, non-Brutal Blitz Architect phase HP targets are **240 / 336 / 3
 Existing saves keep their saved route. Older Blitz layouts resolve supply events from saved node order. Generate a new Act 4 to receive the latest layout.
 
 The Champ, Collector and Bronze Automaton use the Act 4 midboss reward structure, including relics, a rare card choice, and a chance at a potion. The Architect finale awards no card reward.
+
+See the [combat and balance review](docs/combat-balance-review.md) for mode differences, proposed event changes, and live test scenarios. Historical encounter notes are in [development docs](docs/development/Champ-history.md).
 
 ## Install
 
@@ -74,31 +76,40 @@ This writes the mod DLL to `artifacts\Act4FinalAscent.dll`. It uses game assembl
 
 ### Create an installable ZIP
 
-Use the matching **0.3.24** release as the asset source. Point `$releaseAssets` at the installed Workshop item's folder or the extracted release folder that directly contains `Act4FinalAscent.pck` and the asset subfolders. In the default Steam library, the Workshop folder is `C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3846899355`. The checkout needs the folders as well as the PCK.
+Use an installed or extracted Final Ascent release as the asset source. Point `$releaseAssets` at the installed Workshop item's folder or the extracted release folder that directly contains `Act4FinalAscent.pck` and the asset subfolders. In the default Steam library, the Workshop folder is `C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3846899355`. The checkout needs the folders as well as the PCK.
 
 ```powershell
 $releaseAssets = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3846899355'
 $assetPack = Join-Path $releaseAssets 'Act4FinalAscent.pck'
-$folders = @('champ', 'collector', 'automaton', 'torchHead', 'bronzeOrb',
-             'classicIcons', 'classicArenas', 'ai-art')
+$folders = @{
+    champ = 'assets/models/champ'; collector = 'assets/models/collector'
+    automaton = 'assets/models/automaton'; torchHead = 'assets/models/torchHead'
+    bronzeOrb = 'assets/models/bronzeOrb'; classicIcons = 'assets/icons/map'
+    classicArenas = 'assets/arenas/original'
+}
 
 if (-not (Test-Path -LiteralPath $assetPack -PathType Leaf)) {
     throw "No Act4FinalAscent.pck in $releaseAssets"
 }
 
 New-Item -ItemType Directory -Path '.\artifacts' -Force | Out-Null
-foreach ($folder in $folders) {
-    $source = Join-Path $releaseAssets $folder
+foreach ($folder in $folders.Keys) {
+    $source = Join-Path $releaseAssets $folders[$folder]
+    if (-not (Test-Path -LiteralPath $source -PathType Container)) {
+        $source = Join-Path $releaseAssets $folder # Older releases use flat folders.
+    }
     if (-not (Test-Path -LiteralPath $source -PathType Container)) {
         throw "Missing release asset folder: $source"
     }
-    Copy-Item -LiteralPath $source -Destination '.\artifacts' -Recurse -Force -ErrorAction Stop
+    $destination = Join-Path '.\artifacts' $folder
+    New-Item -ItemType Directory -Path $destination -Force | Out-Null
+    Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $destination -Recurse -Force -ErrorAction Stop
 }
 
 .\build_current.ps1 -RunChecks -AssetPack $assetPack
 ```
 
-The ZIP is written to `artifacts\Act4FinalAscent-0.3.49.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
+The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 
 ## Workshop releases
 

@@ -81,7 +81,12 @@ internal static class ClassicMinibossIcons
         }
         return output;
     }
-    private static string AssetPath(string file)=>Path.Combine(Path.GetDirectoryName(typeof(ClassicMinibossIcons).Assembly.Location)!,"classicIcons",file);
+    internal static string IconPathFor(string root,string file)
+    {
+        string grouped=Path.Combine(root,"assets","icons","map",file);
+        return File.Exists(grouped)?grouped:Path.Combine(root,"classicIcons",file);
+    }
+    private static string AssetPath(string file)=>IconPathFor(Path.GetDirectoryName(typeof(ClassicMinibossIcons).Assembly.Location)!,file);
     internal static Texture2D LoadOutline(string file)
     {
         Load(file);return Textures[AssetPath(file)+"#outline"];
@@ -95,7 +100,12 @@ internal static class ClassicMinibossIcons
         if(image==null || image.IsEmpty())throw new InvalidDataException("Missing classic boss map icon: "+path);
         using var normalized=Normalize(image,file=="architect-boss.png",file=="architect-topbar.png");
         texture=ImageTexture.CreateFromImage(normalized);
-        using var mask=Image.CreateFromData(IconCanvasSize,IconCanvasSize,false,Image.Format.Rgba8,OutlinePixels(normalized.GetData(),IconCanvasSize,IconCanvasSize,6));
+        string outlinePath=Path.Combine(Path.GetDirectoryName(path)!,Path.GetFileNameWithoutExtension(file)+"Outline.png");
+        using var mask=(file=="architect-boss.png" || file=="architect-topbar.png") && File.Exists(outlinePath)
+            ? Image.LoadFromFile(outlinePath)
+            : Image.CreateFromData(IconCanvasSize,IconCanvasSize,false,Image.Format.Rgba8,OutlinePixels(normalized.GetData(),IconCanvasSize,IconCanvasSize,6));
+        if(mask==null || mask.IsEmpty() || mask.GetWidth()!=IconCanvasSize || mask.GetHeight()!=IconCanvasSize)
+            throw new InvalidDataException("Invalid boss outline: "+outlinePath);
         mask.GenerateMipmaps();
         Textures.Add(path+"#outline",ImageTexture.CreateFromImage(mask));
         Textures.Add(path,texture);return texture;
