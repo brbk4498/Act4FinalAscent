@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.101";
+	public const string ModVersion = "0.3.103";
 
 	private static string ArchitectVictorySummary() => ModLoc.T(
 		"The Architect is defeated. The summit opens, and your ascent is complete.",

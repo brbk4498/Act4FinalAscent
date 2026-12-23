@@ -29,7 +29,7 @@ using MegaCrit.Sts2.Core.GameActions;
 
 namespace Act4Placeholder;
 
-// A fast Brutal midboss is held at ten percent HP until the current card finishes.
+// A Brutal midboss is held at ten percent HP until the current action finishes.
 // The Architect then executes it and calls in an Act 3 boss in the same room.
 internal sealed class Act4BrutalEncorePower : PowerModel
 {
@@ -41,7 +41,7 @@ internal sealed class Act4BrutalEncorePower : PowerModel
     private CanvasLayer? _judgmentLayer;
     private ColorRect? _judgmentCurtain;
     private bool Eligible => !_spawned && Owner.Monster is Act4Champ or Act4Collector or Act4BronzeAutomaton &&
-        Owner.Monster.CombatState.RoundNumber <= 4 && ClassicMidbossTuning.IsBrutal;
+        ClassicMidbossTuning.IsBrutal;
     private decimal Threshold => Math.Max(1m, Math.Ceiling(Owner.MaxHp * .10m));
     internal static decimal CappedHpLoss(decimal currentHp, decimal maxHp, decimal amount) =>
         Math.Min(amount, Math.Max(0m, currentHp - Math.Max(1m, Math.Ceiling(maxHp * .10m))));
@@ -117,6 +117,13 @@ internal sealed class Act4BrutalEncorePower : PowerModel
             await ShowArchitectBlast();
             await TransitionStage(finishMidboss: true);
         }
+        catch (Exception ex)
+        {
+            Act4Logger.Warn($"Architect follow-up failed; ending the midboss fight normally: {ex}");
+            _pending = false;
+            _transitioning = false;
+            if (Owner.IsAlive) await CreatureCmd.Kill(Owner, false);
+        }
         finally { _transitioning = false; }
     }
 
@@ -173,8 +180,24 @@ internal sealed class Act4BrutalEncorePower : PowerModel
             ?? throw new InvalidOperationException("The midboss combat ended before the Architect could summon a follow-up.");
         int choice = _forcedBossChoice >= 0 ? _forcedBossChoice : Owner.Monster!.RunRng.MonsterAi.NextInt(3);
         ClassicEncoreLocalization.Ensure();
-        foreach (var monster in ClassicEncorePool.CreateActThree(choice))
-            await CreatureCmd.Add(monster, combat, CombatSide.Enemy);
+        var priorEnemies = combat.Enemies.ToHashSet();
+        try
+        {
+            foreach (var monster in ClassicEncorePool.CreateActThree(choice))
+                await CreatureCmd.Add(monster, combat, CombatSide.Enemy);
+        }
+        catch
+        {
+            foreach (var added in combat.Enemies.Where(enemy => !priorEnemies.Contains(enemy) && enemy.IsAlive).ToArray())
+            {
+                try {
+                    if (added.GetPower<Act4AwakenedRebirthPower>() is { } rebirth) await PowerCmd.Remove(rebirth);
+                    await CreatureCmd.Kill(added, false);
+                }
+                catch (Exception cleanupError) { Act4Logger.Warn($"Failed to remove incomplete follow-up: {cleanupError.Message}"); }
+            }
+            throw;
+        }
         string bossName = choice switch { 0 => "Awakened One", 1 => "Time Eater", _ => "Donu and Deca" };
         Act4Logger.Info($"Architect encore follow-up spawned: {bossName} (choice {choice}).");
         if (finishMidboss)
@@ -228,6 +251,7 @@ internal sealed class Act4BrutalEncorePower : PowerModel
             await ShowArchitectBlast();
             await TransitionStage(finishMidboss: false);
         }
+        catch (Exception ex) { Act4Logger.Warn($"Architect follow-up failed during death; continuing the normal defeat: {ex}"); }
         finally { _transitioning = false; }
     }
 
@@ -243,6 +267,7 @@ internal sealed class Act4BrutalEncorePower : PowerModel
             await ShowArchitectBlast();
             await TransitionStage(finishMidboss: false);
         }
+        catch (Exception ex) { Act4Logger.Warn($"Architect follow-up failed after death; continuing the normal defeat: {ex}"); }
         finally { _transitioning = false; }
     }
 }

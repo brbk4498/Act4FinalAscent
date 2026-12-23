@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Local test version: 0.3.101 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Local test version: 0.3.103 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -119,7 +119,7 @@ foreach ($folder in $folders.Keys) {
 
 The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 
-For local 0.3.101 test builds, run `powershell -File .\tools\ExportClassicEncore.ps1 -Sts1Jar 'E:\GOG Games\Slay the Spire\desktop-1.0.jar'` before packaging. It extracts the additional boss art, map icons, VFX textures, and classic combat backgrounds, and bakes available Spine clips into ignored `artifacts` folders. The Act 2 bosses' available clips are already included: Champ has Attack, Hit, and Idle; Collector and Automaton have Idle; Torch Head has Idle and halberd slam.
+For local 0.3.103 test builds, run `powershell -File .\tools\ExportClassicEncore.ps1 -Sts1Jar 'E:\GOG Games\Slay the Spire\desktop-1.0.jar'` before packaging. It extracts the additional boss art, map icons, VFX textures, and classic combat backgrounds, and bakes available Spine clips into ignored `artifacts` folders. The Act 2 bosses' available clips are already included: Champ has Attack, Hit, and Idle; Collector and Automaton have Idle; Torch Head has Idle and halberd slam.
 
 ## Workshop releases
 

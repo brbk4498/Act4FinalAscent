@@ -2,6 +2,24 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.103
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- In Brutal, the Architect interrupts the Act 4 midboss and summons an Act 3 boss. The team heals 20% of max HP before the follow-up.
+- The interruption can happen on any turn. If the follow-up fails to spawn, the fight falls back to a normal midboss defeat.
+- Added Awakened One, Time Eater, and Donu and Deca with their original sprites, animations, and arena.
+- Time Eater's shared card limit scales with party size, and its turn end waits for co-op actions to finish.
+- Updated boss presentation, power icons, shadows, and test commands.
+
+The co-op interruption and Time Eater turn end still require live multiplayer testing.
+
+## 0.3.102 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- The Architect's Brutal midboss interruption can occur on any turn.
+
 ## 0.3.101 (local test build)
 
 Targets Slay the Spire 2 Public Beta v0.115.0.
