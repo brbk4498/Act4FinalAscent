@@ -264,7 +264,7 @@ internal static class ModeIntegrationChecks
   var seen=ids.Take(3).ToArray();
   ModelId? Pick(string seed,IEnumerable<ModelId>? available=null,IEnumerable<ModelId>? excluded=null)=>(ModelId?)select.Invoke(null,new object[]{seed,available??ids,excluded??seen});
   Check(Pick("fixed")==Pick("fixed"),"Ancient selection is stable for the same run seed");
-  Check(Pick("fixed")==Pick("fixed",ids.Reverse().Concat(ids),seen.Reverse()),"Ancient selection ignores candidate ordering and duplicate pool entries");
+  Check(Pick("fixed")==Pick("fixed",ids.AsEnumerable().Reverse().Concat(ids),seen.AsEnumerable().Reverse()),"Ancient selection ignores candidate ordering and duplicate pool entries");
   var counts=new Dictionary<ModelId,int>();
   for(int i=0;i<2000;i++)
   {
@@ -855,6 +855,9 @@ internal static class ModeIntegrationChecks
   }
   Check(!(bool)isBoss.Invoke(null,new object?[]{null})!,"Unrelated rooms cannot receive classic miniboss rewards");
   var tuning=mod.GetType("Act4Placeholder.ClassicMidbossTuning")!;
+  var interrupt=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("RetaliationInterruptsTurn",BindingFlags.Static|BindingFlags.NonPublic)!;
+  Check((bool)interrupt.Invoke(null,new object[]{1})! && Enumerable.Range(2,3).All(n=>!(bool)interrupt.Invoke(null,new object[]{n})!),
+        "Architect retaliation preserves solo interruption but lets co-op choices finish");
   var thorns=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("ShadowThornsAmount",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((int)thorns.Invoke(null,new object[]{false})! == 3 && (int)thorns.Invoke(null,new object[]{true})! == 4,
         "Architect Shadow Thorns uses the intended normal and Brutal damage");

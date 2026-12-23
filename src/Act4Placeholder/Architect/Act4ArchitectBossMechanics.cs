@@ -1413,8 +1413,9 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 	}
 
-	/// EN: Force-end the player turn and arm the retaliation follow-up.
-	/// ZH: 强制结束玩家回合，并布置后续反击效果。
+	internal static bool RetaliationInterruptsTurn(int playerCount) => playerCount <= 1;
+	/// EN: Arm retaliation; only solo fights interrupt the player turn.
+	/// ZH: 准备反击；仅单人战斗会打断玩家回合。
 	private async Task TryTriggerRetaliationAsync()
 	{
 		_hasQueuedRetaliationActionRequested = false;
@@ -1435,33 +1436,30 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_isRetaliationEndingTurn = true;
 		SetRetaliationTriggeredThisPhase();
 		await SyncRetaliationCounterAsync();
-		// Cancel all card play FIRST before arming moves so remaining multi-hit
-		// damage or queued co-op cards are stopped before they can race with the
-		// phase transition.
+		bool interruptTurn = RetaliationInterruptsTurn(CombatState.Players.Count);
 		Act4AudioHelper.PlayTmp("enemy_turn.mp3");
-		ShowArchitectSpeech("Enough.\nYour turn is over.", IsPhaseThree ? VfxColor.Black : (IsPhaseTwo ? VfxColor.Purple : VfxColor.Blue), 3f);
+		ShowArchitectSpeech(interruptTurn ? ModLoc.T("Enough.\nYour turn is over.", "够了。\n你的回合结束了。") : ModLoc.T("Enough.\nPrepare yourselves.", "够了。\n做好准备。"), IsPhaseThree ? VfxColor.Black : (IsPhaseTwo ? VfxColor.Purple : VfxColor.Blue), 3f);
 		NPowerUpVfx.CreateGhostly(((MonsterModel)this).Creature);
-		NPlayerHand.Instance?.CancelAllCardPlay();
-		// Refresh card indices after cancel so any card stuck mid-play (e.g. Prepared's
-		// discard picker interrupted by retaliation) snaps back to its correct position.
-		NPlayerHand.Instance?.ForceRefreshCardIndices();
-		// Force-close any open card selection overlay (e.g. Prepared's discard picker)
-		// to prevent soft-lock when retaliation ends the turn mid-selection.
-		NOverlayStack.Instance?.Clear();
-		foreach (Player player in ((MonsterModel)this).CombatState.Players)
+		if (interruptTurn)
 		{
-			if (player?.Creature != null && player.Creature.IsAlive && !instance.IsPlayerReadyToEndTurn(player))
+			NPlayerHand.Instance?.CancelAllCardPlay();
+			NPlayerHand.Instance?.ForceRefreshCardIndices();
+			NOverlayStack.Instance?.Clear();
+			foreach (Player player in ((MonsterModel)this).CombatState.Players)
 			{
-				PlayerCmd.EndTurn(player, canBackOut: false);
+				if (player?.Creature != null && player.Creature.IsAlive && !instance.IsPlayerReadyToEndTurn(player))
+					PlayerCmd.EndTurn(player, canBackOut: false);
 			}
+			_ = TaskHelper.RunSafely(RetaliationEndingTurnTimeoutAsync());
 		}
-		// Watchdog: if the turn never advances (e.g. a dropped EndTurn packet in multiplayer),
-		// clear the stale flag after 10 s so future retaliation checks are not permanently blocked.
-		_ = TaskHelper.RunSafely(RetaliationEndingTurnTimeoutAsync());
-		// After cancelling cards and ending turns, the Architect may have died
-		// from remaining multi-hit damage that resolved before the cancel took
-		// effect.  If a phase transition is now pending, skip arming retaliation
-		//  -  the ReviveMove will handle the next phase cleanly.
+		else
+		{
+			// Closing overlays or forcing turn-end while another player is choosing
+			// cards can strand their network action forever. Arm the counterattack
+			// for the ordinary enemy turn and allow all choices to complete.
+			_isRetaliationEndingTurn = false;
+		}
+		// Damage may have triggered a phase transition while the power was syncing.
 		if (IsAwaitingPhaseTransition || ((MonsterModel)this).Creature.IsDead)
 		{
 			LogArchitect($"RetaliationTriggered:aborted-phase-transition phase={PhaseNumber} pending={PendingPhaseNumber}");
