@@ -25,7 +25,7 @@ public sealed class Act4ChampEncounter : ClassicMidbossEncounter
 {
     // Mid-act boss difficulty, elite route/reward semantics: never ends the act.
     public override RoomType RoomType => RoomType.Elite;
-    public override IEnumerable<MonsterModel> AllPossibleMonsters => new[]{ModelDb.Monster<Act4Champ>()};
+    public override IEnumerable<MonsterModel> AllPossibleMonsters => new[]{ModelDb.Monster<Act4Champ>()}.Concat(ClassicEncorePool.AllPossible());
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() =>
         new (MonsterModel,string?)[]{(ModelDb.Monster<Act4Champ>().ToMutable(),null)};
 }
@@ -67,6 +67,8 @@ public sealed class Act4Champ : MonsterModel
     {
         await base.AfterAddedToRoom();
         EnsureLocalization();
+        if (ClassicMidbossTuning.IsBrutal)
+            await PowerCmd.Apply<Act4BrutalEncorePower>(new BlockingPlayerChoiceContext(),Creature,1,Creature,null);
         var node=NCombatRoom.Instance?.GetCreatureNode(Creature);
         if(node?.Visuals==null)return;
         var frames=new SpriteFrames();frames.RemoveAnimation("default");
@@ -89,6 +91,7 @@ public sealed class Act4Champ : MonsterModel
         node.Visuals.AddChild(_sprite);
         node.Visuals.Body.Visible=false;
         ClassicCreatureLayout.Fit(node,_sprite,"Idle",new Vector2(320,360));
+        ClassicBossShadow.AddSoftShadow(node.Visuals,_sprite,new Vector2(320,360));
         ClassicMidbossPartyLayoutPatch.BindEnemy(node, .735f);
         _sprite.AnimationFinished+=()=>{if(GodotObject.IsInstanceValid(_sprite))_sprite.Play("Idle");};
         _sprite.Play("Idle");
@@ -136,26 +139,29 @@ public sealed class Act4Champ : MonsterModel
         anger.FollowUpState=telegraphedExecute;
         return new MonsterMoveStateMachine(new MonsterState[]{slash,slap,stance,gloat,taunt,anger,execute,telegraphedExecute,choose},slash);
     }
-    private async Task Strike(int damage,int hits=1)
+    private async Task Strike(int damage, int hits = 1, string hitEffect = "vfx/vfx_giant_horizontal_slash")
     {
         Animate("Attack");
-        await DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this).WithHitFx("vfx/vfx_giant_horizontal_slash").Execute(new BlockingPlayerChoiceContext());
+        ClassicBossVfx.Flash(Creature,"champ-slash.png",1.8f,new Color(1f,.78f,.3f));
+        await DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this).WithHitFx(hitEffect).Execute(new BlockingPlayerChoiceContext());
         _cycle++;
     }
     private Task Slash(IReadOnlyList<Creature> _) => Strike(SlashDamage);
     private Task Execute(IReadOnlyList<Creature> _)
     {
         _executeDamageRemaining = 0;
-        return Strike(ExecuteDamage,2);
+        return Strike(ExecuteDamage, 2, "vfx/vfx_attack_slash");
     }
+
     private async Task Slap(IReadOnlyList<Creature> targets)
     {
-        await Strike(SlapDamage);
+        await Strike(SlapDamage, hitEffect: "vfx/vfx_attack_blunt");
         foreach(var target in targets){await PowerCmd.Apply<FrailPower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);await PowerCmd.Apply<VulnerablePower>(new BlockingPlayerChoiceContext(),target,2,Creature,null);}
     }
     private async Task Taunt(IReadOnlyList<Creature> targets)
     {
         _cycle++;
+        VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_gaze");
         foreach (var target in targets)
         {
             var context = new BlockingPlayerChoiceContext();

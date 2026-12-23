@@ -69,7 +69,7 @@ internal static class Act4ArtSettings
     internal static string ResolveFor(string root,string folder,string file,bool preferAi)
     {
         string ai=AiRoot(root);
-        if(preferAi && HasCompletePack(ai)) return Path.Combine(ai,folder,file);
+        if(preferAi && HasCompletePack(ai) && File.Exists(Path.Combine(ai,folder,file))) return Path.Combine(ai,folder,file);
         string grouped=Path.Combine(root,"assets","models",folder,file);
         return File.Exists(grouped) ? grouped : Path.Combine(root,folder,file);
     }

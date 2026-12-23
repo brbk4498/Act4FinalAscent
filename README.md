@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Fork version: 0.3.86 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Local test version: 0.3.101 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -119,6 +119,8 @@ foreach ($folder in $folders.Keys) {
 
 The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 
+For local 0.3.101 test builds, run `powershell -File .\tools\ExportClassicEncore.ps1 -Sts1Jar 'E:\GOG Games\Slay the Spire\desktop-1.0.jar'` before packaging. It extracts the additional boss art, map icons, VFX textures, and classic combat backgrounds, and bakes available Spine clips into ignored `artifacts` folders. The Act 2 bosses' available clips are already included: Champ has Attack, Hit, and Idle; Collector and Automaton have Idle; Torch Head has Idle and halberd slam.
+
 ## Workshop releases
 
 Use the current [Mega Crit Workshop uploader](https://github.com/megacrit/sts2-mod-uploader/releases) and set both `minBranch` and `maxBranch` to `public-beta` in `workshop.json`. Start each Workshop change note with the mod version and link the exact Slay the Spire 2 Public Beta patch it targets. Include the same game patch link in the GitHub changelog. After uploading, have Steam download the item on `public-beta` and compare the downloaded package with the local release.
@@ -136,9 +138,11 @@ Use a disposable singleplayer run and open the console with backtick.
 | `ascent shop` | Enter a merchant room |
 | `ascent boss` | Enter a fresh Architect fight with the current deck/items |
 | `ascent midboss <champ\|collector\|automaton>` | Enter the chosen Act 4 midboss fight with your current deck and relics |
+| `ascent intervene [awakened\|time\|donudeca]` | During any Final Ascent midboss fight, force the Architect interruption; optionally choose the follow-up boss |
+| `ascent encore <awakened\|time\|donudeca>` | Test one Brutal follow-up boss directly |
 | `ascent admin` | Enable the original mod's administrator test boosts |
 
-Commands modify the active run, mark it custom, and reject combat, transitions, and multiplayer. Repeating supply commands can grant repeated rewards. Only `ascent admin` grants cheat boosts: at least 6 energy, +50 max/current HP, combat powers, and test cards. Repeated administrator activation does not stack its initial bonus.
+Commands modify the active run and mark it custom. They reject transitions and multiplayer; only `ascent intervene` works during combat. Repeating supply commands can grant repeated rewards. Only `ascent admin` grants cheat boosts: at least 6 energy, +50 max/current HP, combat powers, and test cards. Repeated administrator activation does not stack its initial bonus.
 
 ## Mod compatibility
 

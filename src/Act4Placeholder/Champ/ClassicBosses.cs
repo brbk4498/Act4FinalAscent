@@ -48,13 +48,13 @@ public abstract class ClassicMidbossEncounter : EncounterModel
 public sealed class Act4CollectorEncounter : ClassicMidbossEncounter
 {
     public override RoomType RoomType=>RoomType.Elite;
-    public override IEnumerable<MonsterModel> AllPossibleMonsters=>new MonsterModel[]{ModelDb.Monster<Act4Collector>(),ModelDb.Monster<Act4TorchHead>()};
+    public override IEnumerable<MonsterModel> AllPossibleMonsters=>new MonsterModel[]{ModelDb.Monster<Act4Collector>(),ModelDb.Monster<Act4TorchHead>()}.Concat(ClassicEncorePool.AllPossible());
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters()=>new (MonsterModel,string?)[]{(ModelDb.Monster<Act4Collector>().ToMutable(),null)};
 }
 public sealed class Act4BronzeAutomatonEncounter : ClassicMidbossEncounter
 {
     public override RoomType RoomType=>RoomType.Elite;
-    public override IEnumerable<MonsterModel> AllPossibleMonsters=>new MonsterModel[]{ModelDb.Monster<Act4BronzeAutomaton>(),ModelDb.Monster<Act4BronzeOrb>()};
+    public override IEnumerable<MonsterModel> AllPossibleMonsters=>new MonsterModel[]{ModelDb.Monster<Act4BronzeAutomaton>(),ModelDb.Monster<Act4BronzeOrb>()}.Concat(ClassicEncorePool.AllPossible());
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters()=>new (MonsterModel,string?)[]{(ModelDb.Monster<Act4BronzeAutomaton>().ToMutable(),null)};
 }
 public abstract class ClassicSummoner : ClassicAnimatedMonster
@@ -74,10 +74,6 @@ public abstract class ClassicSummoner : ClassicAnimatedMonster
             else if (node != null && monster is Act4BronzeOrb)
                 ClassicMidbossPartyLayoutPatch.BindEnemy(node, slot == 0 ? .60f : .89f, hovering: true);
         }
-    }
-    protected async Task Strike(int damage,int hits=1)
-    {
-        AttackAnimation();await DamageCmd.Attack(damage).WithHitCount(hits).FromMonster(this).WithHitFx("vfx/vfx_attack_blunt").Execute(new BlockingPlayerChoiceContext());
     }
 }
 public sealed class Act4Collector : ClassicSummoner
@@ -148,8 +144,20 @@ public sealed class Act4Collector : ClassicSummoner
         }
     }
 
-    private async Task Spawn(IReadOnlyList<Creature> _){_turn++;await FillMinions<Act4TorchHead>();await Strike(SpawnDamage);}
-    private async Task Fireball(IReadOnlyList<Creature> _){_turn++;await Strike(Damage);}
+    private async Task Spawn(IReadOnlyList<Creature> _)
+    {
+        _turn++;
+        VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_gaze");
+        await FillMinions<Act4TorchHead>();
+        await Strike(SpawnDamage, hitEffect: "vfx/vfx_starry_impact", animate: false);
+    }
+
+    private async Task Fireball(IReadOnlyList<Creature> _)
+    {
+        _turn++;
+        ClassicBossVfx.Flash(Creature,"attack-fire.png",1.2f);
+        await Strike(Damage, hitEffect: "vfx/monsters/kaiser_crab_boss_explosion", animate: false);
+    }
     private async Task Buff(IReadOnlyList<Creature> _)
     {
         _turn++;await CreatureCmd.GainBlock(Creature,IsBlitz?10:15,ValueProp.Unpowered,null);
@@ -159,6 +167,9 @@ public sealed class Act4Collector : ClassicSummoner
     private async Task MegaDebuff(IReadOnlyList<Creature> targets)
     {
         _turn++;
+        ClassicBossVfx.Flash(Creature,"attack-poison.png",1.4f,new Color(.6f,.35f,.8f));
+        ClassicBossVfx.Flash(Creature,"combat-stake.png",1.2f,new Color(.8f,.5f,.85f));
+        VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_gaze");
         foreach(var target in targets){var ctx=new BlockingPlayerChoiceContext();int turns=IsBlitz?2:3;
             await PowerCmd.Apply<WeakPower>(ctx,target,turns,Creature,null);await PowerCmd.Apply<VulnerablePower>(ctx,target,turns,Creature,null);await PowerCmd.Apply<FrailPower>(ctx,target,turns,Creature,null);}
     }
@@ -208,7 +219,14 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     }
 
     private Task Flail(IReadOnlyList<Creature> _)=>Strike(FlailDamage,2);
-    private Task HyperBeam(IReadOnlyList<Creature> _)=>Strike(HyperDamage, HyperHits);
+    private Task HyperBeam(IReadOnlyList<Creature> _) =>
+        HyperBeamWithVfx();
+
+    private Task HyperBeamWithVfx()
+    {
+        ClassicBossVfx.Flash(Creature,"combat-laserThick.png",1f,new Color(.65f,.85f,1f));
+        return Strike(HyperDamage, HyperHits, "vfx/vfx_attack_lightning", animate: false);
+    }
 
     public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source, bool prevented, float duration)
     {
@@ -219,6 +237,7 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     }
     private async Task Boost(IReadOnlyList<Creature> _)
     {
+        VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_starry_impact");
         await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,IsBlitz?2:3,Creature,null);
         await CreatureCmd.GainBlock(Creature,IsBlitz?8:12,ValueProp.Unpowered,null);
     }
@@ -227,7 +246,6 @@ public abstract class ClassicMinion : ClassicAnimatedMonster
 {
     public int SlotIndex {get;set;}
     public override async Task AfterAddedToRoom(){await base.AfterAddedToRoom();await PowerCmd.Apply<MinionPower>(new BlockingPlayerChoiceContext(),Creature,1,Creature,null);}
-    protected async Task Strike(int damage){AttackAnimation();await DamageCmd.Attack(damage).FromMonster(this).WithHitFx("vfx/vfx_attack_blunt").Execute(new BlockingPlayerChoiceContext());}
 }
 public sealed class Act4TorchHead : ClassicMinion
 {
@@ -236,7 +254,7 @@ public sealed class Act4TorchHead : ClassicMinion
     public override int MinInitialHp=>IsBlitz?28:38;
     private int Damage=>ClassicMidbossTuning.Attack(IsBlitz?6:8,2,ClassicMidbossTuning.IsBrutal);
     private bool _marked;
-    internal Task RallyAttack() => Strike(Damage);
+    internal Task RallyAttack() => Strike(Damage, hitEffect: "vfx/vfx_attack_slash");
 
     internal void SetMarked(bool marked)
     {
@@ -247,8 +265,8 @@ public sealed class Act4TorchHead : ClassicMinion
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var tackle=new MoveState("TACKLE",_=>Strike(Damage),new SingleAttackIntent(()=>Damage));
-        var marked = new MoveState("MARKED_TACKLE", _ => Strike(Damage), new SingleAttackIntent(() => Damage),
+        var tackle=new MoveState("TACKLE",_=>RallyAttack(),new SingleAttackIntent(()=>Damage));
+        var marked = new MoveState("MARKED_TACKLE", _ => RallyAttack(), new SingleAttackIntent(() => Damage),
             new MidbossWarningIntent("ACT4_TORCH_MARK"));
         var choose = new ConditionalBranchState("CHOOSE");
         choose.AddState(marked, () => _marked);
@@ -268,7 +286,7 @@ public sealed class Act4BronzeOrb : ClassicMinion
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var stasis=new MoveState("STASIS",Stasis,new DebuffIntent());
-        var beam=new MoveState("BEAM",_=>Strike(Damage),new SingleAttackIntent(()=>Damage));
+        var beam=new MoveState("BEAM",_=>Strike(Damage, hitEffect: "vfx/vfx_attack_lightning", animate: false),new SingleAttackIntent(()=>Damage));
         var support=new MoveState("SUPPORT_BEAM",Support,new DefendIntent());
         stasis.FollowUpState=support;support.FollowUpState=beam;beam.FollowUpState=support;
         return new MonsterMoveStateMachine(new[]{stasis,beam,support},stasis);
@@ -293,6 +311,7 @@ public sealed class Act4BronzeOrb : ClassicMinion
         int highest = eligible.Max(card => StasisPriority(card.Rarity));
         var best = eligible.Where(card => StasisPriority(card.Rarity) == highest).ToArray();
         _captured = best[RunRng.MonsterAi.NextInt(best.Length)];
+        VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_gaze");
         await CardPileCmd.RemoveFromCombat(_captured);
     }
     internal static int StasisPriority(CardRarity rarity) => rarity switch

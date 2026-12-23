@@ -1,0 +1,438 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.ValueProps;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Animation;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Settings;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.GameActions;
+
+namespace Act4Placeholder;
+
+// A fast Brutal midboss is held at ten percent HP until the current card finishes.
+// The Architect then executes it and calls in an Act 3 boss in the same room.
+internal sealed class Act4BrutalEncorePower : PowerModel
+{
+    private bool _spawned;
+    private bool _transitioning;
+    private bool _pending;
+    private bool _forcedForTest;
+    private int _forcedBossChoice = -1;
+    private CanvasLayer? _judgmentLayer;
+    private ColorRect? _judgmentCurtain;
+    private bool Eligible => !_spawned && Owner.Monster is Act4Champ or Act4Collector or Act4BronzeAutomaton &&
+        Owner.Monster.CombatState.RoundNumber <= 4 && ClassicMidbossTuning.IsBrutal;
+    private decimal Threshold => Math.Max(1m, Math.Ceiling(Owner.MaxHp * .10m));
+    internal static decimal CappedHpLoss(decimal currentHp, decimal maxHp, decimal amount) =>
+        Math.Min(amount, Math.Max(0m, currentHp - Math.Max(1m, Math.Ceiling(maxHp * .10m))));
+    public override PowerType Type => (PowerType)1;
+    public override PowerStackType StackType => (PowerStackType)2;
+    protected override bool IsVisibleInternal => false;
+    public override bool ShouldStopCombatFromEnding() => Eligible || _pending || _transitioning;
+    public override bool ShouldCreatureBeRemovedFromCombatAfterDeath(Creature creature) => true;
+    public override bool ShouldPowerBeRemovedAfterOwnerDeath() => false;
+
+    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+    {
+        if (!Eligible || target != Owner || amount <= 0m) return amount;
+        return CappedHpLoss(Owner.CurrentHp, Owner.MaxHp, amount);
+    }
+
+    public override async Task AfterDamageReceived(PlayerChoiceContext context, Creature target,
+        DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        await base.AfterDamageReceived(context, target, result, props, dealer, cardSource);
+        if (Eligible && target == Owner && Owner.IsAlive && Owner.CurrentHp <= Threshold)
+            _pending = true;
+    }
+
+    // HP changes from effects such as Poison need the same transition as direct attacks.
+    public override async Task AfterCurrentHpChanged(Creature creature, decimal delta)
+    {
+        await base.AfterCurrentHpChanged(creature, delta);
+        if (Eligible && creature == Owner && delta < 0m && Owner.IsAlive && Owner.CurrentHp <= Threshold)
+            _pending = true;
+    }
+
+    internal async Task TriggerForTest(int bossChoice = -1)
+    {
+        if (_spawned || _transitioning || !Owner.IsAlive) return;
+        _forcedForTest = true;
+        _forcedBossChoice = bossChoice;
+        // Leave time to close the developer console so the entrance is visible.
+        await Cmd.Wait(1.2f, false);
+        if (_spawned || !Owner.IsAlive) return;
+        _pending = true;
+        await Intervene();
+    }
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        await base.AfterCardPlayed(context, play);
+        if (_pending && play.Card.Owner?.Creature.Side == CombatSide.Player)
+            await Intervene();
+    }
+
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
+    {
+        await base.AfterSideTurnEnd(context, side, participants);
+        if (_pending) await Intervene();
+    }
+
+    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> creatures, ICombatState combatState)
+    {
+        await base.AfterSideTurnStart(side, creatures, combatState);
+        if (_pending) await Intervene();
+    }
+
+    private async Task Intervene()
+    {
+        if (!_pending || _spawned || _transitioning || (!ClassicMidbossTuning.IsBrutal && !_forcedForTest)) return;
+        _pending = false;
+        _transitioning = true;
+        _spawned = true;
+        try
+        {
+            await ShowArchitectBlast();
+            await TransitionStage(finishMidboss: true);
+        }
+        finally { _transitioning = false; }
+    }
+
+    private async Task ShowArchitectBlast()
+    {
+        CanvasLayer? layer = null;
+        try
+        {
+            var room = NCombatRoom.Instance;
+            var targetNode = room?.GetCreatureNode(Owner);
+            if (targetNode != null && room != null && NGame.Instance is { } game)
+            {
+                Vector2 target = targetNode.VfxSpawnPosition;
+                layer = new CanvasLayer { Layer = 85 };
+                game.AddChild(layer);
+                var veil = new ColorRect { Size = room.GetViewportRect().Size, Color = new Color(.03f,.02f,.04f,0f), MouseFilter = Control.MouseFilterEnum.Ignore };
+                layer.AddChild(veil);
+                _judgmentLayer = layer;
+                _judgmentCurtain = veil;
+                var dim = veil.CreateTween();
+                dim.TweenProperty(veil, "color:a", .60f, .7f);
+                string path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Act4BrutalEncorePower).Assembly.Location)!, "assets", "icons", "map", "architect-boss.png");
+                using var image = Image.LoadFromFile(path);
+                if (image != null && !image.IsEmpty())
+                {
+                    var symbol = new Sprite2D { Texture = ImageTexture.CreateFromImage(image), Position = room.GetViewportRect().Size * .5f, Scale = Vector2.One * .8f, Modulate = new Color(1f,.82f,.46f,0f) };
+                    layer.AddChild(symbol);
+                    var appear = symbol.CreateTween();
+                    appear.TweenProperty(symbol, "modulate:a", 1f, .65f);
+                    appear.Parallel().TweenProperty(symbol, "scale", Vector2.One * 1.15f, .9f);
+                }
+                SfxCmd.Play("event:/sfx/characters/defect/defect_dark_channel");
+                await Cmd.Wait(.8f, false);
+                await Cmd.Wait(1.2f, false);
+                VfxCmd.PlayOnCreatureCenter(Owner, "vfx/vfx_starry_impact");
+                NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Short, 180f);
+                veil.Color = new Color(1f,.86f,.58f,.8f);
+                var flash = veil.CreateTween();
+                flash.TweenProperty(veil, "color", new Color(0f,0f,0f,1f), .6f);
+                await veil.ToSignal(flash, Tween.SignalName.Finished);
+                foreach (Node child in layer.GetChildren()) if (child != veil) child.QueueFree();
+                await Cmd.Wait(.25f, false);
+                return;
+            }
+        }
+        catch (Exception ex) { Act4Logger.Warn($"Architect judgment visual fell back to impact effect: {ex.Message}"); }
+        finally { if (_judgmentLayer != layer) layer?.QueueFree(); }
+        VfxCmd.PlayOnCreatureCenter(Owner, "vfx/vfx_starry_impact");
+    }
+
+    private async Task SpawnActThreeBoss(bool finishMidboss)
+    {
+        var combat = Owner.Monster?.CombatState ?? CombatManager.Instance.DebugOnlyGetState()
+            ?? throw new InvalidOperationException("The midboss combat ended before the Architect could summon a follow-up.");
+        int choice = _forcedBossChoice >= 0 ? _forcedBossChoice : Owner.Monster!.RunRng.MonsterAi.NextInt(3);
+        ClassicEncoreLocalization.Ensure();
+        foreach (var monster in ClassicEncorePool.CreateActThree(choice))
+            await CreatureCmd.Add(monster, combat, CombatSide.Enemy);
+        string bossName = choice switch { 0 => "Awakened One", 1 => "Time Eater", _ => "Donu and Deca" };
+        Act4Logger.Info($"Architect encore follow-up spawned: {bossName} (choice {choice}).");
+        if (finishMidboss)
+            await CreatureCmd.Kill(Owner, false);
+        foreach (var minion in combat.Enemies.Where(enemy => enemy.IsAlive && enemy.Monster is Act4TorchHead or Act4BronzeOrb).ToArray())
+            await CreatureCmd.Kill(minion, false);
+        foreach (var player in combat.PlayerCreatures.Where(p => p.IsAlive))
+            await CreatureCmd.Heal(player, Math.Max(1m, Math.Ceiling(player.MaxHp * .20m)), true);
+    }
+
+    private async Task TransitionStage(bool finishMidboss)
+    {
+        CanvasLayer? layer = null;
+        try
+        {
+            if (NGame.Instance is { } game && NCombatRoom.Instance is { } room)
+            {
+                layer = _judgmentLayer ?? new CanvasLayer { Layer = 90 };
+                if (layer.GetParent() == null) game.AddChild(layer);
+                var curtain = _judgmentCurtain ?? new ColorRect
+                {
+                    Size = room.GetViewportRect().Size,
+                    Color = new Color(.015f, .012f, .035f, 0f),
+                    MouseFilter = Control.MouseFilterEnum.Ignore
+                };
+                if (curtain.GetParent() == null) layer.AddChild(curtain);
+                var darken = curtain.CreateTween();
+                darken.TweenProperty(curtain, "color", new Color(0,0,0,1), .25f);
+                await curtain.ToSignal(darken, Tween.SignalName.Finished);
+                NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal, 180f);
+                await SpawnActThreeBoss(finishMidboss);
+                if (!finishMidboss)
+                    room.GetCreatureNode(Owner)?.Hide();
+                await Cmd.Wait(.7f, false);
+                var reveal = curtain.CreateTween();
+                reveal.TweenProperty(curtain, "color:a", 0f, .7f);
+                await curtain.ToSignal(reveal, Tween.SignalName.Finished);
+            }
+            else await SpawnActThreeBoss(finishMidboss);
+        }
+        finally { layer?.QueueFree(); _judgmentLayer = null; _judgmentCurtain = null; }
+    }
+
+    public override async Task BeforeDeath(Creature creature)
+    {
+        if (creature != Owner || !Eligible || _spawned || _transitioning) return;
+        _transitioning = true;
+        _spawned = true;
+        try
+        {
+            await ShowArchitectBlast();
+            await TransitionStage(finishMidboss: false);
+        }
+        finally { _transitioning = false; }
+    }
+
+    public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source,
+        bool prevented, float duration)
+    {
+        if (prevented || creature != Owner || !Eligible || _spawned) return;
+        // Set before awaiting commands, so a second death callback cannot spawn a second boss.
+        _transitioning = true;
+        _spawned = true;
+        try
+        {
+            await ShowArchitectBlast();
+            await TransitionStage(finishMidboss: false);
+        }
+        finally { _transitioning = false; }
+    }
+}
+
+internal static class ClassicEncorePool
+{
+    internal static IEnumerable<MonsterModel> CreateActThree(int choice) => choice switch {
+        0 => new[]{ModelDb.Monster<Act4AwakenedOne>().ToMutable()},
+        1 => new[]{ModelDb.Monster<Act4TimeEater>().ToMutable()},
+        _ => new[]{ModelDb.Monster<Act4Donu>().ToMutable(),ModelDb.Monster<Act4Deca>().ToMutable()}
+    };
+    internal static IEnumerable<MonsterModel> AllPossible() => new MonsterModel[] {
+        ModelDb.Monster<Act4AwakenedOne>(), ModelDb.Monster<Act4AwakenedOneReborn>(), ModelDb.Monster<Act4TimeEater>(),
+        ModelDb.Monster<Act4Donu>(), ModelDb.Monster<Act4Deca>() };
+    internal static IEnumerable<MonsterModel> Create(int choice) => choice switch {
+        0 => new[]{ModelDb.Monster<Act4AwakenedOne>().ToMutable()},
+        1 => new[]{ModelDb.Monster<Act4TimeEater>().ToMutable()},
+        _ => new[]{ModelDb.Monster<Act4Donu>().ToMutable(),ModelDb.Monster<Act4Deca>().ToMutable()}
+    };
+}
+
+public sealed class Act4EncoreTestEncounter : ClassicMidbossEncounter
+{
+    internal static int Choice {get;set;}
+    public override RoomType RoomType => RoomType.Elite;
+    public override IEnumerable<MonsterModel> AllPossibleMonsters => ClassicEncorePool.AllPossible();
+    protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() =>
+        ClassicEncorePool.Create(Choice).Select(monster => (monster,(string?)null)).ToArray();
+}
+
+internal sealed class Act4TimeEaterClockPower : PowerModel
+{
+    private int _cards;
+    private bool _pendingTurnEnd;
+    private bool _queueRequested;
+    internal static int CardLimitForPlayers(int players) => Math.Clamp(players, 1, 4) switch { 1 => 12, 2 => 18, 3 => 23, _ => 28 };
+    private int CardLimit => CardLimitForPlayers(Owner?.CombatState?.Players.Count ?? 1);
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Single;
+    public override LocString Title => ClassicEncorePowerText.Make("Time Warp", "时间扭曲");
+    public override LocString Description => ClassicEncorePowerText.Make(
+        $"{_cards}/{CardLimit} cards played by the team. At {CardLimit}, end the players' turn and Time Eater gains 2 Strength. The count carries between turns.",
+        $"队伍已打出 {_cards}/{CardLimit} 张牌。达到 {CardLimit} 张时，结束玩家回合，时间吞噬者获得 2 点力量。计数会跨回合保留。");
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        if (Owner.IsDead || _pendingTurnEnd || play.Card.Owner?.Creature is not { } player || player.Side==Owner.Side)return;
+        if (++_cards < CardLimit)return;
+        _cards=0;
+        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(context,Owner,2,Owner,null);
+        _pendingTurnEnd=true;
+        RequestTurnEnd();
+    }
+
+    private void RequestTurnEnd()
+    {
+        var manager=RunManager.Instance;
+        var combat=Owner.CombatState;
+        if (_queueRequested || !_pendingTurnEnd || manager == null || combat == null ||
+            manager.NetService.Type == NetGameType.Client || manager.ActionQueueSet == null || manager.ActionQueueSynchronizer == null) return;
+        var player=LocalContext.GetMe(combat);
+        if (player == null) return;
+        _queueRequested=true;
+        _ = TaskHelper.RunSafely(EnqueueWhenClear(manager,combat,player));
+    }
+
+    private async Task EnqueueWhenClear(RunManager manager,ICombatState combat,Player player)
+    {
+        try {
+            var queues=manager.ActionQueueSet;
+            await Act4ArchitectBoss.WaitForRetaliationQueueAsync(()=>queues.IsEmpty,()=>queues.BecameEmpty());
+            if (!_pendingTurnEnd || Owner.IsDead || !CombatManager.Instance.IsInProgress ||
+                !ReferenceEquals(Owner.CombatState,combat) || combat.CurrentSide != CombatSide.Player) { _queueRequested=false; return; }
+            manager.ActionQueueSynchronizer.RequestEnqueue(new Act4TimeWarpEndTurnAction(player));
+        } catch (Exception ex) { _queueRequested=false; Act4Logger.Warn($"Time Warp turn-end queue failed: {ex.Message}"); }
+    }
+
+    internal Task ExecuteTurnEnd(GameAction action)
+    {
+        _queueRequested=false;
+        var combat=Owner.CombatState;
+        var manager=CombatManager.Instance;
+        var queues=RunManager.Instance?.ActionQueueSet;
+        if (!_pendingTurnEnd || Owner.IsDead || combat == null || !manager.IsInProgress || combat.CurrentSide != CombatSide.Player) return Task.CompletedTask;
+        if (queues == null || !Act4ArchitectBoss.TryGetOtherQueuedActions(queues,action,out bool busy) || busy) {
+            RequestTurnEnd();
+            return Task.CompletedTask;
+        }
+        _pendingTurnEnd=false;
+        foreach (var player in combat.Players)
+            if (player.Creature.IsAlive && !manager.IsPlayerReadyToEndTurn(player)) PlayerCmd.EndTurn(player,false);
+        return Task.CompletedTask;
+    }
+
+    public override Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if (side == CombatSide.Player) { _pendingTurnEnd=false; _queueRequested=false; }
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class Act4AwakenedCuriosityPower : PowerModel
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override LocString Title => ClassicEncorePowerText.Make("Curiosity", "好奇心");
+    public override LocString Description => ClassicEncorePowerText.Make(
+        "Gains 1 Strength whenever a player plays a Power card in the first phase.",
+        "第一阶段中，每当玩家打出一张能力牌，获得 1 点力量。");
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        if (Owner.Monster is not Act4AwakenedOne || Owner.IsDead ||
+            play.Card.Type != CardType.Power || play.Card.Owner?.Creature?.Side==Owner.Side)return;
+        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(context,Owner,1,Owner,null);
+    }
+}
+
+internal sealed class Act4AwakenedRegeneratePower : PowerModel
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override LocString Title => ClassicEncorePowerText.Make("Regenerate", "再生");
+    public override LocString Description => ClassicEncorePowerText.Make(
+        "Heals 6 HP at the end of each enemy turn in the first phase.",
+        "第一阶段中，每个敌方回合结束时恢复 6 点生命值。");
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if (side==CombatSide.Enemy && Owner.IsAlive)
+            await CreatureCmd.Heal(Owner,6m,true);
+    }
+}
+
+internal sealed class Act4TimeEaterDrawReductionPower : PowerModel
+{
+    public override PowerType Type => PowerType.Debuff;
+    public override PowerStackType StackType => PowerStackType.Single;
+    public override LocString Title => ClassicEncorePowerText.Make("Draw Reduction", "抽牌减少");
+    public override LocString Description => ClassicEncorePowerText.Make(
+        "Draw 1 fewer card at the start of your next turn.",
+        "下回合开始时少抽 1 张牌。");
+    public override decimal ModifyHandDraw(Player player,decimal count) =>
+        player==Owner.Player ? Math.Max(0m,count-1m) : count;
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if(side==CombatSide.Player) await PowerCmd.Remove(this);
+    }
+}
+
+internal static class ClassicEncorePowerText
+{
+    internal static LocString Make(string english,string chinese)
+    {
+        ModSupport.EnsureAct4DynamicTextLocalizationReady();
+        var text=new LocString("events","ACT4_DYNAMIC_TEXT");
+        text.Add("text",ModLoc.T(english,chinese));
+        return text;
+    }
+}
+
+internal sealed class Act4AwakenedRebirthPower : PowerModel
+{
+    private bool _spawned;
+    private bool _transitioning;
+    private int _carriedStrength;
+    public override PowerType Type => (PowerType)1;
+    public override PowerStackType StackType => (PowerStackType)2;
+    protected override bool IsVisibleInternal => false;
+    public override bool ShouldStopCombatFromEnding() => !_spawned || _transitioning;
+    public override bool ShouldCreatureBeRemovedFromCombatAfterDeath(Creature creature) => true;
+    public override bool ShouldPowerBeRemovedAfterOwnerDeath() => false;
+    public override Task BeforeDeath(Creature creature)
+    {
+        if(creature==Owner)
+            _carriedStrength=Math.Max(0,Owner.GetPower<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()?.Amount ?? 0);
+        return Task.CompletedTask;
+    }
+    public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source,
+        bool prevented, float duration)
+    {
+        if(prevented || creature!=Owner || _spawned)return;
+        _spawned=true;
+        _transitioning=true;
+        try
+        {
+            VfxCmd.PlayOnCreatureCenter(creature,"vfx/vfx_starry_impact");
+            var reborn=ModelDb.Monster<Act4AwakenedOneReborn>().ToMutable();
+            await CreatureCmd.Add(reborn,creature.Monster!.CombatState,CombatSide.Enemy);
+            int strength=Math.Max(_carriedStrength,Owner.GetPower<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()?.Amount ?? 0);
+            if(strength>0)
+                await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(context,reborn.Creature,strength,Owner,null);
+        }
+        finally{_transitioning=false;}
+    }
+}

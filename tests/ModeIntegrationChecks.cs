@@ -758,6 +758,9 @@ internal static class ModeIntegrationChecks
   Check(Valid("midboss","champ") && Valid("midboss","collector") && Valid("midboss","automaton") &&
    !Valid("midboss") && !Valid("midboss","architect") && !Valid("boss","collector") && Valid("boss"),
    "The Ascent test shortcut recognizes the three midbosses and rejects invalid arguments");
+  Check(Valid("intervene") && Valid("intervene","awakened") && Valid("intervene","time") &&
+   Valid("intervene","donudeca") && !Valid("intervene","collector") && !Valid("intervene","time","extra"),
+   "Architect intervention shortcut accepts only the three Act 3 follow-up choices");
  }
 
  static void AuditMidbossDominions(Assembly mod)
@@ -944,6 +947,16 @@ internal static class ModeIntegrationChecks
   Check((int)thorns.Invoke(null,new object[]{false})! == 3 && (int)thorns.Invoke(null,new object[]{true})! == 4,
         "Architect Shadow Thorns uses the intended normal and Brutal damage");
   var hpTuning=tuning.GetMethod("BossHp",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var encoreCap=mod.GetType("Act4Placeholder.Act4BrutalEncorePower")!
+   .GetMethod("CappedHpLoss",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var timeLimit=mod.GetType("Act4Placeholder.Act4TimeEaterClockPower")!
+   .GetMethod("CardLimitForPlayers",BindingFlags.Static|BindingFlags.NonPublic)!;
+  Check(new[]{1,2,3,4}.Select(n=>(int)timeLimit.Invoke(null,new object[]{n})!).SequenceEqual(new[]{12,18,23,28}),
+   "Time Warp uses the intended team card limits for one to four players");
+  Check((decimal)encoreCap.Invoke(null,new object[]{550m,550m,1000m})! == 495m &&
+        (decimal)encoreCap.Invoke(null,new object[]{60m,550m,20m})! == 5m &&
+        (decimal)encoreCap.Invoke(null,new object[]{55m,550m,20m})! == 0m,
+        "Brutal encore damage stops at ten percent even for burst and repeated hits");
   var damageTuning=tuning.GetMethod("Attack",BindingFlags.Static|BindingFlags.NonPublic)!;
   foreach(int baseHp in new[]{495,550,375,420,396,440})
    Check((int)hpTuning.Invoke(null,new object[]{baseHp,false})! == baseHp &&

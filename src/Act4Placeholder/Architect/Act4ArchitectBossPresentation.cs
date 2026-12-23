@@ -253,7 +253,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	/// EN: Recolor every beam child node for a magenta/purple Phase 2 laser.
 	/// ZH: 重着色光束整棵子节点，呈现二阶段洋红色激光风格。
-	private static void ApplyMagentaHyperbeamTheme(Node? root)
+	internal static void ApplyMagentaHyperbeamTheme(Node? root)
 	{
 		if (root == null)
 		{

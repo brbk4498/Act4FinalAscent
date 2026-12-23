@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.86";
+	public const string ModVersion = "0.3.101";
 
 	private static string ArchitectVictorySummary() => ModLoc.T(
 		"The Architect is defeated. The summit opens, and your ascent is complete.",
@@ -303,6 +303,8 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(Act4NativeBannerPatch), "UI - native Act 4 banner title")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ChineseLocalizationPatch), "Localization - Chinese text")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectJudgmentBadgePatch), "UI - Architect Judgment badge")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicPowerModelIconPatch), "UI - Classic power icons")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicPowerModelBigIconPatch), "UI - Classic power tooltip icons")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ModConflictWarningPatch), "Compatibility warning - NMainMenu._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(UnifiedSavePathPatches).GetNestedType("NMainMenuReadyPatch", BindingFlags.NonPublic | BindingFlags.Static), "SaveSync - NMainMenu._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(UnifiedSavePathPatches).GetNestedType("NMainMenuOnSubmenuStackChangedPatch", BindingFlags.NonPublic | BindingFlags.Static), "SaveSync - NMainMenu.OnSubmenuStackChanged")) success++; else fail++;

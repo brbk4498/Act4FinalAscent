@@ -5,6 +5,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace Act4Placeholder;
@@ -83,6 +84,8 @@ internal static class ClassicMinibossIcons
     }
     internal static string IconPathFor(string root,string file)
     {
+        if(file.StartsWith("classic/",StringComparison.Ordinal))
+            return Path.Combine(root,"assets","icons",file);
         string grouped=Path.Combine(root,"assets","icons","map",file);
         return File.Exists(grouped)?grouped:Path.Combine(root,"classicIcons",file);
     }
@@ -164,6 +167,13 @@ internal static class ClassicMinibossIcons
     {
         if(state==null || state.CurrentActIndex!=3 || point.PointType!=MapPointType.Elite || icon==null)return;
         if(!ModSupport.IsAct4Placeholder(state) && !ModSupport.IsAct4ArchitectConfigured(state,3))return;
+        if(state.CurrentRoom is CombatRoom { Encounter: Act4EncoreTestEncounter })
+        {
+            string encore=Act4EncoreTestEncounter.Choice switch {
+                0=>"awakened",1=>"timeeater",2=>"donu",3=>"slime",4=>"guardian",_=>"hexaghost"};
+            ApplyTextures(icon,outline,"classic/"+encore+"-boss.png");
+            return;
+        }
         string stem=IconStem(ClassicMinibossPool.IndexForPoint(state,point.coord));
         if(stem.Length==0)return; // A previously visited vanilla elite keeps its own icon.
         ApplyTextures(icon,outline,stem+"-boss.png");

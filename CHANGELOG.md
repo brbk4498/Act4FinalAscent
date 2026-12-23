@@ -2,6 +2,104 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.101 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Added the Brutal Architect interruption and Act 3 boss follow-up encounters.
+- Restored Time Eater's team turn-ending effect with party-size card limits and a synchronized action queue.
+- Updated classic boss sizes, animations, effects, tooltip icons, and test commands.
+- Kept the Act 1 boss implementations in source while excluding them from the build.
+
+The new co-op turn-ending and transition sequences require live multiplayer testing.
+
+## 0.3.98 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Reworked Deca's baked floor shadow across its idle, hit, and attack animation sheets.
+
+## 0.3.96 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Slowed the Architect's judgment sequence, centered the symbol, and added a visible gold crack and a fully black stage transition.
+- Adjusted classic boss shadow rendering and added the selected follow-up boss name to the log.
+
+## 0.3.95 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Replaced the Architect's interruption beam with a judgment symbol, impact, and flash before the follow-up fight.
+- Softened baked shadows on the classic bosses and restored floor shadows for Donu and Deca.
+
+## 0.3.94 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Replaced the drawn interruption beam with the Architect fight's hyperbeam and impact effect, fired from offscreen.
+- Added a brief dark transition between the midboss arena and the follow-up stage.
+- Matched Donu and Deca's floor shadows while keeping their shared character scale.
+- Loaded follow-up boss names before they appear to avoid missing-name warnings.
+
+## 0.3.93 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Fixed the Architect interruption failing to summon a follow-up after the midboss died. The follow-up now joins combat before the midboss is removed.
+- Made the interruption more visible with an elevated Architect entrance, a charged magenta beam, a larger impact, and screen shake. The test command pauses briefly so the console can be closed before the effect plays.
+- Doom and other direct-death effects now summon the follow-up before the midboss leaves combat.
+
+## 0.3.92 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- `ascent intervene` now works in a Final Ascent midboss fight in Standard as well as Brutal. It attaches the transition power for testing when the fight does not already have it.
+
+## 0.3.91 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Added `ascent intervene` to test the Architect's Brutal midboss interruption. Add `awakened`, `time`, or `donudeca` to choose the follow-up.
+- Poison and other HP loss can queue the interruption; Doom kills use the death fallback. The blast now charges before the Architect finishes the midboss.
+- Adjusted the Act 3 follow-up bosses: Awakened One regenerates and carries Strength into phase two, Time Eater's Haste cleanses and heals to half, and Donu and Deca keep their alternating support and attack pattern at reduced damage.
+- Kept the Time Eater's twelve-card Strength and Block penalty without forcibly ending a co-op player's turn.
+- Attached the Brutal transition before Collector and Automaton art loads.
+
+## 0.3.90 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- In Brutal, a midboss reduced to 10% HP within four turns is finished by an Architect blast after the current card resolves.
+- The Architect calls in Awakened One, Time Eater, or Donu and Deca. Each living player heals for 20% of max HP before the next fight.
+- Act 1 bosses remain available through the direct test command.
+
+## 0.3.89 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Added the original Slay the Spire 1 Act 1 and Act 3 combat stage backgrounds for Brutal follow-up bosses and direct boss tests.
+- Kept the existing Act 4 arena for the opening midboss fight.
+- Added the Collector's original curse stake texture from the STS1 effects atlas.
+
+## 0.3.88 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- Added original STS1 boss map icons and outlines, plus Curiosity, Mode Shift, Sharp Hide, and Time Warp power icons.
+- Imported the classic attack, fire, beam, impact, and aura textures used by the bosses and hooked up brief combat effects.
+- Added Hexaghost's shadow and the Guardian's orb textures to the asset pack.
+
+## 0.3.87 (local test build)
+
+Targets Slay the Spire 2 Public Beta v0.115.0.
+
+- In Brutal, defeating the Act 4 midboss within four turns triggers an explosion and a second boss fight. Living players heal for 20% of max HP.
+- Added Awakened One, Time Eater, Donu and Deca, Slime Boss, The Guardian, and Hexaghost to the possible follow-up fights.
+- Added their combat moves and imported the available Slay the Spire 1 animation clips. Hexaghost uses its original layered textures.
+- Gave Awakened One its second form after the first health bar falls. Time Eater's twelve-card clock grants Strength and Block without interrupting a co-op card choice.
+- Added `ascent encore <boss>` shortcuts to test each follow-up fight.
+
 ## 0.3.86
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

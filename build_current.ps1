@@ -54,6 +54,10 @@ try {
             champ = 'assets/models/champ'; collector = 'assets/models/collector';
             automaton = 'assets/models/automaton'; torchHead = 'assets/models/torchHead';
             bronzeOrb = 'assets/models/bronzeOrb'; classicIcons = 'assets/icons/map';
+            awakenedOne = 'assets/models/awakenedOne'; timeEater = 'assets/models/timeEater';
+            donu = 'assets/models/donu'; deca = 'assets/models/deca';
+            classicEncoreIcons = 'assets/icons/classic'; classicVfx = 'assets/vfx/classic';
+            classicStages = 'assets/arenas/sts1';
             classicArenas = 'assets/arenas/original'
         }
         foreach ($folder in $assetFolders.Keys) {
@@ -61,7 +65,11 @@ try {
             if (!(Test-Path -LiteralPath $sourceAssets -PathType Container)) { throw "Local classic-boss assets missing: $sourceAssets" }
             $assetDestination = Join-Path $package $assetFolders[$folder]
             New-Item -ItemType Directory -Force $assetDestination | Out-Null
-            Get-ChildItem -LiteralPath $sourceAssets -File | Where-Object { $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.json' } | Copy-Item -Destination $assetDestination
+            Get-ChildItem -LiteralPath $sourceAssets -File | Where-Object {
+                $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.json' -and
+                !($folder -eq 'classicStages' -and $_.Name -eq 'bottom.png') -and
+                !($folder -eq 'classicEncoreIcons' -and $_.Name -match '^(slime|guardian|hexaghost)-boss')
+            } | Copy-Item -Destination $assetDestination
         }
         foreach ($name in @('architect-boss.png','architect-bossOutline.png','architect-topbar.png','architect-topbarOutline.png')) {
             Copy-Item -LiteralPath (Join-Path $PSScriptRoot "assets/map-icons/$name") -Destination (Join-Path $package "assets/icons/map/$name") -Force
@@ -78,7 +86,7 @@ try {
         New-Item -ItemType Directory -Force $relicDestination | Out-Null
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/relic-icons/architects-decree.png') -Destination $relicDestination
         # Validate the files the runtime opens, including every sprite sheet named by clip metadata.
-        foreach ($folder in @('champ','collector','automaton','torchHead')) {
+        foreach ($folder in @('champ','collector','automaton','torchHead','awakenedOne','timeEater','donu','deca')) {
             $model = Join-Path $package "assets/models/$folder"
             $clipsPath = Join-Path $model 'clips.json'
             if (!(Test-Path -LiteralPath $clipsPath -PathType Leaf)) { throw "Missing animation metadata: $clipsPath" }
@@ -91,6 +99,11 @@ try {
         }
         $requiredAssets = @(
             'assets/models/bronzeOrb/orb.png',
+            'assets/icons/classic/awakened-boss.png',
+            'assets/icons/classic/curiosity-power-48.png', 'assets/icons/classic/regen-power-48.png',
+            'assets/icons/classic/lessdraw-power-48.png', 'assets/icons/classic/time-power-128.png',
+            'assets/vfx/classic/attack-fire.png', 'assets/vfx/classic/combat-stake.png', 'assets/vfx/classic/combat-weightyImpact.png',
+            'assets/arenas/sts1/beyond.png',
             'assets/arenas/original/city.png', 'assets/arenas/original/city-glow.png',
             'assets/arenas/original/collector.png', 'assets/arenas/original/collector-glow.png',
             'assets/arenas/kiln/kiln-district.png', 'assets/arenas/kiln/collector-throne.png',
@@ -104,7 +117,7 @@ try {
         $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt','OPENCC-LICENSE.txt')
         foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {
             $relative = $file.FullName.Substring($package.Length).TrimStart('\')
-            $allowedArt = $relative -match '^assets\\(models\\(champ|collector|automaton|torchHead|bronzeOrb)|arenas\\(original|kiln)|icons\\(map|relics))\\[^\\]+\.(png|json)$'
+            $allowedArt = $relative -match '^assets\\(models\\(champ|collector|automaton|torchHead|bronzeOrb|awakenedOne|timeEater|donu|deca|guardian|slimeBoss|slimeL|slimeAltL|hexaghost)|arenas\\(original|kiln|sts1)|icons\\(map|relics|classic)|vfx\\classic)\\[^\\]+\.(png|json)$'
             if ($relative -notin $payloadRootFiles -and (!$allowedArt -or $file.Name -match 'uninstall|removal')) {
                 throw "Unexpected file in mod payload: $relative"
             }

@@ -18,6 +18,11 @@ internal static class Act4ArchitectBackgroundPatch
 
 	private static bool Prefix(EncounterModel __instance, ActModel parentAct, Rng rng, ref NCombatBackground __result)
 	{
+		if (__instance is Act4EncoreTestEncounter)
+		{
+			__result = ClassicEncoreBackground.Create(ClassicEncoreBackground.StageFor(Act4EncoreTestEncounter.Choice));
+			return false;
+		}
 		string? classicStyle = ClassicCityBackground.StyleFor(__instance);
 		if (classicStyle != null)
 		{
