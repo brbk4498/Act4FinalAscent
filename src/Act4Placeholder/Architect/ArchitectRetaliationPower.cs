@@ -28,15 +28,15 @@ internal sealed class ArchitectRetaliationPower : PowerModel
 			if (!IsMutable || Owner?.CombatState?.Players.Count <= 1 || Owner?.CombatState == null)
 				return base.Description;
 			string text = ModLoc.T(
-				"At [blue]80%[/blue] and [blue]30%[/blue] HP: Summon. At [blue]50%[/blue] HP: Prepare Retaliation for the next enemy turn. Players finish their turn normally. Stack count = The Architect's HP %.",
-				"生命值降至 [blue]80%[/blue] 和 [blue]30%[/blue] 时召唤。降至 [blue]50%[/blue] 时准备反击，在下个敌方回合发动。玩家正常结束回合。层数为建筑师当前生命值百分比。",
-				fra: "À [blue]80%[/blue] et [blue]30%[/blue] de PV : Invocation. À [blue]50%[/blue], prépare des représailles pour le prochain tour ennemi. Les joueurs terminent leur tour normalement.",
-				deu: "Bei [blue]80%[/blue] und [blue]30%[/blue] LP: Beschwörung. Bei [blue]50%[/blue] wird Vergeltung für den nächsten gegnerischen Zug vorbereitet. Spieler beenden ihren Zug normal.",
-				jpn: "HPが[blue]80%[/blue]と[blue]30%[/blue]で召喚。HPが[blue]50%[/blue]で報復を準備し、次の敵ターンに実行する。プレイヤーは通常通りターンを終える。",
-				kor: "HP가 [blue]80%[/blue]와 [blue]30%[/blue]일 때 소환합니다. [blue]50%[/blue]일 때 보복을 준비해 다음 적 턴에 사용합니다. 플레이어는 평소대로 턴을 마칩니다.",
-				por: "Com [blue]80%[/blue] e [blue]30%[/blue] de HP: Invocação. Com [blue]50%[/blue], prepara Retaliação para o próximo turno inimigo. Os jogadores encerram o turno normalmente.",
-				rus: "При [blue]80%[/blue] и [blue]30%[/blue] ОЗ: призыв. При [blue]50%[/blue] готовит возмездие на следующий ход врага. Игроки завершают ход как обычно.",
-				spa: "Con [blue]80%[/blue] y [blue]30%[/blue] de PV: invoca. Con [blue]50%[/blue], prepara Represalia para el siguiente turno enemigo. Los jugadores terminan su turno normalmente.");
+				"At [blue]80%[/blue] and [blue]30%[/blue] HP: Summon. At [blue]50%[/blue] HP: End the players' turn and retaliate after pending choices and actions finish. Stack count = The Architect's HP %.",
+				"生命值降至 [blue]80%[/blue] 和 [blue]30%[/blue] 时召唤。降至 [blue]50%[/blue] 时，等待当前选择和行动完成后结束玩家回合并反击。层数为建筑师当前生命值百分比。",
+				fra: "À [blue]80%[/blue] et [blue]30%[/blue] de PV : Invocation. À [blue]50%[/blue], attend la fin des choix et actions en cours, puis interrompt le tour des joueurs et riposte.",
+				deu: "Bei [blue]80%[/blue] und [blue]30%[/blue] LP: Beschwörung. Bei [blue]50%[/blue] werden ausstehende Entscheidungen und Aktionen abgewartet, bevor der Spielerzug endet und Vergeltung folgt.",
+				jpn: "HPが[blue]80%[/blue]と[blue]30%[/blue]で召喚。[blue]50%[/blue]になると、進行中の選択と行動が終わった後にプレイヤーのターンを終了して反撃する。",
+				kor: "HP가 [blue]80%[/blue]와 [blue]30%[/blue]일 때 소환합니다. [blue]50%[/blue]일 때 진행 중인 선택과 행동이 끝나면 플레이어 턴을 종료하고 보복합니다.",
+				por: "Com [blue]80%[/blue] e [blue]30%[/blue] de HP: Invocação. Com [blue]50%[/blue], aguarda as escolhas e ações em andamento e encerra o turno dos jogadores para retaliar.",
+				rus: "При [blue]80%[/blue] и [blue]30%[/blue] ОЗ: призыв. При [blue]50%[/blue] ждёт завершения текущих выборов и действий, затем завершает ход игроков и наносит ответный удар.",
+				spa: "Con [blue]80%[/blue] y [blue]30%[/blue] de PV: invoca. Con [blue]50%[/blue], espera a que terminen las elecciones y acciones pendientes, termina el turno de los jugadores y toma represalia.");
 			ModSupport.EnsureAct4DynamicTextLocalizationReady();
 			var description = new LocString("events", "ACT4_DYNAMIC_TEXT");
 			description.Add("text", text);

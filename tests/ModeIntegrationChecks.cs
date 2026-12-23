@@ -6,6 +6,8 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
+using System.Threading;
+using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Saves.Runs;
@@ -855,9 +857,17 @@ internal static class ModeIntegrationChecks
   }
   Check(!(bool)isBoss.Invoke(null,new object?[]{null})!,"Unrelated rooms cannot receive classic miniboss rewards");
   var tuning=mod.GetType("Act4Placeholder.ClassicMidbossTuning")!;
-  var interrupt=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("RetaliationInterruptsTurn",BindingFlags.Static|BindingFlags.NonPublic)!;
-  Check((bool)interrupt.Invoke(null,new object[]{1})! && Enumerable.Range(2,3).All(n=>!(bool)interrupt.Invoke(null,new object[]{n})!),
-        "Architect retaliation preserves solo interruption but lets co-op choices finish");
+  var waitForQueue=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("WaitForRetaliationQueueAsync",BindingFlags.Static|BindingFlags.NonPublic)!;
+  int pendingChoices=2;
+  var queueDrained=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+  Func<bool> isEmpty=()=>Volatile.Read(ref pendingChoices)==0;
+  Func<Task> becameEmpty=()=>queueDrained.Task;
+  var wait=(Task)waitForQueue.Invoke(null,new object[]{isEmpty,becameEmpty})!;
+  Check(!wait.IsCompleted,"Retaliation waits while co-op player choices are pending");
+  Interlocked.Decrement(ref pendingChoices);
+  Check(!wait.IsCompleted,"Retaliation does not interrupt after only one player resolves a choice");
+  Interlocked.Decrement(ref pendingChoices);queueDrained.SetResult(true);
+  Check(wait.Wait(TimeSpan.FromSeconds(3)),"Retaliation proceeds once all player choices finish");
   var thorns=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("ShadowThornsAmount",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((int)thorns.Invoke(null,new object[]{false})! == 3 && (int)thorns.Invoke(null,new object[]{true})! == 4,
         "Architect Shadow Thorns uses the intended normal and Brutal damage");

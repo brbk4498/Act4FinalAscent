@@ -575,6 +575,10 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			if (_hasQueuedRetaliationForNextPlayerTurn)
 			{
 				_hasQueuedRetaliationForNextPlayerTurn = false;
+				// A queued play-phase action may have been cancelled as the previous
+				// turn ended. Invalidate stale host requests before retrying.
+				_retaliationQueueRequestGeneration++;
+				_hasQueuedRetaliationActionRequested = false;
 				await Cmd.Wait(5f, false);
 				if (((MonsterModel)this).Creature.IsDead || IsAwaitingPhaseTransition)
 				{

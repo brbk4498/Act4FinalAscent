@@ -413,16 +413,13 @@ internal static class Act4Logger
 			int floor = 0;
 			try
 			{
-				SerializableRun? ser = rm?.ToSave((MegaCrit.Sts2.Core.Rooms.AbstractRoom?)null);
-				if (ser != null)
+				if (acts != null)
 				{
-					for (int i = 0; i < ser.CurrentActIndex && ser.Acts != null && i < ser.Acts.Count; i++)
+					for (int i = 0; i < runState.CurrentActIndex && i < acts.Count; i++)
 					{
-						ActModel? actModel = ser.Acts[i].Id is ModelId modelIdactModel ? ModelDb.GetById<ActModel>(modelIdactModel) : null;
-						if (actModel != null)
-							floor += actModel.GetNumberOfFloors(ser.Players?.Count > 1);
+						floor += acts[i].GetNumberOfFloors(players?.Count > 1);
 					}
-					floor += ser.VisitedMapCoords?.Count ?? 0;
+					floor += runState.VisitedMapCoords.Count;
 					parts.Add($"Floor {floor}");
 				}
 			}

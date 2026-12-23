@@ -67,6 +67,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	private bool _linkedShadowDrainScheduled;
 
 	private int _ambientVfxLoopGeneration;
+	private int _retaliationQueueRequestGeneration;
 
 	private void RequestQueuedRetaliationActionIfHost(ICombatState combatState)
 	{
@@ -85,14 +86,51 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			LogArchitect("RequestQueuedRetaliationActionIfHost:missing-local-player");
 			return;
 		}
-		ActionQueueSynchronizer actionQueueSynchronizer = runManager.ActionQueueSynchronizer;
-		if (actionQueueSynchronizer == null)
+		if (runManager.ActionQueueSynchronizer == null || runManager.ActionQueueSet == null)
 		{
 			LogArchitect("RequestQueuedRetaliationActionIfHost:missing-action-queue");
 			return;
 		}
 		_hasQueuedRetaliationActionRequested = true;
-		actionQueueSynchronizer.RequestEnqueue(new Act4ArchitectQueuedRetaliationAction(me));
+		int generation = ++_retaliationQueueRequestGeneration;
+		_ = TaskHelper.RunSafely(EnqueueRetaliationWhenQueueIsClearAsync(runManager, combatState, me, PhaseNumber, generation));
+	}
+
+	private async Task EnqueueRetaliationWhenQueueIsClearAsync(RunManager runManager, ICombatState combatState, Player me, int phase, int generation)
+	{
+		try
+		{
+			var queues = runManager.ActionQueueSet;
+			// Never await this inside a card or hook action: its own queue entry must
+			// finish before all player queues can become empty.
+			await WaitForRetaliationQueueAsync(() => queues.IsEmpty, () => queues.BecameEmpty());
+			if (generation != _retaliationQueueRequestGeneration) return;
+			if (!ReferenceEquals(RunManager.Instance, runManager) || !ReferenceEquals(Creature.CombatState, combatState) ||
+				!CombatManager.Instance.IsInProgress || combatState.CurrentSide != CombatSide.Player || PhaseNumber != phase ||
+				IsAwaitingPhaseTransition || Creature.IsDead || HasTriggeredRetaliationThisPhase())
+			{
+				_hasQueuedRetaliationActionRequested = false;
+				return;
+			}
+			runManager.ActionQueueSynchronizer.RequestEnqueue(new Act4ArchitectQueuedRetaliationAction(me));
+		}
+		catch (Exception ex)
+		{
+			if (generation == _retaliationQueueRequestGeneration)
+				_hasQueuedRetaliationActionRequested = false;
+			LogArchitectKey($"RetaliationQueue:wait-failed {ex.GetType().Name}: {ex.Message}");
+		}
+	}
+
+	internal static async Task WaitForRetaliationQueueAsync(Func<bool> isEmpty, Func<Task> becameEmpty)
+	{
+		do
+		{
+			if (!isEmpty()) await becameEmpty();
+			// Queue-empty callbacks run while the previous action is being popped.
+			// Defer the request and re-check in case another action was added.
+			await Task.Yield();
+		} while (!isEmpty());
 	}
 
 	/// EN: Execute the deferred retaliation after turn-start processing is finished.
@@ -143,7 +181,6 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		if (target == ((MonsterModel)this).Creature)
 		{
-			await SyncArchitectBarricadeAsync();
 			if (IsPhaseFour)
 			{
 				TryShowPhaseFourThresholdSpeech();
@@ -171,7 +208,18 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			}
 			else
 			{
-				await TryTriggerRetaliationAsync();
+				if (CombatState.Players.Count > 1 && Creature.CombatState?.CurrentSide == CombatSide.Player)
+				{
+					if (!HasTriggeredRetaliationThisPhase() && !Creature.IsDead && Creature.CurrentHp <= Creature.MaxHp / 2 &&
+						Creature.GetPower<ArchitectRetaliationPower>() != null && Creature.CombatState is { } currentCombat)
+					{
+						// Keep the fallback in sync if the current turn ends first.
+						_hasQueuedRetaliationForNextPlayerTurn = true;
+						RequestQueuedRetaliationActionIfHost(currentCombat);
+					}
+				}
+				else
+					await TryTriggerRetaliationAsync();
 			}
 			LogArchitect($"AfterDamageReceived:after hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} pending={PendingPhaseNumber} phase={PhaseNumber} awaiting={IsAwaitingPhaseTransition}");
 		}
@@ -1413,9 +1461,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 	}
 
-	internal static bool RetaliationInterruptsTurn(int playerCount) => playerCount <= 1;
-	/// EN: Arm retaliation; only solo fights interrupt the player turn.
-	/// ZH: 准备反击；仅单人战斗会打断玩家回合。
+	/// EN: Force-end the player turn after all in-progress co-op actions resolve.
+	/// ZH: 联机动作全部完成后强制结束玩家回合。
 	private async Task TryTriggerRetaliationAsync()
 	{
 		_hasQueuedRetaliationActionRequested = false;
@@ -1434,31 +1481,22 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			return;
 		}
 		_isRetaliationEndingTurn = true;
+		_hasQueuedRetaliationForNextPlayerTurn = false;
 		SetRetaliationTriggeredThisPhase();
 		await SyncRetaliationCounterAsync();
-		bool interruptTurn = RetaliationInterruptsTurn(CombatState.Players.Count);
 		Act4AudioHelper.PlayTmp("enemy_turn.mp3");
-		ShowArchitectSpeech(interruptTurn ? ModLoc.T("Enough.\nYour turn is over.", "够了。\n你的回合结束了。") : ModLoc.T("Enough.\nPrepare yourselves.", "够了。\n做好准备。"), IsPhaseThree ? VfxColor.Black : (IsPhaseTwo ? VfxColor.Purple : VfxColor.Blue), 3f);
+		ShowArchitectSpeech(ModLoc.T("Enough.\nYour turn is over.", "够了。\n你的回合结束了。"), IsPhaseThree ? VfxColor.Black : (IsPhaseTwo ? VfxColor.Purple : VfxColor.Blue), 3f);
 		NPowerUpVfx.CreateGhostly(((MonsterModel)this).Creature);
-		if (interruptTurn)
-		{
-			NPlayerHand.Instance?.CancelAllCardPlay();
-			NPlayerHand.Instance?.ForceRefreshCardIndices();
+		NPlayerHand.Instance?.CancelAllCardPlay();
+		NPlayerHand.Instance?.ForceRefreshCardIndices();
+		if (CombatState.Players.Count <= 1)
 			NOverlayStack.Instance?.Clear();
-			foreach (Player player in ((MonsterModel)this).CombatState.Players)
-			{
-				if (player?.Creature != null && player.Creature.IsAlive && !instance.IsPlayerReadyToEndTurn(player))
-					PlayerCmd.EndTurn(player, canBackOut: false);
-			}
-			_ = TaskHelper.RunSafely(RetaliationEndingTurnTimeoutAsync());
-		}
-		else
+		foreach (Player player in ((MonsterModel)this).CombatState.Players)
 		{
-			// Closing overlays or forcing turn-end while another player is choosing
-			// cards can strand their network action forever. Arm the counterattack
-			// for the ordinary enemy turn and allow all choices to complete.
-			_isRetaliationEndingTurn = false;
+			if (player?.Creature != null && player.Creature.IsAlive && !instance.IsPlayerReadyToEndTurn(player))
+				PlayerCmd.EndTurn(player, canBackOut: false);
 		}
+		_ = TaskHelper.RunSafely(RetaliationEndingTurnTimeoutAsync());
 		// Damage may have triggered a phase transition while the power was syncing.
 		if (IsAwaitingPhaseTransition || ((MonsterModel)this).Creature.IsDead)
 		{
@@ -1493,7 +1531,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		CombatManager combatMgr = CombatManager.Instance;
 		if (combatMgr != null && combatMgr.IsInProgress && !combatMgr.EndingPlayerTurnPhaseOne && !combatMgr.EndingPlayerTurnPhaseTwo)
 		{
-			NOverlayStack.Instance?.Clear();
+			if (((MonsterModel)this).CombatState?.Players.Count <= 1)
+				NOverlayStack.Instance?.Clear();
 			foreach (Player player in ((MonsterModel)this).CombatState?.Players ?? Enumerable.Empty<Player>())
 			{
 				if (player?.Creature?.IsAlive == true && !combatMgr.IsPlayerReadyToEndTurn(player))
@@ -1693,7 +1732,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		int hpPercent = (int)Math.Ceiling((double)(((MonsterModel)this).Creature.CurrentHp * 100m / Math.Max(1m, (decimal)((MonsterModel)this).Creature.MaxHp)));
 		hpPercent = Math.Clamp(hpPercent, 1, 99);
-		await PowerCompatibility.SetAmount<ArchitectRetaliationPower>(((MonsterModel)this).Creature, (decimal)hpPercent, ((MonsterModel)this).Creature, (CardModel?)null);
+		var counter = ((MonsterModel)this).Creature.GetPower<ArchitectRetaliationPower>();
+		if (counter == null)
+			await PowerCompatibility.SetAmount<ArchitectRetaliationPower>(((MonsterModel)this).Creature, (decimal)hpPercent, ((MonsterModel)this).Creature, (CardModel?)null);
+		else if (counter.Amount != hpPercent)
+			// Display-only HP counter: don't run power-change hooks, rebuild intents,
+			// or wait for a visible power animation on every hit of a multi-hit card.
+			counter.SetAmount(hpPercent, silent: true);
 	}
 
 	private int GetAdaptiveResistancePercent()
