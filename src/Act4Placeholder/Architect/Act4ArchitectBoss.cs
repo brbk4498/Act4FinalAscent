@@ -228,11 +228,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private int PhaseTwoMultiDamage => Math.Max(1, Act4Config.ArchitectP2MultiDamage + CoOpMultiDamageBonus);
 
-	private int PhaseThreeHeavyDamage => ApplySoloHeavyNerf(Act4Config.ArchitectP3HeavyDamage + CoOpSingleDamageBonus + 2);
+	private int PhaseThreeHeavyDamage => ApplySoloHeavyNerf(Act4Config.ArchitectP3HeavyDamage + CoOpSingleDamageBonus);
 
 	private int PhaseFourHeavyDamage => ApplySoloHeavyNerf(Act4Config.ArchitectP4HeavyDamage + CoOpSingleDamageBonus);
 
-	private int PhaseThreeMultiDamage => Math.Max(1, Act4Config.ArchitectP3MultiDamage + CoOpMultiDamageBonus + 1);
+	private int PhaseThreeMultiDamage => Math.Max(1, Act4Config.ArchitectP3MultiDamage + CoOpMultiDamageBonus);
 
 	private int PhaseFourMultiDamage => Math.Max(1, Act4Config.ArchitectP4MultiDamage + CoOpMultiDamageBonus);
 

@@ -25,7 +25,18 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.55";
+	public const string ModVersion = "0.3.86";
+
+	private static string ArchitectVictorySummary() => ModLoc.T(
+		"The Architect is defeated. The summit opens, and your ascent is complete.",
+		"建筑师已被击败。通往巅峰的大门已经开启，你的攀登终于完成。",
+		fra: "L'Architecte est vaincu. Le sommet s'ouvre, et votre ascension est achevée.",
+		deu: "Der Architekt ist besiegt. Der Gipfel öffnet sich, und euer Aufstieg ist vollbracht.",
+		jpn: "建築家は倒れた。頂への道が開かれ、登頂を果たした。",
+		kor: "건축가가 쓰러졌다. 정상으로 가는 길이 열렸고, 등정을 마쳤다.",
+		por: "O Arquiteto foi derrotado. O cume se abre, e sua ascensão está completa.",
+		rus: "Архитектор повержен. Вершина открылась, и ваше восхождение завершено.",
+		spa: "El Arquitecto ha sido derrotado. La cima se abre, y su ascenso está completo.");
 	internal const string HarmonyId = "act4placeholder.mod";
 
 	private static readonly MegaCrit.Sts2.Core.Logging.Logger Logger =
@@ -97,15 +108,7 @@ public static class ModEntry
 				MegaRichTextLabel value5 = Traverse.Create((object)__instance).Field<MegaRichTextLabel>("_deathQuote").Value;
 				if (value4 != null)
 				{
-					value4.Text = ModLoc.T("The Architect is defeated. The summit opens, and your ascent is complete.",
-						"建筑师已被击败。通往巾峰的大门已经开启，你的攀登终于完成。",
-						fra: "L'Architecte est vaincu. Le sommet s'ouvre, et votre ascension est achevée.",
-						deu: "Der Architekt ist besiegt. Der Gipfel öffnet sich, und euer Aufstieg ist vollbracht.",
-						jpn: "建築士が打ち倒された。頂へ至る道が開かれ、江の是非は完遂した。",
-						kor: "건축가가 센러졌다. 정상이 열리고, 너희의 등정은 완성되었다.",
-						por: "O Arquiteto foi derrotado. O cume se abre, e sua ascensão está completa.",
-						rus: "Архитектор повержен. Вершина открылась, и ваше восхождение завершено.",
-						spa: "El Arquitecto ha sido derrotado. La cima se abre, y su ascenso está completo.");
+					value4.Text = ArchitectVictorySummary();
 				}
 				if (value5 != null)
 				{
@@ -153,16 +156,7 @@ public static class ModEntry
 			}
 			if (victoryDamageLabel != null)
 			{
-				victoryDamageLabel.Text = ModLoc.T(
-					"The Architect is defeated. The summit opens, and your ascent is complete.",
-					"建筑师已被击败。通往巾峰的大门已经开启，你的攀登终于完成。",
-					fra: "L'Architecte est vaincu. Le sommet s'ouvre, et votre ascension est achevée.",
-					deu: "Der Architekt ist besiegt. Der Gipfel öffnet sich, und euer Aufstieg ist vollbracht.",
-					jpn: "建築士が打ち倒された。頂へ至る道が開かれ、江の是非は完遂した。",
-					kor: "건축가가 센러졌다. 정상이 열리고, 너희의 등정은 완성되었다.",
-					por: "O Arquiteto foi derrotado. O cume se abre, e sua ascensão está completa.",
-					rus: "Архитектор повержен. Вершина открылась, и ваше восхождение завершено.",
-					spa: "El Arquitecto ha sido derrotado. La cima se abre, y su ascenso está completo.");
+				victoryDamageLabel.Text = ArchitectVictorySummary();
 			}
 			if (deathQuote != null)
 			{

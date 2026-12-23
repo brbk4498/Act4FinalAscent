@@ -306,7 +306,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
             DominionStone.EnsureLocalization();
             await ObtainUniqueRelicAsync<DominionStone>();
         }
-		if (Owner?.RunState is RunState state && BlitzAscentRoute.SoloRestSwapCandidate(state) is { } shop)
+		if (Owner?.RunState is RunState state && BlitzAscentRoute.LegacySoloRestSwapCandidate(state) is { } shop)
 		{
 			SetEventState(PlainText(ModLoc.T(
 				"One last fork. You can take a shortcut to the campfire before your fight.",

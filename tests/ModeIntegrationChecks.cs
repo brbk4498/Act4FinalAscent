@@ -417,6 +417,12 @@ internal static class ModeIntegrationChecks
   var mod = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(modPath));
   AuditPatchTargets(mod);
   AuditClassicPool(mod);
+  string manifestPath=Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(modPath)))!, "Act4FinalAscent.json");
+  using (var manifest=System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifestPath)))
+  {
+   var version=mod.GetType("Act4Placeholder.ModEntry")!.GetField("ModVersion")!.GetRawConstantValue() as string;
+   Check(version==manifest.RootElement.GetProperty("version").GetString(),"Runtime version matches the mod manifest");
+  }
   AuditArtSettings(mod);
   AuditAncientsAndVisuals(mod);
   AuditClassicIntentLayout(mod);
@@ -694,11 +700,12 @@ internal static class ModeIntegrationChecks
   coords.Clear();
   coords.Add(new MapCoord(3,1));
   var shopSwap=mod.GetType("Act4Placeholder.BlitzAscentRoute")!
-   .GetMethod("SoloRestSwapCandidate",flags)!;
+   .GetMethod("LegacySoloRestSwapCandidate",flags)!;
   var playersField=typeof(RunState).GetField("_players",BindingFlags.NonPublic|BindingFlags.Instance)!;
   var soloPlayer=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player));
   var players=new List<MegaCrit.Sts2.Core.Entities.Players.Player>{soloPlayer};
   playersField.SetValue(state,players);
+  Check(shopSwap.Invoke(null,new object[]{state})==null,"New one-shop Blitz routes do not offer a shop swap");
   var changedFight=blitzMap.GetPoint(new MapCoord(3,3))!;
   changedFight.PointType=MapPointType.Shop; // Simulate a previously saved two-shop route.
   var secondShop=(MapPoint)shopSwap.Invoke(null,new object[]{state})!;

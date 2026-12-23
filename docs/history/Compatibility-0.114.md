@@ -1,6 +1,6 @@
 # STS2 0.114 compatibility fork
 
-Historical notes for the 0.114 port. See the [current README](../../README.md) for the maintained route and game version.
+> Archived design notes for game version 0.114.0. The two-shop route and balance numbers below describe that port. For the current one-shop route and supported game version, see the [README](../../README.md).
 
 One integrated Act4FinalAscent mod supports Standard and Blitz. This is an experimental port targeting the installed Windows game API, version 0.114.0.
 

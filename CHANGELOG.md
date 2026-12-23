@@ -9,6 +9,7 @@ Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/n
 - Removed the fixed five-second pause when retrying Architect retaliation and stopped local co-op timers from forcing turn end.
 - Reduced per-hit counter work for All or Nothing and Judgment.
 - Removed unused Treasury reward screens and updated the route and balance documentation.
+- Corrected the in-game version and Chinese, Japanese, and Korean victory text.
 - Made Architect retaliation wait for co-op card choices, including choices started while retaliation is being queued.
 - Limited the hand-selection cancellation to solo Architect retaliation.
 - Organized packaged artwork and fixed the Bronze Orb asset path. The AI arena remains the default.

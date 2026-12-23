@@ -2608,24 +2608,12 @@ internal static class ModSupport
 		{
 			num *= 0.9m;
 		}
-		AbstractRoom? currentRoom = runState.CurrentRoom;
-		// EN: Elite rooms intentionally use no extra damage multiplier; the global ×1.2
-		//     already makes Act 4 enemies hit hard enough.  HP is boosted separately.
-		// ZH: 精英房间不额外增加伤害倍率；全局×1.2已足够体现Act4难度，HP通过Act4EliteRoomHpBoost单独提升。
-		if (((IReadOnlyCollection<Player>)runState.Players).Count <= 1 && IsEmpoweredAct4EliteRoom(runState))
-		{
-			num *= 0.9m;
-		}
-		// EN: Global 10% damage reduction for all Act 4 elite enemies (configurable via Act4Config.EliteDamageMultiplier).
-		// ZH: 所有第四幕精英敌人全局减伤10%（通过Act4Config.EliteDamageMultiplier可调）。
 		if (IsEmpoweredAct4EliteRoom(runState))
 		{
+			if (runState.Players.Count <= 1)
+				num *= 0.9m;
 			num *= Act4Config.EliteDamageMultiplier;
 		}
-		// EN: Global ×1.2 Act 4 hardness boost disabled, paired removal of the Architect's ×0.8
-		//     in HookModifyDamagePatch means both cancel out, so removing both gives a cleaner baseline.
-		// ZH: 全局×1.2强度加成已禁用——与HookModifyDamagePatch中建筑师×0.8的同步移除相抵消，移除双方得到更干净的基准。
-		// num *= 1.2m;
 		if (IsBrutalAct4(runState))
 		{
 			num *= 1.2m;

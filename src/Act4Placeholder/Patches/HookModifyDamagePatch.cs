@@ -1,7 +1,6 @@
 //=============================================================================
 // HookModifyDamagePatch.cs | Act4Placeholder - Slay the Spire 2 Mod
-// EN: Patches Hook.ModifyDamage to apply an Act 4 enemy damage multiplier, an additional 20% reduction on the Architect's own attacks, and a flat -1 reduction to minion damage.
-// ZH: 补丁修改Hook.ModifyDamage，对第四幕所有敌方有效攻击应用伤害倍率，对建筑师自身攻击额外降低30%，并将召唤物伤害减少1点。
+// Applies Act 4 damage scaling and encounter-specific reductions.
 //=============================================================================
 using System;
 using HarmonyLib;
@@ -32,13 +31,6 @@ internal static class HookModifyDamagePatch
 		if (AscentBalance.IsBlitzAscent(val) && val.CurrentRoom is CombatRoom bossRoom
 			&& bossRoom.Encounter is Act4ArchitectBossEncounter)
 			__result *= AscentBalance.BlitzBossAttackFactor;
-		// EN: Architect ×0.8 softener disabled, the global ×1.2 it was compensating for has also been removed.
-		//     Re-enable both together if a global Act 4 hardness boost is reintroduced.
-		// ZH: 建筑师×0.8减弱已禁用——其补偿的全局×1.2也已移除。如需重新引入全局强度加成，两者需同步开启。
-		// if (dealer.Monster is Act4ArchitectBoss)
-		// {
-		// 	__result *= 0.8m;
-		// }
 		if (dealer.Monster is Guardbot || dealer.Monster is Noisebot || dealer.Monster is SpectralKnight || dealer.Monster is MagiKnight || dealer.Monster is ArchitectSummonedFogmog || dealer.Monster is ArchitectShadowChampion)
 		{
 			__result = Math.Max(0m, __result - 1m);

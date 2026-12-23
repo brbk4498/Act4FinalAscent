@@ -8,7 +8,7 @@
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
-[Full changelog](CHANGELOG.md) · [0.114 port history](docs/history/Compatibility-0.114.md) · [Original project](https://github.com/kphxgames/Act4FinalAscent) · [Original NexusMods page](https://www.nexusmods.com/slaythespire2/mods/37)
+[Full changelog](CHANGELOG.md) · [Original project](https://github.com/kphxgames/Act4FinalAscent) · [Original NexusMods page](https://www.nexusmods.com/slaythespire2/mods/37)
 
 ![Original Final Ascent preview](docs/images/modimg_1.png)
 
@@ -152,7 +152,7 @@ The detection covers known save-path replacements and selected Harmony patches. 
 
 ## Validation limits
 
-Version 0.3.49 compiled with warnings treated as errors and passed **431 automated checks**. The checks cover route and save behavior, hook targets, localization fallback, and removal safety.
+The build treats warnings as errors. Run `.\build_current.ps1 -RunChecks` for the current checks covering route and save behavior, hook targets, localization fallback, and removal safety.
 
 Complete boss combat, victory/save-resume, live multiplayer, controller navigation, and Steam Link layout still require gameplay testing. Passing these checks does not establish that every runtime path is correct.
 

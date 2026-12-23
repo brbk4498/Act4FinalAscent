@@ -9,7 +9,8 @@ namespace Act4Placeholder;
 // Use the game's concrete BlitzActMap so its native proceed, top bar and save logic work.
 internal static class BlitzAscentRoute
 {
- internal static MapPoint? SoloRestSwapCandidate(RunState state)
+ // Legacy solo saves can still contain two shops before the elite.
+ internal static MapPoint? LegacySoloRestSwapCandidate(RunState state)
  {
   if (state.GameMode != GameMode.Blitz || state.CurrentActIndex != 3 || state.Players.Count != 1 ||
       state.Map is not BlitzActMap map || state.CurrentMapCoord is not { } current)
