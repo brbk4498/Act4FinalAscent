@@ -68,7 +68,8 @@ try {
             Get-ChildItem -LiteralPath $sourceAssets -File | Where-Object {
                 $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.json' -and
                 !($folder -eq 'classicStages' -and $_.Name -eq 'bottom.png') -and
-                !($folder -eq 'classicEncoreIcons' -and $_.Name -match '^(slime|guardian|hexaghost)-boss')
+                !($folder -eq 'classicEncoreIcons' -and $_.Name -match '^(slime|guardian|hexaghost|champ|collector|automaton)-boss|^(modeShift|sharpHide)-power') -and
+                !($folder -eq 'classicVfx' -and $_.Name -match '^(ghost-fire|env-fire|combat-flame[456]|combat-laserThin)')
             } | Copy-Item -Destination $assetDestination
         }
         foreach ($name in @('architect-boss.png','architect-bossOutline.png','architect-topbar.png','architect-topbarOutline.png')) {
