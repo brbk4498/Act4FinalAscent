@@ -399,7 +399,7 @@ if (Test-Path $pckOut) {
     Remove-Item $pckOut -Force
 }
 
-& $godot --headless --script (Join-Path $root "pack_mod.gd") -- $packBuildRoot $pckOut
+& $godot --headless --script (Join-Path $root "tools/pack_mod.gd") -- $packBuildRoot $pckOut
 if ($LASTEXITCODE -ne 0) {
     throw "PCK pack failed."
 }

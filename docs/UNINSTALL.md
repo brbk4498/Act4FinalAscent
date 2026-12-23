@@ -3,16 +3,16 @@
 Slay the Spire 2 is by Mega Crit. Final Ascent and the custom Architect fight are by kphxgames and the original contributors. This fork's removal helper prepares saves for removing this mod; it cannot make a custom Act 4 run playable without its code.
 
 1. Close Slay the Spire 2. If subscribed to the Workshop version, unsubscribe separately so it cannot replace the removed local copy.
-2. Open PowerShell in the installed `mods\Act4FinalAscent` folder. Preview:
+2. Open PowerShell in the source checkout. Run `.\build_current.ps1` to build the removal helper, then preview:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Uninstall-Act4FinalAscent.ps1
+   powershell -ExecutionPolicy Bypass -File .\tools\Uninstall-Act4FinalAscent.ps1
    ```
 
 3. Review the affected file list. To back up and prepare saves, then archive the local mod folder:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Uninstall-Act4FinalAscent.ps1 -Apply -ArchiveLocalMod
+   powershell -ExecutionPolicy Bypass -File .\tools\Uninstall-Act4FinalAscent.ps1 -Apply -ArchiveLocalMod -ModDir 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2\mods\Act4FinalAscent'
    ```
 
 The helper requires the .NET 9 runtime. Without `-Apply`, no files are changed. Use `-SaveRoot` to select another save tree and `-BackupRoot` to choose a new, nonexistent backup directory outside the save tree and mod folder.

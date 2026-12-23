@@ -8,7 +8,7 @@
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
-[Full changelog](CHANGELOG.md) · [Compatibility and testing](COMPATIBILITY.md) · [Original project](https://github.com/kphxgames/Act4FinalAscent) · [Original NexusMods page](https://www.nexusmods.com/slaythespire2/mods/37)
+[Full changelog](CHANGELOG.md) · [0.114 port history](docs/history/Compatibility-0.114.md) · [Original project](https://github.com/kphxgames/Act4FinalAscent) · [Original NexusMods page](https://www.nexusmods.com/slaythespire2/mods/37)
 
 ![Original Final Ascent preview](docs/images/modimg_1.png)
 
@@ -20,7 +20,7 @@ The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4
 - Corrects event/map icons, save/history handling, reconnect parsing, and logging.
 - Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
 - Includes isolated checks for Harmony targets, routing, rewards, Ancient selection, library-book restoration, classic monster behavior, and safe removal.
-- Provides a backup-first [safe removal tool](UNINSTALL.md) that preserves native progress and archives mod-dependent runs.
+- Provides a backup-first [safe removal tool](docs/UNINSTALL.md) that preserves native progress and archives mod-dependent runs.
 
 The original project supplies the custom Act 4, multi-phase Architect boss, summons, powers, reward events, Grand Library books, and original presentation. [CHANGELOG.md](CHANGELOG.md) distinguishes those foundations from fork maintenance.
 
@@ -60,7 +60,15 @@ If [ModConfig](https://github.com/xhyrzldf/ModConfig-STS2) is installed, the sam
 
 ## Remove safely
 
-Close the game and follow [UNINSTALL.md](UNINSTALL.md) before removing the mod. The included script previews changes by default. Applying it backs up affected files, removes exact mod-owned progress entries, and archives dependent runs/history. Active custom Act 4 runs require the mod to continue; they cannot be converted into vanilla runs. Unsubscribe from the Workshop copy separately if subscribed.
+Close the game and follow [UNINSTALL.md](docs/UNINSTALL.md) before removing the mod. The included script previews changes by default. Applying it backs up affected files, removes exact mod-owned progress entries, and archives dependent runs/history. Active custom Act 4 runs require the mod to continue; they cannot be converted into vanilla runs. Unsubscribe from the Workshop copy separately if subscribed.
+
+## Repository layout
+
+- `src/` contains the mod code. `pack/` contains the Godot resources and translations.
+- `assets/` contains external artwork used by the release package.
+- `tools/` contains development helpers. `tests/` contains integration checks.
+- `docs/` contains current guides. `docs/history/` preserves older port notes.
+- `artifacts/` and `test_build/` are local build output.
 
 ## Build and validate
 
