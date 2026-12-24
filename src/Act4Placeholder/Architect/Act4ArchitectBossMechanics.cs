@@ -271,6 +271,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 						RequestQueuedRetaliationActionIfHost(currentCombat);
 					}
 				}
+				else if (CombatState.Players.Count > 1)
+				{
+					// Co-op: a damage hook on the enemy side must not end player turns on this
+					// client alone. Defer to the host-queued path at the next player turn start.
+					_hasQueuedRetaliationForNextPlayerTurn = true;
+					LogArchitect($"RetaliationDeferred coop side={Creature.CombatState?.CurrentSide} hp={Creature.CurrentHp}/{Creature.MaxHp}");
+				}
 				else
 					await TryTriggerRetaliationAsync();
 			}
@@ -1529,6 +1536,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		_hasQueuedRetaliationActionRequested = false;
 		CombatManager instance = CombatManager.Instance;
 		if (_isRetaliationEndingTurn || IsAwaitingPhaseTransition || ((MonsterModel)this).Creature.IsDead || !instance.IsInProgress || instance.EndingPlayerTurnPhaseOne || instance.EndingPlayerTurnPhaseTwo)
+		{
+			return;
+		}
+		// Co-op player turns may only end from the synchronized queue, which runs on the player side.
+		if (CombatState.Players.Count > 1 && CombatState.CurrentSide != CombatSide.Player)
 		{
 			return;
 		}
