@@ -1266,6 +1266,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 	}
 
+	public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source, bool prevented, float duration)
+	{
+		await base.AfterDeath(context, creature, source, prevented, duration);
+		if (!prevented && IsPhaseThree && creature.Monster is ArchitectShadowChampion && !Creature.IsDead)
+			await SyncSummonLinkedThornsAsync();
+	}
+
 	private int GetCurrentActiveSummonCount()
 	{
 		return CombatState.Enemies.Count(c => c != ((MonsterModel)this).Creature && c.IsAlive);

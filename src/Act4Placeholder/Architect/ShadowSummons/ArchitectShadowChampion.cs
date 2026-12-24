@@ -100,16 +100,6 @@ public abstract class ArchitectShadowChampion : MonsterModel
 		}
 	}
 
-	public override void BeforeRemovedFromRoom()
-	{
-		base.BeforeRemovedFromRoom();
-		Act4ArchitectBoss? architect = (((MonsterModel)this).CombatState?.Enemies ?? Array.Empty<Creature>()).FirstOrDefault(c => c.Monster is Act4ArchitectBoss)?.Monster as Act4ArchitectBoss;
-		if (architect != null)
-		{
-			TaskHelper.RunSafely(architect.SyncSummonLinkedThornsAsync());
-		}
-	}
-
 	protected override MonsterMoveStateMachine GenerateMoveStateMachine()
 	{
 		MoveState val = new MoveState("HEAVY_PRE_HEX", (Func<IReadOnlyList<Creature>, Task>)HeavyMove, new AbstractIntent[1] { new SingleAttackIntent((Func<decimal>)(() => (decimal)HeavyDamage)) });
