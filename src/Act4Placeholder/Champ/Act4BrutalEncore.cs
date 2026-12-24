@@ -178,7 +178,11 @@ internal sealed class Act4BrutalEncorePower : PowerModel
     {
         var combat = Owner.Monster?.CombatState ?? CombatManager.Instance.DebugOnlyGetState()
             ?? throw new InvalidOperationException("The midboss combat ended before the Architect could summon a follow-up.");
-        int choice = _forcedBossChoice >= 0 ? _forcedBossChoice : Owner.Monster!.RunRng.MonsterAi.NextInt(3);
+        var run = RunManager.Instance?.DebugOnlyGetState();
+        var coord = run?.CurrentMapCoord ?? new MegaCrit.Sts2.Core.Map.MapCoord(0, 0);
+        if (_forcedBossChoice < 0 && run == null)
+            throw new InvalidOperationException("Cannot choose a follow-up without the synchronized run state.");
+        int choice = _forcedBossChoice >= 0 ? _forcedBossChoice : ClassicMinibossPool.SeededIndex("encore|" + run!.Rng.StringSeed, coord.row, coord.col, 3);
         ClassicEncoreLocalization.Ensure();
         var priorEnemies = combat.Enemies.ToHashSet();
         try

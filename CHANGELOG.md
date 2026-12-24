@@ -2,6 +2,15 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.105
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Preserve a snapshot of the current profile before Save Sync recovery and stage history before replacing it.
+- Write Final Ascent's progression stores using temporary files and replace them only after the write succeeds.
+- Pick the Brutal follow-up from the run seed and map position without consuming the shared combat RNG.
+- Limit the rest-site exception workaround to the known unexpected-act error and correct two Korean victory lines.
+
 ## 0.3.104 (local test build)
 
 Targets Slay the Spire 2 Public Beta v0.115.0.

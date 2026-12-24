@@ -24,7 +24,8 @@ internal static class NRestSiteCharacterReadyAct4Patch
 	[HarmonyFinalizer]
 	private static Exception? Finalizer(NRestSiteCharacter __instance, Exception? __exception)
 	{
-		if (__exception is not InvalidOperationException)
+		if (__exception is not InvalidOperationException ||
+			!__exception.Message.Contains("Unexpected act", StringComparison.OrdinalIgnoreCase))
 			return __exception;
 
 		int actIndex = __instance.Player?.RunState?.CurrentActIndex ?? -1;

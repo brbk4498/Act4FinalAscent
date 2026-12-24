@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.104";
+	public const string ModVersion = "0.3.105";
 
 	private static string ArchitectVictorySummary() => ModLoc.T(
 		"The Architect is defeated. The summit opens, and your ascent is complete.",
@@ -120,7 +120,7 @@ public static class ModEntry
 					fra: "L'Architecte est tombé. Le dernier plan est brisé, et la voie vers le haut vous appartient enfin.",
 					deu: "Der Architekt ist gefallen. Der letzte Entwurf ist zerbrochen, und der Weg nach oben gehört euch endlich.",
 					jpn: "建築士は倒れた。最後の設計は砕かれ、上へと続く道はついにあなたのものとなった。",
-					kor: "건축가가 쿞러졌다. 마지막 설계는 부서지고, 위로 가는 길은 마침내 너희 것이 되었다.",
+					kor: "건축가가 쓰러졌다. 마지막 설계는 부서지고, 위로 가는 길은 마침내 너희 것이 되었다.",
 					por: "O Arquiteto caiu. O último projeto está destruído, e o caminho acima é finalmente seu.",
 					rus: "Архитектор пал. Последний замысел разрушен, и путь наверх наконец принадлежит вам.",
 					spa: "El Arquitecto ha caído. El último diseño está roto, y el camino hacia arriba es finalmente suyo.");
@@ -168,7 +168,7 @@ public static class ModEntry
 				fra: "L'Architecte est tombé. Le dernier plan est brisé, et la voie vers le haut vous appartient enfin.",
 				deu: "Der Architekt ist gefallen. Der letzte Entwurf ist zerbrochen, und der Weg nach oben gehört euch endlich.",
 				jpn: "建築士は倒れた。最後の設計は砕かれ、上へと続く道はついにあなたのものとなった。",
-				kor: "건축가가 쿞러졌다. 마지막 설계는 부서지고, 위로 가는 길은 마침내 너희 것이 되었다.",
+				kor: "건축가가 쓰러졌다. 마지막 설계는 부서지고, 위로 가는 길은 마침내 너희 것이 되었다.",
 				por: "O Arquiteto caiu. O último projeto está destruído, e o caminho acima é finalmente seu.",
 				rus: "Архитектор пал. Последний замысел разрушен, и путь наверх наконец принадлежит вам.",
 				spa: "El Arquitecto ha caído. El último diseño está roto, y el camino hacia arriba es finalmente suyo.");

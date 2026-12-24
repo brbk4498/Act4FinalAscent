@@ -415,6 +415,16 @@ internal static class ModeIntegrationChecks
  static void Run(string modPath)
  {
   var mod = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(modPath));
+  var atomicWrite = mod.GetType("Act4Placeholder.ModSupport")!.GetMethod("WriteTextAtomically", BindingFlags.Static | BindingFlags.NonPublic)!;
+  string atomicDir = Path.Combine(Path.GetTempPath(), "ascent-atomic-" + Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(atomicDir);
+  try {
+   string file = Path.Combine(atomicDir, "store.json");
+   File.WriteAllText(file, "old");
+   atomicWrite.Invoke(null, new object[] { file, "new" });
+   Check(File.ReadAllText(file) == "new" && Directory.GetFiles(atomicDir).Length == 1,
+    "Atomic store replacement preserves a complete file and removes its temporary file");
+  } finally { Directory.Delete(atomicDir, true); }
   AuditPatchTargets(mod);
   AuditClassicPool(mod);
   string manifestPath=Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(modPath)))!, "Act4FinalAscent.json");

@@ -1261,7 +1261,7 @@ internal static class ModSupport
 			string? directoryName = Path.GetDirectoryName(profileScopedPath);
 			if (!string.IsNullOrEmpty(directoryName))
 				Directory.CreateDirectory(directoryName);
-			File.WriteAllText(profileScopedPath, Act4StoreToJson(store));
+			WriteTextAtomically(profileScopedPath, Act4StoreToJson(store));
 		}
 		catch (Exception ex)
 		{
@@ -1293,7 +1293,7 @@ internal static class ModSupport
 			{
 				Directory.CreateDirectory(directoryName);
 			}
-			File.WriteAllText(profileScopedPath, Act4StoreToJson(act3SnapshotStore));
+			WriteTextAtomically(profileScopedPath, Act4StoreToJson(act3SnapshotStore));
 		}
 		catch (Exception ex)
 		{
@@ -1321,7 +1321,7 @@ internal static class ModSupport
 			{
 				Directory.CreateDirectory(directoryName);
 			}
-			File.WriteAllText(profileScopedPath, Act4StoreToJson(act4BossVictoryStore));
+			WriteTextAtomically(profileScopedPath, Act4StoreToJson(act4BossVictoryStore));
 		}
 		catch (Exception ex)
 		{
@@ -1349,7 +1349,7 @@ internal static class ModSupport
 			{
 				Directory.CreateDirectory(directoryName);
 			}
-			File.WriteAllText(profileScopedPath, Act4StoreToJson(act4BrutalRunStore));
+			WriteTextAtomically(profileScopedPath, Act4StoreToJson(act4BrutalRunStore));
 		}
 		catch (Exception ex)
 		{
@@ -2169,6 +2169,20 @@ internal static class ModSupport
 		catch { return string.Empty; }
 	}
 
+	internal static void WriteTextAtomically(string path, string text)
+	{
+		string temporary = path + ".tmp-" + Guid.NewGuid().ToString("N");
+		try
+		{
+			File.WriteAllText(temporary, text);
+			File.Move(temporary, path, true);
+		}
+		finally
+		{
+			if (File.Exists(temporary)) File.Delete(temporary);
+		}
+	}
+
 	private static void TryWriteTextFile(string path, string text, string description)
 	{
 		if (string.IsNullOrWhiteSpace(path))
@@ -2182,7 +2196,7 @@ internal static class ModSupport
 			{
 				Directory.CreateDirectory(directoryName);
 			}
-			File.WriteAllText(path, text);
+			WriteTextAtomically(path, text);
 		}
 		catch (Exception ex)
 		{

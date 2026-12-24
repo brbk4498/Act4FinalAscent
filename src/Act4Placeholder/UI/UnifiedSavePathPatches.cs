@@ -1137,12 +1137,43 @@ internal static class UnifiedSavePathPatches
 			}
 			string savesDir = GetSavesDir(isVanilla: false, targetProfileId);
 			Directory.CreateDirectory(savesDir);
+			// Preserve the complete current profile before changing any file. A failed
+			// recovery leaves this independent snapshot available for manual restore.
+			string snapshot = Path.Combine(Path.GetDirectoryName(savesDir)!, "act4-before-recovery-" + Guid.NewGuid().ToString("N"));
+			CopyDirectory(savesDir, snapshot);
+			Logger.Info($"Save Sync recovery snapshot: {snapshot}", 1);
+			string stagedHistory = Path.Combine(savesDir, ".act4-recovery-history-" + Guid.NewGuid().ToString("N"));
+			if (Directory.Exists(Path.Combine(entry.BackupDirectory, "history")))
+				CopyDirectory(Path.Combine(entry.BackupDirectory, "history"), stagedHistory);
+			try
+			{
 			RestoreFileFromBackup(savesDir, "progress.save", entry.BackupDirectory);
 			RestoreFileFromBackup(savesDir, "prefs.save", entry.BackupDirectory);
 			RestoreFileFromBackup(savesDir, "current_run_slot_active.txt", entry.BackupDirectory);
 			if (Directory.Exists(Path.Combine(entry.BackupDirectory, "history")))
 			{
-				RestoreDirectoryFromBackup(savesDir, "history", entry.BackupDirectory);
+				string currentHistory = Path.Combine(savesDir, "history");
+				string previousHistory = Path.Combine(savesDir, ".act4-previous-history-" + Guid.NewGuid().ToString("N"));
+				if (Directory.Exists(currentHistory)) Directory.Move(currentHistory, previousHistory);
+				try { Directory.Move(stagedHistory, currentHistory); }
+				catch { if (Directory.Exists(previousHistory)) Directory.Move(previousHistory, currentHistory); throw; }
+			}
+			}
+			catch (Exception recoveryError)
+			{
+				Logger.Warn($"Recovery interrupted; previous profile preserved at {snapshot}: {recoveryError.Message}", 1);
+				try
+				{
+					RestoreFileFromBackup(savesDir, "progress.save", snapshot);
+					RestoreFileFromBackup(savesDir, "prefs.save", snapshot);
+					RestoreFileFromBackup(savesDir, "current_run_slot_active.txt", snapshot);
+					return $"Recovery failed; the previous profile files were restored. Backup: {snapshot}";
+				}
+				catch (Exception rollbackError)
+				{
+					Logger.Warn($"Recovery rollback failed; snapshot remains at {snapshot}: {rollbackError.Message}", 1);
+					return $"Recovery failed. Restore your previous profile from: {snapshot}";
+				}
 			}
 			TryPushDestinationProfileToCloud(destinationIsVanilla: false, targetProfileId);
 			return $"{ModLoc.T("Recovery complete for profile ", "恢复完成，档案", fra: "Récupération complète pour le profil ", deu: "Wiederherstellung abgeschlossen für Profil ", jpn: "プロファイルの復元完了 ", kor: "프로필 복구 완료 ", por: "Recuperação concluída para o perfil ", rus: "Восстановление завершено для профиля ", spa: "Recuperación completa para el perfil ")}{targetProfileId}.";
