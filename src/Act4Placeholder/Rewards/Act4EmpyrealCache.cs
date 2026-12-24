@@ -277,7 +277,7 @@ public sealed class Act4EmpyrealCache : Act4RewardEventBase
 			$"\"[gold]{boss}[/gold] guards the way ahead. Care to make a wager?\"",
 			$"“[gold]{boss}[/gold]守在前方。要打个赌吗？”");
 		if (Act4MidbossDominion.SupportsMode(state.GameMode))
-			heading += "\n\n" + Act4MidbossDominion.Describe(rule);
+			heading += "\n\n" + Act4MidbossDominion.Describe(rule, state);
 		var options = new List<EventOption>();
 		if (canChoose)
 		{

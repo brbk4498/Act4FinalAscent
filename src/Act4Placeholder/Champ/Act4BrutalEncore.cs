@@ -33,6 +33,8 @@ namespace Act4Placeholder;
 // The Architect then executes it and calls in an Act 3 boss in the same room.
 internal sealed class Act4BrutalEncorePower : PowerModel
 {
+    private const int TransitionImpactCount = 10;
+    private const string TransitionImpactSfx = "event:/sfx/characters/defect/defect_lightning_evoke";
     private bool _spawned;
     private bool _transitioning;
     private bool _pending;
@@ -136,7 +138,6 @@ internal sealed class Act4BrutalEncorePower : PowerModel
             var targetNode = room?.GetCreatureNode(Owner);
             if (targetNode != null && room != null && NGame.Instance is { } game)
             {
-                Vector2 target = targetNode.VfxSpawnPosition;
                 layer = new CanvasLayer { Layer = 85 };
                 game.AddChild(layer);
                 var veil = new ColorRect { Size = room.GetViewportRect().Size, Color = new Color(.03f,.02f,.04f,0f), MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -147,25 +148,23 @@ internal sealed class Act4BrutalEncorePower : PowerModel
                 dim.TweenProperty(veil, "color:a", .60f, .7f);
                 string path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Act4BrutalEncorePower).Assembly.Location)!, "assets", "icons", "map", "architect-boss.png");
                 using var image = Image.LoadFromFile(path);
+                Sprite2D? symbol = null;
                 if (image != null && !image.IsEmpty())
                 {
-                    var symbol = new Sprite2D { Texture = ImageTexture.CreateFromImage(image), Position = room.GetViewportRect().Size * .5f, Scale = Vector2.One * .8f, Modulate = new Color(1f,.82f,.46f,0f) };
+                    symbol = new Sprite2D { Texture = ImageTexture.CreateFromImage(image), Position = room.GetViewportRect().Size * .5f, Scale = Vector2.One * .8f, Modulate = new Color(1f,.82f,.46f,0f) };
                     layer.AddChild(symbol);
                     var appear = symbol.CreateTween();
                     appear.TweenProperty(symbol, "modulate:a", 1f, .65f);
                     appear.Parallel().TweenProperty(symbol, "scale", Vector2.One * 1.15f, .9f);
                 }
                 SfxCmd.Play("event:/sfx/characters/defect/defect_dark_channel");
-                await Cmd.Wait(.8f, false);
-                await Cmd.Wait(1.2f, false);
-                VfxCmd.PlayOnCreatureCenter(Owner, "vfx/vfx_starry_impact");
-                NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Short, 180f);
-                veil.Color = new Color(1f,.86f,.58f,.8f);
-                var flash = veil.CreateTween();
-                flash.TweenProperty(veil, "color", new Color(0f,0f,0f,1f), .6f);
-                await veil.ToSignal(flash, Tween.SignalName.Finished);
-                foreach (Node child in layer.GetChildren()) if (child != veil) child.QueueFree();
-                await Cmd.Wait(.25f, false);
+                await Cmd.Wait(1.4f, false);
+                var darken = veil.CreateTween();
+                darken.TweenProperty(veil, "color", Colors.Black, .6f);
+                if (symbol != null)
+                    darken.Parallel().TweenProperty(symbol, "modulate:a", 0f, .55f);
+                await veil.ToSignal(darken, Tween.SignalName.Finished);
+                symbol?.QueueFree();
                 return;
             }
         }
@@ -228,10 +227,13 @@ internal sealed class Act4BrutalEncorePower : PowerModel
                     MouseFilter = Control.MouseFilterEnum.Ignore
                 };
                 if (curtain.GetParent() == null) layer.AddChild(curtain);
-                var darken = curtain.CreateTween();
-                darken.TweenProperty(curtain, "color", new Color(0,0,0,1), .25f);
-                await curtain.ToSignal(darken, Tween.SignalName.Finished);
-                NGame.Instance?.ScreenShake(ShakeStrength.Strong, ShakeDuration.Normal, 180f);
+                if (curtain.Color != Colors.Black)
+                {
+                    var darken = curtain.CreateTween();
+                    darken.TweenProperty(curtain, "color", Colors.Black, .25f);
+                    await curtain.ToSignal(darken, Tween.SignalName.Finished);
+                }
+                await PlayBlackoutImpacts(game);
                 await SpawnActThreeBoss(finishMidboss);
                 if (!finishMidboss)
                     room.GetCreatureNode(Owner)?.Hide();
@@ -243,6 +245,22 @@ internal sealed class Act4BrutalEncorePower : PowerModel
             else await SpawnActThreeBoss(finishMidboss);
         }
         finally { layer?.QueueFree(); _judgmentLayer = null; _judgmentCurtain = null; }
+    }
+
+    // The ten impacts are presentation only. The existing synchronized
+    // transition still defeats the midboss and spawns the follow-up once.
+    private static async Task PlayBlackoutImpacts(NGame game)
+    {
+        await Cmd.Wait(.12f, false);
+        for (int hit = 1; hit <= TransitionImpactCount; hit++)
+        {
+            bool finalHit = hit == TransitionImpactCount;
+            SfxCmd.Play(TransitionImpactSfx);
+            if (hit == 1 || hit == 6 || finalHit)
+                game.ScreenShake(finalHit ? ShakeStrength.Strong : ShakeStrength.Weak, ShakeDuration.Short, 180f);
+            if (!finalHit)
+                await Cmd.Wait(hit == TransitionImpactCount - 1 ? .20f : .10f, false);
+        }
     }
 
     public override async Task BeforeDeath(Creature creature)
@@ -374,16 +392,32 @@ internal sealed class Act4TimeEaterClockPower : PowerModel
 
 internal sealed class Act4AwakenedCuriosityPower : PowerModel
 {
+    private int _lastRound = -1;
+    private int _strengthGranted;
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override LocString Title => ClassicEncorePowerText.Make("Curiosity", "好奇心");
-    public override LocString Description => ClassicEncorePowerText.Make(
-        "Gains 1 Strength whenever a player plays a Power card in the first phase.",
-        "第一阶段中，每当玩家打出一张能力牌，获得 1 点力量。");
+    public override LocString Description => ClassicMidbossTuning.LighterSupport
+        ? ClassicEncorePowerText.Make(
+            "Gains 1 Strength for each of the first 2 Power cards the team plays per round in the first phase.",
+            "第一阶段，每回合队伍打出的前 2 张能力牌各使其获得 1 点力量。")
+        : ClassicEncorePowerText.Make(
+            "Gains 1 Strength whenever a player plays a Power card in the first phase.",
+            "第一阶段中，每当玩家打出一张能力牌，获得 1 点力量。");
     public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
     {
         if (Owner.Monster is not Act4AwakenedOne || Owner.IsDead ||
             play.Card.Type != CardType.Power || play.Card.Owner?.Creature?.Side==Owner.Side)return;
+        if (ClassicMidbossTuning.LighterSupport && Owner.CombatState is { } combat)
+        {
+            if (_lastRound != combat.RoundNumber)
+            {
+                _lastRound = combat.RoundNumber;
+                _strengthGranted = 0;
+            }
+            if (_strengthGranted >= 2) return;
+            _strengthGranted++;
+        }
         await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(context,Owner,1,Owner,null);
     }
 }
@@ -459,6 +493,7 @@ internal sealed class Act4AwakenedRebirthPower : PowerModel
             var reborn=ModelDb.Monster<Act4AwakenedOneReborn>().ToMutable();
             await CreatureCmd.Add(reborn,creature.Monster!.CombatState,CombatSide.Enemy);
             int strength=Math.Max(_carriedStrength,Owner.GetPower<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()?.Amount ?? 0);
+            if (ClassicMidbossTuning.LighterSupport) strength = Math.Min(strength, 4);
             if(strength>0)
                 await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(context,reborn.Creature,strength,Owner,null);
         }

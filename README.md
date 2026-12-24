@@ -54,7 +54,7 @@ The folder needs `Act4FinalAscent.dll`, `Act4FinalAscent.json`, and `Act4FinalAs
 
 ## Artwork settings
 
-Open the built-in Act 4 settings panel on the main menu to choose the classic bosses' and arenas' artwork. **AI background (Kiln District)** is the default for new settings. It uses the Kiln District backdrop for all three classic midbosses and gives the Collector a matching throne. It keeps the original animated boss models. **Original STS1 art** restores the original arenas and Collector throne. Existing artwork choices are preserved. AI model art is unavailable until a finished animation pack is installed. Preferences are local to this device and apply to the next encounter. The separately approved C1/L1/B1/A1 map icons apply to all settings.
+Open the built-in Act 4 settings panel on the main menu to choose the classic bosses' and arenas' artwork. **AI background** is the default for new settings. It uses Kiln District for the three classic midbosses and Fossil Crossing for the Brutal follow-up fight, with a matching throne for the Collector. It keeps the original animated boss models. **Original STS1 art** restores the original arenas and Collector throne. Existing artwork choices are preserved. AI model art is unavailable until a finished animation pack is installed. Preferences are local to this device and apply to the next encounter. The separately approved C1/L1/B1/A1 map icons apply to all settings.
 
 If [ModConfig](https://github.com/xhyrzldf/ModConfig-STS2) is installed, the same artwork selector appears in **Settings → Mods → Act 4: Final Ascent**. ModConfig is optional. Removing it keeps your saved artwork preference and the built-in menu working. RitsuLib is not required or integrated.
 

@@ -619,10 +619,18 @@ internal static class ModeIntegrationChecks
   AuditLogger(mod);
   var balance = mod.GetType("Act4Placeholder.AscentBalance")!;
   var coOpPhaseHp=balance.GetMethod("ArchitectCoOpHpFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
-  decimal CoOpPhaseFactor(int players,int phaseNumber)=>(decimal)coOpPhaseHp.Invoke(null,new object[]{players,phaseNumber})!;
-  Check(Enumerable.Range(1,4).All(p=>CoOpPhaseFactor(1,p)==1m) &&
+  decimal CoOpPhaseFactor(int players,int phaseNumber,bool brutal=false)=>(decimal)coOpPhaseHp.Invoke(null,new object[]{players,phaseNumber,brutal})!;
+  Check(Enumerable.Range(1,4).All(p=>CoOpPhaseFactor(1,p)==1m && CoOpPhaseFactor(1,p,true)==1m) &&
    new[]{2,3,4}.All(players=>Enumerable.Range(1,4).All(p=>CoOpPhaseFactor(players,p)==(p<=2?0.9m:1m))),
-   "Architect HP pacing reduces only phases one and two in co-op");
+   "Normal co-op retains its existing early-phase HP reductions");
+  Check(new[]{2,3,4}.All(players=>Enumerable.Range(1,4).Select(p=>CoOpPhaseFactor(players,p,true))
+    .SequenceEqual(new[]{0.72m,0.648m,0.78m,0.75m})),
+   "Brutal co-op reduces HP independently in all four Architect phases");
+  var oblivion=balance.GetMethod("OblivionBaseDamage",BindingFlags.Static|BindingFlags.NonPublic)!;
+  int OblivionDamage(bool opening,int casts,bool brutal)=>(int)oblivion.Invoke(null,new object[]{opening,casts,brutal})!;
+  Check(OblivionDamage(true,0,true)==3 && OblivionDamage(false,0,true)==6 && OblivionDamage(false,2,true)==8 &&
+    OblivionDamage(true,0,false)==4 && OblivionDamage(false,2,false)==11,
+   "Brutal co-op lowers the opening Oblivion beam and adds one damage per hit each full cast");
   var phase=balance.GetMethod("PhaseHpMultiplier",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((decimal)phase.Invoke(null,new object[]{state,4,4.5m})! == 2.5m,"Blitz fourth phase uses reduced HP scaling");
   typeof(RunState).GetProperty("GameMode")!.SetValue(state,GameMode.Standard);
@@ -631,6 +639,15 @@ internal static class ModeIntegrationChecks
   var scope = balance.GetMethod("IsBlitzAscent",BindingFlags.Static|BindingFlags.NonPublic)!;
   var tough = balance.GetMethod("HasToughEnemies",BindingFlags.Static|BindingFlags.NonPublic)!;
   var deadly = balance.GetMethod("HasDeadlyEnemies",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var brutalHp = balance.GetMethod("BrutalAscensionHpFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var bossHp = balance.GetMethod("BrutalArchitectAscensionHpFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var attack = balance.GetMethod("BrutalAttackFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var deadlyAttack = balance.GetMethod("DeadlyAttackFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var enemyHpFactor = balance.GetMethod("EnemyHpFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var poweredAttackFactor = balance.GetMethod("PoweredAttackFactor",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var balancePlayers = new List<MegaCrit.Sts2.Core.Entities.Players.Player>();
+  var balancePlayer = (MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player));
+  typeof(RunState).GetField("_players",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(state,balancePlayers);
   foreach (var mode in new[]{GameMode.Blitz,GameMode.Standard}) {
    typeof(RunState).GetProperty("GameMode")!.SetValue(state,mode);
    for(int index=0;index<4;index++) {
@@ -641,6 +658,28 @@ internal static class ModeIntegrationChecks
     typeof(RunState).GetProperty("AscensionLevel")!.SetValue(state,level);
     Check((bool)tough.Invoke(null,new object[]{state})! == (level >= (mode==GameMode.Blitz ? 3 : 8)) &&
      (bool)deadly.Invoke(null,new object[]{state})! == (level >= (mode==GameMode.Blitz ? 4 : 9)), "Ascent ascension mapping: " + mode + " " + level);
+    int baseline = mode==GameMode.Blitz ? 2 : 3;
+    int maximum = mode==GameMode.Blitz ? 5 : 10;
+    decimal taper = Math.Max(0,level-baseline)/(decimal)(maximum-baseline);
+    decimal expectedHp = 1m+Math.Min(level,baseline)*0.01m;
+    Check((decimal)brutalHp.Invoke(null,new object[]{state})! == expectedHp &&
+     (decimal)bossHp.Invoke(null,new object[]{state})! == expectedHp+taper*0.03m,
+     $"Brutal HP tracks the {mode} ascension curve at A{level}");
+    Check((decimal)deadlyAttack.Invoke(null,new object[]{state,true})! == 1m &&
+     (decimal)deadlyAttack.Invoke(null,new object[]{state,false})! == (level >= (mode==GameMode.Blitz ? 4 : 9) ? 1.05m : 1m),
+     $"Deadly Enemies layers a custom bonus only on custom attacks in {mode} A{level}");
+    Check((decimal)enemyHpFactor.Invoke(null,new object[]{state})! == 0.96m &&
+     (decimal)poweredAttackFactor.Invoke(null,new object[]{state})! == 0.95m,
+     $"Act 4 uses the same small HP and attack reductions in {mode} A{level}");
+    for(int players=1;players<=4;players++) {
+     balancePlayers.Clear();
+     balancePlayers.AddRange(Enumerable.Repeat(balancePlayer,players));
+     decimal AttackFactor(int phaseNumber)=>(decimal)attack.Invoke(null,new object[]{state,phaseNumber})!;
+     decimal otherEnemyFactor = 1.20m-taper*0.05m;
+     Check(AttackFactor(0)==otherEnemyFactor && AttackFactor(1)==(players==1?otherEnemyFactor:1.05m-taper*0.05m) &&
+      AttackFactor(2)==(players==1?otherEnemyFactor:1.05m-taper*0.10m) && AttackFactor(3)==AttackFactor(1) && AttackFactor(4)==AttackFactor(1),
+      $"Brutal attack tuning tracks {mode} A{level} with {players} players");
+    }
    }
   }
   var command=(MegaCrit.Sts2.Core.DevConsole.ConsoleCommands.AbstractConsoleCmd)Activator.CreateInstance(mod.GetType("Act4Placeholder.AscentTestConsoleCmd")!)!;
@@ -785,6 +824,15 @@ internal static class ModeIntegrationChecks
         HpFactor(typeof(MegaCrit.Sts2.Core.Models.Monsters.ScrollOfBiting)) == 2m,
         "Normal-fight HP factors vary by monster and retain the fallback");
   var dominion=mod.GetType("Act4Placeholder.Act4MidbossDominion")!;
+  var ruleType=dominion.GetNestedType("Rule",BindingFlags.NonPublic)!;
+  var fightBonus=dominion.GetMethod("FightBonus",flags)!;
+  foreach(var mode in new[]{GameMode.Standard,GameMode.Blitz})
+  {
+   var bonuses=Enum.GetValues(ruleType).Cast<object>()
+    .Select(rule=>((int,int))fightBonus.Invoke(null,new object[]{mode,rule})!);
+   Check(bonuses.SequenceEqual(mode==GameMode.Blitz ? new[]{(2,6),(3,8),(1,5)} : new[]{(3,8),(4,10),(2,6)}),
+    $"Dominion bonuses use the tuned Strength and Block values in {mode}");
+  }
   var supports=dominion.GetMethod("SupportsMode",flags)!;
   Check(Enum.GetValues<GameMode>().All(mode=>(bool)supports.Invoke(null,new object[]{mode})! == (mode is GameMode.Standard or GameMode.Blitz)),
    "Act 4 midboss Dominions run in Standard and Blitz only");
@@ -905,7 +953,6 @@ internal static class ModeIntegrationChecks
    Check((bool)isBoss.Invoke(null,new object[]{encounter})! && encounter.RoomType==RoomType.Elite,"Classic miniboss retains elite rewards and continues the route: "+type);
   }
   Check(!(bool)isBoss.Invoke(null,new object?[]{null})!,"Unrelated rooms cannot receive classic miniboss rewards");
-  var tuning=mod.GetType("Act4Placeholder.ClassicMidbossTuning")!;
   var waitForQueue=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("WaitForRetaliationQueueAsync",BindingFlags.Static|BindingFlags.NonPublic)!;
   int pendingChoices=2;
   var queueDrained=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -970,10 +1017,19 @@ internal static class ModeIntegrationChecks
   inspectArgs=new object[]{actualQueues,selecting,false};
   Check(!(bool)inspect.Invoke(null,inspectArgs)!,"Retaliation fails closed when its own action is absent");
 
+  var isPhaseTwoBeam=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("IsPhaseTwoBeam",BindingFlags.Static|BindingFlags.NonPublic)!;
+  bool IsPhaseTwoBeam(string move)=>(bool)isPhaseTwoBeam.Invoke(null,new object[]{move})!;
+  Check(new[]{"PHASE_TWO_MULTI","PHASE_TWO_MULTI_STR","PHASE_TWO_RETALIATION_MULTI","PHASE_TWO_RETALIATION_MULTI_STR"}.All(IsPhaseTwoBeam)
+   && new[]{"PHASE_TWO_HEAVY","PHASE_TWO_DEBUFF_STR","PHASE_TWO_STUNNED","PHASE_THREE_MULTI"}.All(move=>!IsPhaseTwoBeam(move)),
+   "Brutal co-op Knight scheduling recognizes both phase 2 beams and their Strength variants");
+  var architectConfig=mod.GetType("Act4Placeholder.Act4Config")!;
+  Check((int)architectConfig.GetField("ArchitectP2MultiHits",BindingFlags.Static|BindingFlags.NonPublic)!.GetRawConstantValue()! == 4 &&
+    (decimal)architectConfig.GetField("ArchitectBrutalCoOpKnightHpFactor",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)! == 0.65m,
+    "Phase 2 keeps the four-hit beam and uses the intended Brutal co-op Knight HP factor");
+
   var thorns=mod.GetType("Act4Placeholder.Act4ArchitectBoss")!.GetMethod("ShadowThornsAmount",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check((int)thorns.Invoke(null,new object[]{false})! == 3 && (int)thorns.Invoke(null,new object[]{true})! == 4,
         "Architect Shadow Thorns uses the intended normal and Brutal damage");
-  var hpTuning=tuning.GetMethod("BossHp",BindingFlags.Static|BindingFlags.NonPublic)!;
   var encoreCap=mod.GetType("Act4Placeholder.Act4BrutalEncorePower")!
    .GetMethod("CappedHpLoss",BindingFlags.Static|BindingFlags.NonPublic)!;
   var timeLimit=mod.GetType("Act4Placeholder.Act4TimeEaterClockPower")!
@@ -984,15 +1040,8 @@ internal static class ModeIntegrationChecks
         (decimal)encoreCap.Invoke(null,new object[]{60m,550m,20m})! == 5m &&
         (decimal)encoreCap.Invoke(null,new object[]{55m,550m,20m})! == 0m,
         "Brutal encore damage stops at ten percent even for burst and repeated hits");
-  var damageTuning=tuning.GetMethod("Attack",BindingFlags.Static|BindingFlags.NonPublic)!;
-  foreach(int baseHp in new[]{495,550,375,420,396,440})
-   Check((int)hpTuning.Invoke(null,new object[]{baseHp,false})! == baseHp &&
-         (int)hpTuning.Invoke(null,new object[]{baseHp,true})! == (int)Math.Ceiling(baseHp*1.15m),
-         "Brutal midboss HP gains 15% while normal HP is unchanged: "+baseHp);
-  foreach(var (damage,bonus) in new[]{(24,4),(26,4),(10,2),(12,2),(13,2),(14,2),(28,4),(6,3),(8,3),(7,2),(9,2),(14,3),(18,3),(6,2),(8,2),(4,1),(6,1)})
-   Check((int)damageTuning.Invoke(null,new object[]{damage,bonus,false})! == damage &&
-         (int)damageTuning.Invoke(null,new object[]{damage,bonus,true})! == damage+bonus,
-         "Brutal attack bonus leaves normal damage unchanged: "+damage+"+"+bonus);
+  AuditClassicFightTuning(mod);
+  AuditEncoreLayout(mod);
   AuditRestoredMinibossRewards(mod);
   var collectorType=mod.GetType("Act4Placeholder.Act4Collector")!;
   var collector=RuntimeHelpers.GetUninitializedObject(collectorType);
@@ -1015,6 +1064,81 @@ internal static class ModeIntegrationChecks
   Check(actual.SequenceEqual(new[]{"SPAWN_ORBS","FLAIL","BOOST","HYPER_BEAM","RECOVER","FLAIL","BOOST","HYPER_BEAM"}),"Automaton fires its first Hyper Beam on turn four and recovers afterward");
   var hyperHits=autoType.GetMethod("HyperBeamHits",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check(Enumerable.Range(0,3).All(orbs=>(int)hyperHits.Invoke(null,new object[]{orbs})! == 1+orbs),"Each defeated Orb removes one Hyper Beam hit, to a minimum of one");
+ }
+
+ static void AuditEncoreLayout(Assembly mod)
+ {
+  var fit=mod.GetType("Act4Placeholder.ClassicEncoreLayout")!.GetMethod("FitRow",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var partyBounds=new[]{new Godot.Rect2(-150,-360,315,360),new Godot.Rect2(-115,-250,230,250),
+   new Godot.Rect2(-172,-335,360,330),new Godot.Rect2(-130,-275,238,275)};
+  var bossBounds=new[]{new Godot.Rect2(-145,-340,290,340)};
+  foreach(var view in new[]{new Godot.Vector2(800,600),new Godot.Vector2(960,540),
+   new Godot.Vector2(1280,720),new Godot.Vector2(2560,1080)})
+  {
+   Godot.Rect2[] Fit(Godot.Rect2[] bounds,float center,float width,float baseline,float height)
+   {
+    var result=((Godot.Vector2 Position,float Scale)[])fit.Invoke(null,new object[]{bounds,view,center,width,baseline,height})!;
+    return bounds.Select((box,i)=>new Godot.Rect2(result[i].Position+box.Position*result[i].Scale,box.Size*result[i].Scale)).ToArray();
+   }
+   var boxes=Fit(partyBounds,.285f,.44f,.665f,.115f).Concat(Fit(partyBounds,.285f,.44f,.80f,.115f))
+    .Concat(Fit(bossBounds,.660f,.178f,.745f,.48f)).Concat(Fit(bossBounds,.855f,.178f,.745f,.48f)).ToArray();
+   Check(boxes.All(box=>box.Position.X>=0f && box.End.X<=view.X && box.Position.Y>=0f && box.End.Y<=view.Y) &&
+    boxes.All(box=>boxes.Count(other=>other.Intersects(box))==1),
+    $"Encore fits four heroes, four pets, and Donu and Deca at {view.X} by {view.Y}");
+  }
+ }
+
+ static void AuditClassicFightTuning(Assembly mod)
+ {
+  const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
+  var tuning=mod.GetType("Act4Placeholder.ClassicMidbossTuning")!;
+  var roleType=tuning.GetNestedType("Role",BindingFlags.NonPublic)!;
+  var balance=mod.GetType("Act4Placeholder.AscentBalance")!;
+  var state=(RunState)RuntimeHelpers.GetUninitializedObject(typeof(RunState));
+  var players=new List<MegaCrit.Sts2.Core.Entities.Players.Player>();
+  var player=(MegaCrit.Sts2.Core.Entities.Players.Player)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Entities.Players.Player));
+  typeof(RunState).GetField("_players",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(state,players);
+  var setBrutal=balance.GetMethod("SetBrutal",flags)!;
+  var hp=tuning.GetMethod("ScaleHp",flags)!;
+  var attack=tuning.GetMethod("ScaleAttack",flags)!;
+  var brutalAttack=tuning.GetMethod("BrutalAttackFactor",flags)!;
+  var orbs=tuning.GetMethod("OrbStrength",flags)!;
+  var hallway=balance.GetMethod("HallwayHpFactor",flags)!;
+  int Hp(string role,int baseHp)=>(int)hp.Invoke(null,new object[]{baseHp,Enum.Parse(roleType,role),state})!;
+  foreach(var mode in new[]{GameMode.Standard,GameMode.Blitz})
+  {
+   bool blitz=mode==GameMode.Blitz;
+   typeof(RunState).GetProperty("GameMode")!.SetValue(state,mode);
+   foreach(int playersCount in new[]{1,2,3,4})
+   {
+    players.Clear();
+    players.AddRange(Enumerable.Repeat(player,playersCount));
+    bool coOp=playersCount>1;
+    foreach(bool brutal in new[]{false,true})
+    {
+     setBrutal.Invoke(null,new object[]{state,brutal});
+     for(int level=0;level<=(blitz?5:10);level++)
+     {
+      typeof(RunState).GetProperty("AscensionLevel")!.SetValue(state,level);
+      decimal taper=Math.Max(0,level-(blitz?2:3))/(blitz?3m:7m);
+      bool lighter=blitz || (coOp && brutal);
+      decimal bossFactor=1m+(brutal?(coOp?0.05m:0.10m)-0.05m*taper:0m)-(blitz?0.05m*taper:0m);
+      decimal summonFactor=(brutal?(coOp?0.80m:0.90m):1m)-(blitz?0.05m:0m);
+      decimal followUpFactor=(coOp?0.85m:0.90m)-(blitz?0.05m:0m)-0.05m*taper;
+      decimal attackFactor=(coOp?1.05m:1.10m)-taper*(coOp?0.10m:0.05m);
+      bool matches=new[]{550,420,440,495,375,396}.All(baseHp=>Hp("Boss",baseHp)==(int)Math.Ceiling(baseHp*bossFactor))
+       && new[]{38,45,28,30}.All(baseHp=>Hp("Summon",baseHp)==(int)Math.Ceiling(baseHp*summonFactor))
+       && new[]{300,480,290,270,432,261}.All(baseHp=>Hp("FollowUp",baseHp)==(int)Math.Ceiling(baseHp*followUpFactor))
+       && (int)attack.Invoke(null,new object[]{20,3,state})! == 20+(brutal?(lighter?2:3):0)
+       && (decimal)brutalAttack.Invoke(null,new object[]{state,false})! == attackFactor
+       && (decimal)brutalAttack.Invoke(null,new object[]{state,true})! == attackFactor-0.05m
+       && (int)orbs.Invoke(null,new object[]{state})! == (lighter?1:2)
+       && (decimal)hallway.Invoke(null,new object[]{state})! == (blitz?0.95m:1m)*(brutal?1m-0.10m*taper:1m);
+      Check(matches,$"{mode} A{level} {(brutal?"Brutal":"Normal")} {playersCount}P scales classics and hallways");
+     }
+    }
+   }
+  }
  }
  static void AuditRestoredMinibossRewards(Assembly mod)
  {

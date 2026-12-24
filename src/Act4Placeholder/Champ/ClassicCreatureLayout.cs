@@ -59,7 +59,7 @@ internal static class ClassicMidbossPartyLayoutPatch
 {
     private static void Postfix(List<NCreature> creatureNodes)
     {
-        if (RunManager.Instance?.DebugOnlyGetState()?.CurrentRoom is not CombatRoom { Encounter: ClassicMidbossEncounter })
+        if (RunManager.Instance?.DebugOnlyGetState()?.CurrentRoom is not CombatRoom { Encounter: ClassicMidbossEncounter and not Act4EncoreTestEncounter })
             return;
 
         // Keep the native front/back order and draw order, including each player's pets.
@@ -90,22 +90,29 @@ internal static class ClassicMidbossPartyLayoutPatch
                     float center = rows.Length == 1 ? .30f : back ? .277f : .308f;
                     float baseline = rows.Length == 1 ? .705f : back ? .676f : .745f;
                     return (new Vector2(view.X * center + offset * scale, view.Y * baseline), scale);
-                });
+                }, stopAtEncore: true);
             }
         }
     }
 
-    internal static void Bind(NCreature node, Func<Vector2,(Vector2 Position,float Scale)> placement)
+    internal static void Bind(NCreature node, Func<Vector2,(Vector2 Position,float Scale)> placement, bool stopAtEncore = false)
     {
         CollectorThroneLayout.FollowViewport(node, () =>
         {
-            if (node.GetParent() is not CanvasItem parent) return;
+            if (stopAtEncore && NCombatRoom.Instance is { } room && ClassicEncoreBackground.FindIn(room) != null)
+                return;
             var view = node.GetViewportRect();
             var (position, scale) = placement(view.Size);
-            var transform = parent.GetGlobalTransformWithCanvas();
-            node.Position = transform.AffineInverse() * (view.Position + position);
-            node.Scale = Vector2.One * (scale / transform.X.Length());
+            Place(node, view.Position + position, scale);
         });
+    }
+
+    internal static void Place(NCreature node, Vector2 screenPosition, float scale)
+    {
+        if (node.GetParent() is not CanvasItem parent) return;
+        var transform = parent.GetGlobalTransformWithCanvas();
+        node.Position = transform.AffineInverse() * screenPosition;
+        node.Scale = Vector2.One * (scale / transform.X.Length());
     }
 
     internal static void BindEnemy(NCreature node, float horizontal, bool hovering = false)
@@ -117,5 +124,93 @@ internal static class ClassicMidbossPartyLayoutPatch
             if (hovering) y -= 80f * scale;
             return (new Vector2(view.X * horizontal, y), scale);
         });
+    }
+}
+
+[HarmonyPatch]
+internal static class ClassicEncoreLayout
+{
+    private const string QueuedKey = "act4_encore_layout_queued";
+
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(NCombatRoom), nameof(NCombatRoom.AddCreature));
+        yield return AccessTools.Method(typeof(NCombatRoom), nameof(NCombatRoom.RemoveCreatureNode));
+    }
+
+    private static void Postfix(NCombatRoom __instance)
+    {
+        if (ClassicEncoreBackground.FindIn(__instance) is { } background)
+            Queue(__instance, background);
+    }
+
+    internal static void Queue(NCombatRoom room, NCombatBackground background)
+    {
+        if (background.HasMeta(QueuedKey)) return;
+        background.SetMeta(QueuedKey, true);
+        Callable.From(() =>
+        {
+            if (!GodotObject.IsInstanceValid(background) || !background.IsInsideTree()) return;
+            background.RemoveMeta(QueuedKey);
+            if (GodotObject.IsInstanceValid(room) && room.IsInsideTree()) Layout(room);
+        }).CallDeferred();
+    }
+
+    private static void Layout(NCombatRoom room)
+    {
+        var view = room.GetViewportRect();
+        if (view.Size.X <= 0f || view.Size.Y <= 0f) return;
+        var nodes = room.CreatureNodes.Where(n => GodotObject.IsInstanceValid(n) && n.IsInsideTree() && n.Visuals?.Bounds != null).ToArray();
+        var players = nodes.Where(n => n.Entity.IsPlayer).ToArray();
+        int rowSize = players.Length <= 2 ? Math.Max(1, players.Length) : 2;
+        var rows = players.Chunk(rowSize).Select(row => row.SelectMany(player =>
+            nodes.Where(n => n == player || n.Entity.IsPet && n.Entity.PetOwner == player.Entity.Player)).ToArray()).ToArray();
+        for (int i = 0; i < rows.Length; i++)
+        {
+            float baseline = rows.Length == 1 ? .735f : .665f + .135f * i / (rows.Length - 1);
+            float maxHeight = rows.Length == 1 ? .37f : .115f / Math.Max(1, rows.Length - 1);
+            ApplyRow(rows[i], view, .285f, .44f, baseline, maxHeight);
+        }
+
+        foreach (var boss in nodes.Where(n => n.Entity.Monster is ClassicEncoreBoss))
+        {
+            var (center, width) = boss.Entity.Monster switch
+            {
+                Act4Donu => (.660f, .178f),
+                Act4Deca => (.855f, .178f),
+                _ => (.755f, .37f)
+            };
+            ApplyRow(new[] { boss }, view, center, width, .745f, .48f);
+        }
+    }
+
+    private static void ApplyRow(NCreature[] nodes, Rect2 view, float center, float width, float baseline, float maxHeight)
+    {
+        var bounds = nodes.Select(node => node.Visuals.Bounds.GetRect()).ToArray();
+        var layout = FitRow(bounds, view.Size, center, width, baseline, maxHeight);
+        for (int i = 0; i < nodes.Length; i++)
+            ClassicMidbossPartyLayoutPatch.Place(nodes[i], view.Position + layout[i].Position, layout[i].Scale);
+    }
+
+    internal static (Vector2 Position, float Scale)[] FitRow(
+        Rect2[] bounds, Vector2 view, float center, float width, float baseline, float maxHeight)
+    {
+        if (bounds.Length == 0) return Array.Empty<(Vector2, float)>();
+        const float gap = 30f;
+        var widths = bounds.Select(b => Math.Max(150f, b.Size.X)).ToArray();
+        float totalWidth = widths.Sum() + gap * (bounds.Length - 1);
+        float tallest = bounds.Max(b => Math.Max(1f, b.Size.Y));
+        float scale = Math.Min(Math.Min(view.X / 1920f, view.Y / 1080f),
+            Math.Min(view.X * width / totalWidth, view.Y * maxHeight / tallest));
+        float cursor = view.X * center - totalWidth * scale / 2f;
+        var placements = new (Vector2 Position, float Scale)[bounds.Length];
+        for (int i = 0; i < bounds.Length; i++)
+        {
+            float x = cursor + (widths[i] / 2f - bounds[i].GetCenter().X) * scale;
+            float y = view.Y * baseline - bounds[i].End.Y * scale;
+            placements[i] = (new Vector2(x, y), scale);
+            cursor += (widths[i] + gap) * scale;
+        }
+        return placements;
     }
 }

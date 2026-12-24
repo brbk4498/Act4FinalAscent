@@ -2,6 +2,54 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.113
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Added Fossil Crossing for the Brutal follow-up fight, with subtle lantern flicker. The original arena is available through the original art setting.
+- Adjusted follow-up combat placement to keep four players, their pets, and both Donu and Deca on the battle floor as the window resizes.
+- Lowered Act 4 enemy HP by 4% and powered attack damage by 5%, before rounding, across all ascensions in Standard and Blitz, including Brutal.
+
+## 0.3.112 (local test build)
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- The Architect's Brutal intervention plays ten rapid impacts during the blackout before revealing the new arena and follow-up boss.
+
+## 0.3.111 (local test build)
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Rebalanced the Champ, Collector, Bronze Automaton, their summons, and all three Brutal follow-ups in Standard and Blitz. Classic fights use their own opening powers instead of stacking generic elite buffs.
+- In Blitz and Brutal co-op, reduced the Champ's Anger Strength, the Collector's Rally burst and Vulnerable duration, and the Strength the Automaton gains from protected orbs. Orbs support on Hyper Beam turns.
+- Shortened follow-up fights and reduced Curiosity's Strength ramp, Time Eater's Haste heal, and Donu and Deca's buffs or status pressure in Blitz and Brutal co-op.
+- Reduced hallway Dominion bonuses, with lower values in Blitz, and give players two turns to remove Artifact before the Automaton's hallway rule checks it. The Cache and Architect's Decree show the new values.
+- Eased native Act 4 hallway and elite HP at high Brutal ascensions and lowered hallway HP in Blitz.
+
+## 0.3.110 (local test build)
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Lowered the Architect's HP and attack damage across all four phases in Brutal co-op.
+- Reduced the summoned knights' HP again and capped the All or Nothing stun threshold at 15% in Brutal co-op.
+- Shortened Block Piercer in phases 3 and 4 and slowed Oblivion's damage growth in Brutal co-op.
+
+## 0.3.109 (local test build)
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Reduced the extra Brutal HP and damage scaling toward Standard A10 and Blitz A5, with a larger damage reduction for the Architect's phase 2 in co-op.
+- Native enemies use their own Deadly Enemies damage changes without an additional Act 4 ascension multiplier.
+- All or Nothing grants 12 Vigor instead of 50. The tooltip shows the new amount in every supported language.
+
+## 0.3.108 (local test build)
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- In Brutal co-op phase 2, the Spectral Knight uses Hex on beam turns, and the Architect uses a setup move if his heavy attack lines up with Soul Slash.
+- The Architect's phase 2 debuff keeps Weak and Chains of Binding and drops Vulnerable in Brutal co-op.
+- The Spectral Knight and Magi Knight have 25% less HP when summoned in Brutal co-op phase 2.
+
 ## 0.3.107
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

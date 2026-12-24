@@ -2591,14 +2591,6 @@ internal static class ModSupport
 		return Act4Config.Brutal5pCapHpMult;
 	}
 
-	/// EN: Brutal-only: +1% max HP per Ascension level for all Act 4 enemies (normals, elites, summons, boss).
-	/// ZH: 残酷模式专属：每级升华为所有第四幕敌人增加1%最大HP（杂兵、精英、召唤物、Boss均适用）。
-	internal static decimal GetAct4BrutalAscensionHpMultiplier(RunState? runState)
-	{
-		if (runState == null) return 1m;
-		return 1m + runState.AscensionLevel * Act4Config.BrutalAscensionHpPerLevel;
-	}
-
 	/// EN: Ascension 8+: flat +5% HP for all Act 4 enemies regardless of Brutal mode.
 	/// ZH: 升华8+：所有第四幕敌人固定+5%HP，与残酷模式无关。
 	internal static decimal GetAct4Ascension8HpMultiplier(RunState? runState)
@@ -2607,22 +2599,17 @@ internal static class ModSupport
 		return 1m + Act4Config.Ascension8HpBonus;
 	}
 
-	/// EN: Ascension 9+: flat +5% damage for all Act 4 enemies regardless of Brutal mode.
-	/// ZH: 升华9+：所有第四幕敌人固定+5%伤害，与残酷模式无关。
-	internal static decimal GetAct4Ascension9DmgMultiplier(RunState? runState)
+	internal static decimal GetAct4DamageMultiplier(RunState runState, MonsterModel? attacker)
 	{
-		if (runState == null || !AscentBalance.HasDeadlyEnemies(runState)) return 1m;
-		return 1m + Act4Config.Ascension9DmgBonus;
-	}
-
-	internal static decimal GetAct4DamageMultiplier(RunState runState)
-	{
-		decimal num = 1.05m + GetAct4Progress(runState) * 0.18m;
+		decimal num = (1.05m + GetAct4Progress(runState) * 0.18m) * AscentBalance.PoweredAttackFactor(runState);
+		bool classicFight = ClassicMidbossTuning.IsClassicEnemy(attacker) &&
+			runState.CurrentRoom is CombatRoom { Encounter: ClassicMidbossEncounter } &&
+			AscentBalance.UsesAscensionTuning(runState);
 		if (((IReadOnlyCollection<Player>)runState.Players).Count <= 1)
 		{
 			num *= 0.9m;
 		}
-		if (IsEmpoweredAct4EliteRoom(runState))
+		if (IsEmpoweredAct4EliteRoom(runState) || classicFight)
 		{
 			if (runState.Players.Count <= 1)
 				num *= 0.9m;
@@ -2630,10 +2617,13 @@ internal static class ModSupport
 		}
 		if (IsBrutalAct4(runState))
 		{
-			num *= 1.2m;
+			num *= classicFight ? ClassicMidbossTuning.BrutalAttackFactor(runState, attacker is ClassicEncoreBoss) :
+				AscentBalance.BrutalAttackFactor(runState, (attacker as Act4ArchitectBoss)?.PhaseNumber ?? 0);
 		}
-		num *= GetAct4Ascension9DmgMultiplier(runState);
-		return num;
+		if (classicFight && runState.GameMode == GameMode.Blitz)
+			num *= Act4Config.BlitzClassicAttackFactor;
+		bool usesNativeDamage = attacker is not (Act4ArchitectBoss or ArchitectShadowChampion or ArchitectSummonedFogmog or Act4Champ or ClassicAnimatedMonster);
+		return num * AscentBalance.DeadlyAttackFactor(runState, usesNativeDamage);
 	}
 
 	internal static decimal GetAct4MultiplayerHpMultiplier(EncounterModel? encounter, int playerCount)
@@ -2702,28 +2692,25 @@ internal static class ModSupport
 		int baseHp = GetAct4EliteBaseHp(creature.Monster);
 		int playerCount = ((IReadOnlyCollection<Player>)val.Players).Count;
 
+		decimal hp;
 		if (baseHp <= 0)
 		{
-			// Unknown monster in Act 4, only boost HP in normal combat rooms (RoomType.Monster = 1).
-			// Elite rooms: the named elites above cover everything; skip unknowns there.
-			// Boss room is already filtered out above.
-			if (bossRoomCast == null || (int)((AbstractRoom)bossRoomCast).RoomType != 1) return;
-			// The game's ScaleMonsterHpForMultiplayer already ran; double it to reach
-			// the encounter-specific Act 4 target while retaining native co-op scaling.
-			int fallbackHp = Math.Max(1, (int)Math.Ceiling(creature.MaxHp * NormalEncounterHpFactor(creature.Monster)));
-			creature.SetMaxHpInternal((decimal)fallbackHp);
-			creature.SetCurrentHpInternal((decimal)fallbackHp);
-			return;
+			// Hallways layer their encounter factor over the game's party scaling.
+			// Classic midbosses, summons and encores already have encounter-specific HP.
+			hp = creature.MaxHp;
+			if (bossRoomCast is { RoomType: RoomType.Monster })
+				hp *= NormalEncounterHpFactor(creature.Monster) * AscentBalance.HallwayHpFactor(val);
 		}
-
-		decimal hp = (decimal)baseHp * GetAct4MultiplayerHpMultiplier(null, playerCount);
-		hp *= GetAct4Ascension8HpMultiplier(val);
-		if (IsBrutalAct4(val))
+		else
 		{
-			hp *= GetAct4BrutalHpMultiplierForPlayers(playerCount);
-			hp *= GetAct4BrutalAscensionHpMultiplier(val);
+			hp = baseHp * GetAct4MultiplayerHpMultiplier(null, playerCount) * GetAct4Ascension8HpMultiplier(val);
+			if (IsBrutalAct4(val))
+			{
+				hp *= GetAct4BrutalHpMultiplierForPlayers(playerCount);
+				hp *= AscentBalance.BrutalAscensionHpFactor(val) * AscentBalance.BrutalNativeEliteHpFactor(val);
+			}
 		}
-		int finalHp = (int)Math.Ceiling(hp);
+		int finalHp = Math.Max(1, (int)Math.Ceiling(hp * AscentBalance.EnemyHpFactor(val)));
 		creature.SetMaxHpInternal((decimal)finalHp);
 		creature.SetCurrentHpInternal((decimal)finalHp);
 	}
@@ -2776,6 +2763,10 @@ internal static class ModSupport
 		{
 			return;
 		}
+		// Classic bosses, their summons and follow-ups have their own opening powers.
+		if (runState != null && AscentBalance.UsesAscensionTuning(runState) &&
+			ClassicMidbossTuning.IsClassicEnemy(creature.Monster))
+			return;
 		if (creature.CombatState == null) return;
 		int enemyCount = Math.Max(1, creature.CombatState.Creatures.Count(c => c.IsEnemy && c.Monster != null));
 		// Reduce Slippery and Artifact stacks in trio fights (3 enemies), total protection

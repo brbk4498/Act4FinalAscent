@@ -114,7 +114,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		get
 		{
-			return Math.Max(1, (int)Math.Ceiling(GetPhaseOneTargetHp() * AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), 1)));
+			return Math.Max(1, (int)Math.Ceiling(GetPhaseOneTargetHp() * ArchitectPhasePacingFactor(1)));
 		}
 	}
 
@@ -342,7 +342,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			decimal baselineHp = GetPhaseOneTargetHp();
 			// Later phases scale from the original baseline, so cutting phase one does not also cut phases three and four.
 			PhaseOneMaxHpSnapshot = Math.Max(1, (int)Math.Ceiling(baselineHp));
-			int intendedHp = Math.Max(1, (int)Math.Ceiling(baselineHp * AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), 1)));
+			int intendedHp = Math.Max(1, (int)Math.Ceiling(baselineHp * ArchitectPhasePacingFactor(1)));
 			((MonsterModel)this).Creature.SetMaxHpInternal((decimal)intendedHp);
 			((MonsterModel)this).Creature.SetCurrentHpInternal((decimal)intendedHp);
 			LogArchitect($"AfterAddedToRoom:hp-corrected intended={intendedHp} was={((MonsterModel)this).Creature.MaxHp}");
@@ -505,12 +505,14 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				}
 				if (armedRetaliationStatus)
 				{
+					CoordinatePhaseTwoKnightIntent();
 					await SyncArchitectBarricadeAsync();
 					LogArchitect("AfterSideTurnStart:armed-retaliation-status");
 					return;
 				}
 				await ResolvePhaseTwoAllOrNothingAsync();
 				await ResolvePhaseThreeJudgmentAsync();
+				CoordinatePhaseTwoKnightIntent();
 				if (IsPhaseThree && ((MonsterModel)this).Creature.GetPower<ArchitectJudgmentPower>() != null)
 					EnsurePhaseThreeJudgmentAuraVfx();
 				else
@@ -588,6 +590,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				LogArchitect("AfterSideTurnStart:summon-intent-scheduled");
 			}
 			TryStaggerPhaseThreeMultiHit(combatState);
+			CoordinatePhaseTwoKnightIntent();
 			await RefreshPreAttackTrackerAsync();
 			LogArchitectKey($"Round side=Player hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} phase={PhaseNumber} move={((MonsterModel)this).NextMove.Id}");
 		}

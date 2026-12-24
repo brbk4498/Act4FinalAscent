@@ -41,11 +41,11 @@ public sealed class Act4Champ : MonsterModel
     protected override string VisualsPath => "res://scenes/creature_visuals/ironclad.tscn";
     private bool Blitz => RunManager.Instance?.DebugOnlyGetState()?.GameMode==GameMode.Blitz;
     public override bool HasDeathSfx => false;
-    public override int MinInitialHp => ClassicMidbossTuning.BossHp(Blitz ? 495 : 550, ClassicMidbossTuning.IsBrutal);
+    public override int MinInitialHp => ClassicMidbossTuning.Hp(Blitz ? 495 : 550, ClassicMidbossTuning.Role.Boss);
     public override int MaxInitialHp => MinInitialHp;
-    private int SlashDamage => ClassicMidbossTuning.Attack(Blitz ? 24 : 26, 4, ClassicMidbossTuning.IsBrutal);
-    private int SlapDamage => ClassicMidbossTuning.Attack(Blitz ? 10 : 12, 2, ClassicMidbossTuning.IsBrutal);
-    private int ExecuteDamage => ClassicMidbossTuning.Attack(Blitz ? 13 : 14, 2, ClassicMidbossTuning.IsBrutal);
+    private int SlashDamage => ClassicMidbossTuning.Attack(Blitz ? 24 : 26, 4);
+    private int SlapDamage => ClassicMidbossTuning.Attack(Blitz ? 10 : 12, 2);
+    private int ExecuteDamage => ClassicMidbossTuning.Attack(Blitz ? 13 : 14, 2);
     internal static void EnsureLocalization()
     {
         LocManager.Instance.GetTable("monsters").MergeWith(new Dictionary<string,string>{
@@ -186,7 +186,8 @@ public sealed class Act4Champ : MonsterModel
         await Strike(SlashDamage);
         _cycle = 0;
         foreach(var power in Creature.Powers.Where(p=>p.Type==PowerType.Debuff).ToArray())await PowerCmd.Remove(power);
-        await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,Blitz?4:6,Creature,null);
+        int strength = ClassicMidbossTuning.LighterSupport ? (Blitz ? 3 : 4) : (Blitz ? 4 : 6);
+        await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,strength,Creature,null);
         _executeDamageRemaining = ExecuteInterruptThreshold(Creature.MaxHp);
     }
 

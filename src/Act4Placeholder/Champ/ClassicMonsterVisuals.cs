@@ -68,12 +68,6 @@ public abstract class ClassicAnimatedMonster : MonsterModel
             CollectorThroneLayout.BindCollector(room, node, _sprite);
         if (this is Act4BronzeAutomaton)
             ClassicMidbossPartyLayoutPatch.BindEnemy(node, .748f);
-        if (this is Act4Donu)
-            ClassicMidbossPartyLayoutPatch.BindEnemy(node, .63f);
-        else if (this is Act4Deca)
-            ClassicMidbossPartyLayoutPatch.BindEnemy(node, .84f);
-        else if (this is ClassicEncoreBoss)
-            ClassicMidbossPartyLayoutPatch.BindEnemy(node, .73f);
         // STS1 draws Torch Head fire as particles outside its Spine skeleton.
         if(ClassicFolder=="torchHead")
         {

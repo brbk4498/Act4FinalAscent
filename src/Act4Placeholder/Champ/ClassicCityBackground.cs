@@ -100,7 +100,7 @@ internal static class ClassicCityBackground
         }
         """;
 
-    private static ShaderMaterial FirelightMaterial(bool bakedLighting)
+    internal static ShaderMaterial FirelightMaterial(bool bakedLighting)
     {
         _firelightShader ??= new Shader { Code = FirelightShaderCode };
         var material = new ShaderMaterial { Shader = _firelightShader };

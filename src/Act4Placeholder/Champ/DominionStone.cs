@@ -109,7 +109,7 @@ public sealed class DominionStone : RelicModel
             if (stone.Owner?.RunState is RunState state && ArchitectWager.UpcomingElite(state) is { } elite)
             {
                 var rule = (Act4MidbossDominion.Rule)ClassicMinibossPool.SeededIndexForPoint(state, elite.coord);
-                text = Act4MidbossDominion.Describe(rule);
+                text = Act4MidbossDominion.Describe(rule, state);
             }
             else if (stone.Owner?.RunState is RunState current &&
                      current.CurrentRoom is MegaCrit.Sts2.Core.Rooms.CombatRoom room &&
@@ -121,7 +121,7 @@ public sealed class DominionStone : RelicModel
                     Act4CollectorEncounter => Act4MidbossDominion.Rule.Collector,
                     _ => Act4MidbossDominion.Rule.Automaton
                 };
-                text = Act4MidbossDominion.Describe(rule);
+                text = Act4MidbossDominion.Describe(rule, current);
             }
             else
                 text = ModLoc.T("The Dominion affects normal fights and the Act 4 midboss.", "统御规则影响第四幕普通战斗和中途首领。");

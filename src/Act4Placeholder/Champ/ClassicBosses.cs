@@ -22,19 +22,63 @@ namespace Act4Placeholder;
 
 internal static class ClassicMidbossTuning
 {
-    internal static bool IsBrutal
+    internal enum Role { Boss, Summon, FollowUp }
+
+    private static RunState? ActiveAscent
     {
         get
         {
             var state = RunManager.Instance?.DebugOnlyGetState();
-            return state != null && state.CurrentActIndex == 3 &&
-                AscentBalance.OwnsAct(state, 3) && AscentBalance.IsBrutal(state);
+            return AscentBalance.OwnsAct(state, state?.CurrentActIndex ?? -1) ? state : null;
         }
     }
-    internal static int BossHp(int baseHp, bool brutal) =>
-        brutal ? (int)Math.Ceiling(baseHp * 1.15m) : baseHp;
-    internal static int Attack(int baseDamage, int brutalBonus, bool brutal) =>
-        baseDamage + (brutal ? brutalBonus : 0);
+
+    internal static bool IsBrutal => AscentBalance.IsBrutal(ActiveAscent);
+    internal static bool UsesLighterSupport(RunState? state) =>
+        state != null && (state.GameMode == GameMode.Blitz || (state.Players.Count > 1 && AscentBalance.IsBrutal(state)));
+    internal static bool LighterSupport => UsesLighterSupport(ActiveAscent);
+
+    internal static bool IsClassicEnemy(MonsterModel? monster) =>
+        monster is Act4Champ or ClassicSummoner or ClassicMinion or ClassicEncoreBoss;
+
+    internal static int Hp(int baseHp, Role role) => ScaleHp(baseHp, role, ActiveAscent);
+
+    // These are solo values. The game scales them for the party before the Wager applies.
+    internal static int ScaleHp(int baseHp, Role role, RunState? state)
+    {
+        if (state == null || !AscentBalance.UsesAscensionTuning(state))
+            return (int)Math.Ceiling(baseHp * (role == Role.Boss && AscentBalance.IsBrutal(state) ? 1.15m : 1m));
+
+        bool brutal = AscentBalance.IsBrutal(state);
+        bool blitz = state.GameMode == GameMode.Blitz;
+        bool coOp = state.Players.Count > 1;
+        decimal taper = AscentBalance.BrutalAscensionTaper(state);
+        decimal factor = role switch
+        {
+            Role.Boss => 1m + (brutal ? (coOp ? 0.05m : 0.10m) - 0.05m * taper : 0m)
+                - (blitz ? 0.05m * taper : 0m),
+            Role.Summon => (brutal ? (coOp ? 0.80m : 0.90m) : 1m) - (blitz ? 0.05m : 0m),
+            _ => (coOp ? 0.85m : 0.90m) - (blitz ? 0.05m : 0m) - 0.05m * taper
+        };
+        return Math.Max(1, (int)Math.Ceiling(baseHp * factor));
+    }
+
+    internal static int Attack(int baseDamage, int brutalBonus) =>
+        ScaleAttack(baseDamage, brutalBonus, ActiveAscent);
+
+    internal static int ScaleAttack(int baseDamage, int brutalBonus, RunState? state) =>
+        baseDamage + (AscentBalance.IsBrutal(state) ? Math.Max(0, brutalBonus - (UsesLighterSupport(state) ? 1 : 0)) : 0);
+
+    internal static decimal BrutalAttackFactor(RunState state, bool followUp)
+    {
+        bool coOp = state.Players.Count > 1;
+        decimal initial = coOp ? 1.05m : 1.10m;
+        if (followUp) initial -= 0.05m;
+        return initial - AscentBalance.BrutalAscensionTaper(state) * (coOp ? 0.10m : 0.05m);
+    }
+
+    internal static int OrbStrength(RunState? state) => UsesLighterSupport(state) ? 1 : 2;
+    internal static int OrbStrengthPerSurvivor => OrbStrength(ActiveAscent);
 }
 
 public abstract class ClassicMidbossEncounter : EncounterModel
@@ -81,9 +125,9 @@ public sealed class Act4Collector : ClassicSummoner
     private int _turn;
     private Act4TorchHead? _markedTorch;
     protected override string ClassicFolder=>"collector";
-    public override int MinInitialHp=>ClassicMidbossTuning.BossHp(IsBlitz?375:420,ClassicMidbossTuning.IsBrutal);
-    private int Damage=>ClassicMidbossTuning.Attack(IsBlitz?24:28,4,ClassicMidbossTuning.IsBrutal);
-    private int SpawnDamage=>ClassicMidbossTuning.Attack(IsBlitz?6:8,3,ClassicMidbossTuning.IsBrutal);
+    public override int MinInitialHp => ClassicMidbossTuning.Hp(IsBlitz ? 375 : 420, ClassicMidbossTuning.Role.Boss);
+    private int Damage => ClassicMidbossTuning.Attack(IsBlitz ? 24 : 28, 4);
+    private int SpawnDamage => ClassicMidbossTuning.Attack(IsBlitz ? 6 : 8, 3);
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var spawn=new MoveState("SPAWN",Spawn,new SummonIntent(),new SingleAttackIntent(()=>SpawnDamage));
@@ -123,7 +167,8 @@ public sealed class Act4Collector : ClassicSummoner
         await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(), Creature, IsBlitz ? 3 : 4, Creature, null);
         foreach (var torch in LivingTorchHeads().OrderBy(torch => torch.SlotIndex).ToArray())
         {
-            if (torch.Creature.IsAlive && CombatState.PlayerCreatures.Any(player => player.IsAlive))
+            if ((!ClassicMidbossTuning.LighterSupport || torch == marked) &&
+                torch.Creature.IsAlive && CombatState.PlayerCreatures.Any(player => player.IsAlive))
                 await torch.RallyAttack();
         }
     }
@@ -171,7 +216,7 @@ public sealed class Act4Collector : ClassicSummoner
         ClassicBossVfx.Flash(Creature,"combat-stake.png",1.2f,new Color(.8f,.5f,.85f));
         VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_gaze");
         foreach(var target in targets){var ctx=new BlockingPlayerChoiceContext();int turns=IsBlitz?2:3;
-            await PowerCmd.Apply<WeakPower>(ctx,target,turns,Creature,null);await PowerCmd.Apply<VulnerablePower>(ctx,target,turns,Creature,null);await PowerCmd.Apply<FrailPower>(ctx,target,turns,Creature,null);}
+            await PowerCmd.Apply<WeakPower>(ctx,target,turns,Creature,null);await PowerCmd.Apply<VulnerablePower>(ctx,target,ClassicMidbossTuning.LighterSupport ? 1 : turns,Creature,null);await PowerCmd.Apply<FrailPower>(ctx,target,turns,Creature,null);}
     }
 }
 public sealed class Act4BronzeAutomaton : ClassicSummoner
@@ -179,9 +224,9 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     private bool _orbDominionChecked;
     protected override string ClassicFolder=>"automaton";
     protected override Vector2 BodyDimensions=>new Vector2(245,396);
-    public override int MinInitialHp=>ClassicMidbossTuning.BossHp(IsBlitz?396:440,ClassicMidbossTuning.IsBrutal);
-    private int FlailDamage=>ClassicMidbossTuning.Attack(IsBlitz?7:9,2,ClassicMidbossTuning.IsBrutal);
-    private int HyperDamage => ClassicMidbossTuning.Attack(IsBlitz ? 14 : 18,3,ClassicMidbossTuning.IsBrutal);
+    public override int MinInitialHp => ClassicMidbossTuning.Hp(IsBlitz ? 396 : 440, ClassicMidbossTuning.Role.Boss);
+    private int FlailDamage => ClassicMidbossTuning.Attack(IsBlitz ? 7 : 9, 2);
+    private int HyperDamage => ClassicMidbossTuning.Attack(IsBlitz ? 14 : 18, 3);
     private int HyperHits => HyperBeamHits(LivingMinions<Act4BronzeOrb>());
 
     // Two initial orbs each contribute one hit. The core beam always fires once.
@@ -215,7 +260,7 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
         int protectedOrbs = CombatState.Enemies.Count(enemy =>
             enemy.IsAlive && enemy.Monster is Act4BronzeOrb && enemy.HasPower<ArtifactPower>());
         if (protectedOrbs > 0)
-            await PowerCmd.Apply<StrengthPower>(context, Creature, protectedOrbs * 2, Creature, null);
+            await PowerCmd.Apply<StrengthPower>(context, Creature, protectedOrbs * ClassicMidbossTuning.OrbStrengthPerSurvivor, Creature, null);
     }
 
     private Task Flail(IReadOnlyList<Creature> _)=>Strike(FlailDamage,2);
@@ -251,8 +296,8 @@ public sealed class Act4TorchHead : ClassicMinion
 {
     protected override string ClassicFolder=>"torchHead";
     protected override Vector2 BodyDimensions=>new Vector2(150,218);
-    public override int MinInitialHp=>IsBlitz?28:38;
-    private int Damage=>ClassicMidbossTuning.Attack(IsBlitz?6:8,2,ClassicMidbossTuning.IsBrutal);
+    public override int MinInitialHp => ClassicMidbossTuning.Hp(IsBlitz ? 28 : 38, ClassicMidbossTuning.Role.Summon);
+    private int Damage => ClassicMidbossTuning.Attack(IsBlitz ? 6 : 8, 2);
     private bool _marked;
     internal Task RallyAttack() => Strike(Damage, hitEffect: "vfx/vfx_attack_slash");
 
@@ -281,8 +326,17 @@ public sealed class Act4BronzeOrb : ClassicMinion
     private CardModel? _captured;
     protected override string ClassicFolder=>"bronzeOrb";
     protected override Vector2 BodyDimensions=>new Vector2(140,155);
-    public override int MinInitialHp=>IsBlitz?30:45;
-    private int Damage=>ClassicMidbossTuning.Attack(IsBlitz?4:6,1,ClassicMidbossTuning.IsBrutal);
+    public override int MinInitialHp => ClassicMidbossTuning.Hp(IsBlitz ? 30 : 45, ClassicMidbossTuning.Role.Summon);
+    private int Damage => ClassicMidbossTuning.Attack(IsBlitz ? 4 : 6, 1);
+
+    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> creatures, ICombatState combatState)
+    {
+        await base.AfterSideTurnStart(side, creatures, combatState);
+        if (side == CombatSide.Player && Creature.IsAlive && ClassicMidbossTuning.LighterSupport && NextMove.Id == "BEAM" &&
+            combatState.Enemies.Any(c => c.IsAlive && c.Monster is Act4BronzeAutomaton { NextMove.Id: "HYPER_BEAM" }) &&
+            MoveStateMachine?.States["SUPPORT_BEAM"] is MoveState support)
+            SetMoveImmediate(support, true);
+    }
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var stasis=new MoveState("STASIS",Stasis,new DebuffIntent());

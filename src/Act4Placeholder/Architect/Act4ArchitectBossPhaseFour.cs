@@ -167,16 +167,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		ShowArchitectSpeech(ModLoc.T("Oblivion delayed.", "湮灭推迟。"), VfxColor.Black, 2.8);
 	}
 
-	private int GetPhaseFourOblivionDamage()
-	{
-		const int baseDamagePerHit = 7;
-		const int damageIncreasePerCast = 2;
-		if (_phaseFourOpeningOblivionPending)
-		{
-			return Math.Max(1, (int)Math.Ceiling(baseDamagePerHit * Act4Config.ArchitectP4OblivionOpeningScale));
-		}
-		return Math.Max(1, baseDamagePerHit + _phaseFourOblivionCastCount * damageIncreasePerCast);
-	}
+	private int GetPhaseFourOblivionDamage() =>
+		AscentBalance.OblivionBaseDamage(_phaseFourOpeningOblivionPending, _phaseFourOblivionCastCount, UsesBrutalCoOpPacing);
 
 	private void TryShowPhaseFourThresholdSpeech()
 	{
@@ -237,7 +229,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				// Cursed Tome: Architect does not gain Block Piercer.
 				if (!IsCursedBookChosen())
 				{
-					await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+					int piercerTurns = UsesBrutalCoOpPacing ? Act4Config.ArchitectBrutalCoOpP4BlockPiercerTurns : 33;
+					await PowerCmd.Apply<ArchitectBlockPiercerPower>(new BlockingPlayerChoiceContext(), Creature, piercerTurns, Creature, null, false);
 				}
 				await PowerCmd.Apply<ArtifactPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 33m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 

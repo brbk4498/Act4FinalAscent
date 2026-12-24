@@ -420,14 +420,14 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			: ((playerCount == 2) ? (soloHp * Act4Config.ArchitectP1To2pMultiplier)
 			: (soloHp * (decimal)playerCount * Act4Config.ArchitectMpPerPlayerScaling));
 		RunState? runState = CurrentRunState();
-		hp *= ModSupport.GetAct4Ascension8HpMultiplier(runState);
 		if (AscentBalance.IsBlitzAscent(runState)) hp *= AscentBalance.BlitzArchitectHpFactor;
-		if (ModSupport.IsBrutalAct4(runState))
+		if (runState != null && ModSupport.IsBrutalAct4(runState))
 		{
 			hp *= ModSupport.GetAct4BrutalHpMultiplierForPlayers(playerCount);
-			hp *= ModSupport.GetAct4BrutalAscensionHpMultiplier(runState);
+			hp *= AscentBalance.BrutalArchitectAscensionHpFactor(runState);
 		}
-		return hp;
+		else hp *= ModSupport.GetAct4Ascension8HpMultiplier(runState);
+		return hp * AscentBalance.EnemyHpFactor(runState);
 	}
 
 	private RunState? GetRunState()
@@ -597,6 +597,47 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		await SummonMinionAsync<SpectralKnight>();
 		await SummonMinionAsync<MagiKnight>();
 	}
+
+	private bool IsBrutalCoOpPhaseTwo =>
+		PhaseNumber == 2 && CurrentPlayerCount() > 1 && ModSupport.IsBrutalAct4(GetRunState());
+
+	private bool UsesBrutalCoOpPacing =>
+		CurrentPlayerCount() > 1 && CurrentRunState() is { } runState &&
+		AscentBalance.UsesAscensionTuning(runState) && ModSupport.IsBrutalAct4(runState);
+
+	private decimal ArchitectPhasePacingFactor(int phase) =>
+		AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), phase, UsesBrutalCoOpPacing);
+
+	private void CoordinatePhaseTwoKnightIntent()
+	{
+		if (!IsBrutalCoOpPhaseTwo || IsAwaitingPhaseTransition)
+			return;
+
+		bool beam = IsPhaseTwoBeam(NextMove.Id);
+		foreach (Creature enemy in CombatState.Enemies)
+		{
+			if (!enemy.IsAlive || enemy.Monster is not SpectralKnight knight || !enemy.HasPower<MinionPower>())
+				continue;
+
+			string move = knight.NextMove.Id;
+			if (beam && move is ("SOUL_SLASH" or "SOUL_FLAME") &&
+				knight.MoveStateMachine?.States.TryGetValue("HEX", out var hex) == true && hex is MoveState hexMove)
+			{
+				knight.SetMoveImmediate(hexMove, true);
+			}
+			else if (move == "SOUL_SLASH")
+			{
+				// The Cursed Book turns the debuff move into a heavy attack.
+				bool cursed = IsCursedBookChosen();
+				if (NextMove.Id is ("PHASE_TWO_HEAVY" or "PHASE_TWO_HEAVY_STR") ||
+					(cursed && NextMove.Id is ("PHASE_TWO_DEBUFF" or "PHASE_TWO_DEBUFF_STR")))
+					SetPlannedMoveImmediate(cursed ? _phaseTwoBuffState : _phaseTwoDebuffState);
+			}
+		}
+	}
+
+	internal static bool IsPhaseTwoBeam(string moveId) => moveId is
+		"PHASE_TWO_MULTI" or "PHASE_TWO_MULTI_STR" or "PHASE_TWO_RETALIATION_MULTI" or "PHASE_TWO_RETALIATION_MULTI_STR";
 
 	private async Task SummonPhaseThreeShadowsAsync(int requestedSummonCount = 2)
 	{
@@ -1031,16 +1072,17 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			decimal mpFactor = ModSupport.GetAct4MultiplayerHpMultiplier(null, playerCount);
 			targetHp = Math.Max(1, (int)Math.Ceiling(soloTargetHp * mpFactor));
 		}
-		// Ascension 8: +5% HP for all boss-room summons (unconditional).
-		// Brutal-mode Ascension bonus: +1% HP per level for boss-room summons
-		// (ScaleAct4Enemy is skipped for boss-room creatures, so we apply it here).
+		// These summons' HP replaces the native value, so apply Tough Enemies
+		// and the capped Brutal ascension bonus here.
 		RunState? runState = CurrentRunState();
 		targetHp = (int)Math.Ceiling(targetHp * ModSupport.GetAct4Ascension8HpMultiplier(runState));
-		if (ModSupport.IsBrutalAct4(runState))
+		if (runState != null && ModSupport.IsBrutalAct4(runState))
 		{
-			targetHp = (int)Math.Ceiling(targetHp * ModSupport.GetAct4BrutalAscensionHpMultiplier(runState));
+			targetHp = (int)Math.Ceiling(targetHp * AscentBalance.BrutalAscensionHpFactor(runState));
 		}
-		return targetHp;
+		if (IsBrutalCoOpPhaseTwo && minion.Monster is (SpectralKnight or MagiKnight))
+			targetHp = (int)Math.Ceiling(targetHp * Act4Config.ArchitectBrutalCoOpKnightHpFactor);
+		return Math.Max(1, (int)Math.Ceiling(targetHp * AscentBalance.EnemyHpFactor(runState)));
 	}
 
 	private async Task EnsurePersistentShieldAsync()
@@ -1640,6 +1682,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			if (_phaseTwoRetaliationMultiState != null)
 			{
 				SetPlannedMoveImmediate(_phaseTwoRetaliationMultiState, true);
+				CoordinatePhaseTwoKnightIntent();
 			}
 		}
 		else if (PhaseNumber == 3)
@@ -1674,7 +1717,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	private int GetPhaseTwoAllOrNothingThresholdPercent()
 	{
 		int basePercent = (_lastCompletedPlayerRoundDamagePercent > 0) ? _lastCompletedPlayerRoundDamagePercent : 20;
-		return Math.Clamp(basePercent, 10, 20);
+		int maxPercent = UsesBrutalCoOpPacing ? Act4Config.ArchitectBrutalCoOpAllOrNothingMaxPercent : 20;
+		return Math.Clamp(basePercent, 10, maxPercent);
 	}
 
 	/// EN: Arm the phase 2 damage-check retaliation test.
@@ -1730,7 +1774,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 		if (_currentPlayerRoundDamageTaken > 0)
 		{
-			await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, 50m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+			await PowerCmd.Apply<VigorPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), ((MonsterModel)this).Creature, Act4Config.ArchitectAllOrNothingVigor, ((MonsterModel)this).Creature, (CardModel?)null, false);
 			NPowerUpVfx.CreateNormal(((MonsterModel)this).Creature);
 			ShowArchitectSpeech("Then break.", VfxColor.Purple, 2.4);
 			LogArchitect($"AllOrNothing:vigor damagePercent={damagePercent} thresholdPercent={thresholdPercent}");

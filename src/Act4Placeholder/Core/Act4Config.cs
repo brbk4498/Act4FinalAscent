@@ -63,16 +63,27 @@ internal static class Act4Config
 	internal const decimal Brutal3pHpMult    = 1.4m;
 	internal const decimal Brutal4pHpMult    = 1.5m;
 	internal const decimal Brutal5pCapHpMult = 1.6m;
-	/// EN: Brutal-only: +1% max HP per Ascension level for all Act 4 enemies. | ZH: 仅残酷模式：每级升华为所有第四幕敌人增加1%最大HP。
+	// The per-level Brutal HP bonus caps at Standard A3 and Blitz A2.
 	internal const decimal BrutalAscensionHpPerLevel = 0.01m;
+	internal const decimal BrutalAttackMultiplier = 1.20m;
+	internal const decimal BrutalMaxAscensionAttackRelief = 0.05m;
+	internal const decimal BrutalArchitectCoOpAttackMultiplier = 1.05m;
+	internal const decimal BrutalArchitectCoOpMaxAscensionAttackRelief = 0.05m;
+	internal const decimal BrutalArchitectPhaseTwoCoOpMaxAscensionAttackRelief = 0.10m;
+	internal const decimal BrutalArchitectLateAscensionHpBonus = 0.03m;
 
 	/// EN: Ascension 8: flat +5% HP for Architect, all summons, and Act 4 enemies (normal + brutal). | ZH: 升华8：建筑师、所有召唤物及第四幕敌人+5%HP（普通和残酷均适用）。
 	internal const decimal Ascension8HpBonus = 0.05m;
-	/// EN: Ascension 9: flat +5% damage for all Act 4 enemies (normal + brutal). | ZH: 升华9：所有第四幕敌人+5%伤害（普通和残酷均适用）。
-	internal const decimal Ascension9DmgBonus = 0.05m;
+	// Custom attacks get a Deadly Enemies bonus. Native monsters already have their own tuning.
+	internal const decimal DeadlyDamageBonus = 0.05m;
 
 	/// EN: Elite room damage multiplier, applied to all Act 4 elite enemies (knights, mecha, soul nexus). | ZH: 精英房伤害倍率——应用于所有第四幕精英敌人。
 	internal const decimal EliteDamageMultiplier = 0.8m;
+	internal const decimal BlitzClassicAttackFactor = 0.95m;
+	internal const decimal BlitzHallwayHpFactor = 0.95m;
+	internal const decimal BrutalNativeMaxAscensionHpRelief = 0.10m;
+	internal const decimal Act4EnemyHpFactor = 0.96m;
+	internal const decimal Act4PoweredAttackFactor = 0.95m;
 
 	// =========================================================================
 	// Section 4: ARCHITECT BOSS HP
@@ -99,6 +110,10 @@ internal static class Act4Config
 	/// EN: Phase 4 max HP = Phase1 snapshot × this (1800).
 	/// ZH: 四阶段最大HP = 一阶段HP快照 × 本值（1800）。
 	internal const decimal ArchitectP4HpMultiplier   = 3.913043478m;
+	internal const decimal ArchitectBrutalCoOpP1HpFactor = 0.80m;
+	internal const decimal ArchitectBrutalCoOpP2HpFactor = 0.72m;
+	internal const decimal ArchitectBrutalCoOpP3HpFactor = 0.78m;
+	internal const decimal ArchitectBrutalCoOpP4HpFactor = 0.75m;
 
 	// =========================================================================
 	// Section 5: ARCHITECT BOSS DAMAGE
@@ -127,6 +142,7 @@ internal static class Act4Config
 	// -- Multi-hit attack hit counts ------------------------------------------
 	internal const int ArchitectP1MultiHits   = 3;
 	internal const int ArchitectP2MultiHits   = 4;
+	internal const decimal ArchitectBrutalCoOpKnightHpFactor = 0.65m;
 	internal const int ArchitectP3MultiHits   = 4;
 	internal const int ArchitectP4MultiHits   = 3;
 
@@ -172,8 +188,12 @@ internal static class Act4Config
 
 	/// EN: Number of hits in Phase 2 retaliation multi-attack. | ZH: 二阶段反击多段攻击的打击次数。
 	internal const int ArchitectP2RetaliationHits    = 3;
+	internal const int ArchitectAllOrNothingVigor   = 12;
+	internal const int ArchitectBrutalCoOpAllOrNothingMaxPercent = 15;
 	/// EN: Block Piercer stacks applied at Phase 3 start.      | ZH: 三阶段开始时的穿透格挡层数。
 	internal const int ArchitectP3BlockPiercerStacks = 4;
+	internal const int ArchitectBrutalCoOpP3BlockPiercerTurns = 2;
+	internal const int ArchitectBrutalCoOpP4BlockPiercerTurns = 3;
 
 	/// EN: Phase 4 revival minimum HP floor as a fraction of max HP (0.35 = 35%). | ZH: 四阶段复活后的最低HP比例（0.35 = 35%）。
 	internal const decimal ArchitectP4ReviveHpFloor       = 0.35m;

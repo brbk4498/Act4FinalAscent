@@ -22,7 +22,7 @@ namespace Act4Placeholder;
 
 public abstract class ClassicEncoreBoss : ClassicAnimatedMonster
 {
-    protected int ScaleHp(int hp) => IsBlitz ? (int)Math.Ceiling(hp * .9m) : hp;
+    protected int ScaleHp(int hp) => ClassicMidbossTuning.Hp(IsBlitz ? (int)Math.Ceiling(hp * .9m) : hp, ClassicMidbossTuning.Role.FollowUp);
     protected int ScaleDamage(int damage) => IsBlitz ? (int)Math.Ceiling(damage * .9m) : damage;
     protected async Task WeakAll(int turns)
     {
@@ -162,7 +162,11 @@ public sealed class Act4TimeEater : ClassicEncoreBoss
         ClassicBossVfx.Flash(Creature,"shine2.png",1.6f);
         _hasted=true;
         foreach(var power in Creature.Powers.Where(p=>p.Type==PowerType.Debuff).ToArray()) await PowerCmd.Remove(power);
-        await CreatureCmd.Heal(Creature,Math.Max(0m,Math.Ceiling(Creature.MaxHp*.5m)-Creature.CurrentHp),true);
+        decimal healing = Math.Max(0m, Math.Ceiling(Creature.MaxHp * 0.5m) - Creature.CurrentHp);
+        if (ClassicMidbossTuning.LighterSupport)
+            healing = Math.Min(healing, Math.Ceiling(Creature.MaxHp * 0.10m));
+        if (healing > 0m)
+            await CreatureCmd.Heal(Creature, healing, true);
     }
 }
 
@@ -195,7 +199,7 @@ public sealed class Act4Donu : ClassicEncoreBoss
         _turn++;
         ClassicBossVfx.Flash(Creature,"attack-shield.png",1.5f);
         foreach(var ally in CombatState.Enemies.Where(c=>c.IsAlive && c.Monster is Act4Donu or Act4Deca))
-            await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),ally,2,Creature,null);
+            await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),ally,ClassicMidbossTuning.LighterSupport ? 1 : 2,Creature,null);
     }
 }
 
@@ -223,7 +227,13 @@ public sealed class Act4Deca : ClassicEncoreBoss
         beam.FollowUpState=choose;square.FollowUpState=choose;
         return new MonsterMoveStateMachine(new MonsterState[]{beam,square,choose},beam);
     }
-    private async Task Beam(IReadOnlyList<Creature> _){_turn++;ClassicBossVfx.Flash(Creature,"attack-fire.png");await Strike(BeamDamage,2,"vfx/vfx_attack_lightning");await AddStatuses<Dazed>(2);}
+    private async Task Beam(IReadOnlyList<Creature> _)
+    {
+        _turn++;
+        ClassicBossVfx.Flash(Creature,"attack-fire.png");
+        await Strike(BeamDamage,2,"vfx/vfx_attack_lightning");
+        await AddStatuses<Dazed>(ClassicMidbossTuning.LighterSupport ? 1 : 2);
+    }
     private async Task Square(IReadOnlyList<Creature> _)
     {
         _turn++;

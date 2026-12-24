@@ -502,7 +502,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		int phaseTwoMaxHp = Math.Max(1, (int)Math.Ceiling(PhaseOneMaxHpSnapshot *
 			AscentBalance.PhaseHpMultiplier(GetRunState(), 2, Act4Config.ArchitectP2HpMultiplier) *
-			AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), 2)));
+			ArchitectPhasePacingFactor(2)));
 		LogArchitect($"EnterPhaseTwo:start hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} targetMaxHp={phaseTwoMaxHp}");
 		PendingPhaseNumber = 0;
 		PhaseNumber = 2;
@@ -576,7 +576,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	{
 		_phaseThreeBreatherUsed = false;
 		_phaseThreeOverlapDelayed = false;
-		int phaseThreeMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * AscentBalance.PhaseHpMultiplier(GetRunState(), 3, Act4Config.ArchitectP3HpMultiplier)));
+		int phaseThreeMaxHp = Math.Max(1, (int)Math.Ceiling(PhaseOneMaxHpSnapshot *
+			AscentBalance.PhaseHpMultiplier(GetRunState(), 3, Act4Config.ArchitectP3HpMultiplier) * ArchitectPhasePacingFactor(3)));
 		int liveStrength = ((MonsterModel)this).Creature.GetPower<StrengthPower>()?.Amount ?? 0;
 		// Prefer the snapshot taken at the moment of phase transition (BeginAwaitingPhaseTransition),
 		// because by the time EnterPhaseThreeAsync runs the boss HP is 0 and live powers may differ.
@@ -636,7 +637,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// Cursed Tome: Architect does not gain Block Piercer.
 		if (!IsCursedBookChosen())
 		{
-			await PowerCompatibility.SetAmount<ArchitectBlockPiercerPower>(((MonsterModel)this).Creature, (decimal)Act4Config.ArchitectP3BlockPiercerStacks, ((MonsterModel)this).Creature, (CardModel?)null);
+			int piercerTurns = UsesBrutalCoOpPacing ? Act4Config.ArchitectBrutalCoOpP3BlockPiercerTurns : Act4Config.ArchitectP3BlockPiercerStacks;
+			await PowerCompatibility.SetAmount<ArchitectBlockPiercerPower>(Creature, piercerTurns, Creature, null);
 		}
 		int phaseThreeProtectionStacks = GetProtectionStacksForPlayers(4);
 		if (!IsHolyBookChosen())
@@ -690,7 +692,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	/// ZH: 进入最终阶段，复活玩家，并切换到“湮灭”规则。
 	public async Task EnterPhaseFourAsync()
 	{
-		int phaseFourMaxHp = Math.Max(1, (int)Math.Ceiling((decimal)PhaseOneMaxHpSnapshot * AscentBalance.PhaseHpMultiplier(GetRunState(), 4, Act4Config.ArchitectP4HpMultiplier)));
+		int phaseFourMaxHp = Math.Max(1, (int)Math.Ceiling(PhaseOneMaxHpSnapshot *
+			AscentBalance.PhaseHpMultiplier(GetRunState(), 4, Act4Config.ArchitectP4HpMultiplier) * ArchitectPhasePacingFactor(4)));
 		LogArchitect($"EnterPhaseFour:start hp={((MonsterModel)this).Creature.CurrentHp}/{((MonsterModel)this).Creature.MaxHp} targetMaxHp={phaseFourMaxHp}");
 		PendingPhaseNumber = 0;
 		PhaseNumber = 4;
@@ -964,7 +967,8 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				.Execute((PlayerChoiceContext?)null);
 			return;
 		}
-		await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
+		if (!IsBrutalCoOpPhaseTwo)
+			await PowerCmd.Apply<VulnerablePower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		await PowerCmd.Apply<WeakPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 1m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 		await PowerCmd.Apply<ChainsOfBindingPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), CombatState.Players.Select(p => p.Creature), 2m, ((MonsterModel)this).Creature, (CardModel?)null, false);
 	}

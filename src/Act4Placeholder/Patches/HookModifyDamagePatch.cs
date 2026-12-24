@@ -26,7 +26,7 @@ internal static class HookModifyDamagePatch
 		{
 			return;
 		}
-		__result *= ModSupport.GetAct4DamageMultiplier(val);
+		__result *= ModSupport.GetAct4DamageMultiplier(val, dealer.Monster);
 		// Reduce powered attacks in this encounter only, including its summons, in Blitz Act 4.
 		if (AscentBalance.IsBlitzAscent(val) && val.CurrentRoom is CombatRoom bossRoom
 			&& bossRoom.Encounter is Act4ArchitectBossEncounter)

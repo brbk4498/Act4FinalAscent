@@ -8,6 +8,7 @@ namespace Act4Placeholder;
 
 internal static class ClassicEncoreBackground
 {
+    internal const string NodeName = "ClassicEncoreStage";
     private static readonly Dictionary<string, Texture2D> Textures = new();
 
     internal static string StageFor(int choice) => choice < 3 ? "beyond" : "bottom";
@@ -22,12 +23,14 @@ internal static class ClassicEncoreBackground
     {
         var background = new NCombatBackground
         {
-            Name = "ClassicEncoreStage",
+            Name = NodeName,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ClipContents = true
         };
-        var path = Path.Combine(Path.GetDirectoryName(typeof(ClassicEncoreBackground).Assembly.Location)!,
-            "assets", "arenas", "sts1", stage + ".png");
+        var arenas = Path.Combine(Path.GetDirectoryName(typeof(ClassicEncoreBackground).Assembly.Location)!, "assets", "arenas");
+        var fossilPath = Path.Combine(arenas, "fossil-crossing", "fossil-crossing.png");
+        bool useFossilCrossing = stage == "beyond" && Act4ArtSettings.UseAiBackgrounds && File.Exists(fossilPath);
+        var path = useFossilCrossing ? fossilPath : Path.Combine(arenas, "sts1", stage + ".png");
         if (!Textures.TryGetValue(path, out var texture))
         {
             using var image = Image.LoadFromFile(path);
@@ -46,6 +49,14 @@ internal static class ClassicEncoreBackground
             TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps
         };
         background.AddChild(art);
+        TextureRect? glow = null;
+        if (useFossilCrossing)
+        {
+            glow = (TextureRect)art.Duplicate();
+            glow.Name = "LanternGlow";
+            glow.Material = ClassicCityBackground.FirelightMaterial(bakedLighting: true);
+            background.AddChild(glow);
+        }
         background.Ready += () =>
         {
             void Fit()
@@ -59,6 +70,13 @@ internal static class ClassicEncoreBackground
                 var size = source * Math.Max(rect.Size.X / source.X, rect.Size.Y / source.Y);
                 art.Size = size;
                 art.Position = (rect.Size - size) * new Vector2(.5f, .625f);
+                if (glow != null)
+                {
+                    glow.Size = art.Size;
+                    glow.Position = art.Position;
+                }
+                if (NCombatRoom.Instance is { } room)
+                    ClassicEncoreLayout.Queue(room, background);
             }
             Fit();
             var viewport = background.GetViewport();
@@ -71,8 +89,17 @@ internal static class ClassicEncoreBackground
     internal static void ShowFor(ClassicEncoreBoss boss)
     {
         var stage = StageFor(boss);
-        var container = NCombatRoom.Instance?.Background?.GetParent() as Control;
-        if (stage == null || container == null || container.GetNodeOrNull<NCombatBackground>("ClassicEncoreStage") != null) return;
-        container.AddChild(Create(stage));
+        if (stage == null || NCombatRoom.Instance is not { } room || room.Background?.GetParent() is not Control container)
+            return;
+
+        if (FindIn(room) is not { } background)
+        {
+            background = Create(stage);
+            container.AddChild(background);
+        }
+        ClassicEncoreLayout.Queue(room, background);
     }
+
+    internal static NCombatBackground? FindIn(NCombatRoom room) =>
+        room.Background?.GetParent()?.GetNodeOrNull<NCombatBackground>(NodeName);
 }

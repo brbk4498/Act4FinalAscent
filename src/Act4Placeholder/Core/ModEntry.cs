@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.107";
+	public const string ModVersion = "0.3.113";
 
 	private static string ArchitectVictorySummary() => ModLoc.T(
 		"The Architect is defeated. The summit opens, and your ascent is complete.",
@@ -386,6 +386,7 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(Act4MidbossDominion.DeathPatch), "Combat - Collector Dominion first death")) success++; else fail++;
 		if (TryPatch(harmony, typeof(Act4MidbossDominion.RoundEndPatch), "Combat - Automaton Dominion round end")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMidbossPartyLayoutPatch), "Combat - Classic midboss co-op spacing")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ClassicEncoreLayout), "Combat - Encore party and boss spacing")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectSpineAnimationCopyPatch), "Combat - Architect animation copy compatibility")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ClassicMinibossRewardsPatch), "Rewards - Restore classic miniboss elite payout")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NRestSiteCharacterReadyAct4Patch), "Rest - NRestSiteCharacter._Ready")) success++; else fail++;
