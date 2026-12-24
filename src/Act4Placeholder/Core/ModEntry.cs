@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.105";
+	public const string ModVersion = "0.3.106";
 
 	private static string ArchitectVictorySummary() => ModLoc.T(
 		"The Architect is defeated. The summit opens, and your ascent is complete.",
@@ -325,6 +325,7 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(TheArchitectIsSharedPatch), "Architect - EventModel.get_IsShared")) success++; else fail++;
 		if (TryPatch(harmony, typeof(EventSynchronizerArchitectChoicePatch), "Architect - EventSynchronizer.ChooseSharedEventOption")) success++; else fail++;
 		if (TryPatch(harmony, typeof(EventSynchronizerArchitectChoiceResolutionPatch), "Architect - EventSynchronizer.ChooseOptionForSharedEvent")) success++; else fail++;
+		if (TryPatch(harmony, typeof(EventSynchronizerFinishedArchitectChoicePatch), "Architect - Skip finished shared choices")) success++; else fail++;
 		if (TryPatch(harmony, typeof(EventSynchronizerArchitectHostVotePatch), "Architect - EventSynchronizer.PlayerVotedForSharedOptionIndex")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NEventRoomAct4HostChoicePatch), "Architect - NEventRoom host-only Act 4 choice UI")) success++; else fail++;
 		if (TryPatch(harmony, typeof(EventSynchronizerGrandLibraryChoicePatch), "GrandLibrary - EventSynchronizer shared vote (host-resolve)")) success++; else fail++;

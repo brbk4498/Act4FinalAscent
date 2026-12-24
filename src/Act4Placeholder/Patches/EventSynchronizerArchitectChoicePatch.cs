@@ -102,3 +102,29 @@ internal static class EventSynchronizerArchitectChoiceResolutionPatch
 		ModSupport.TryApplyArchitectDifficultyChoice(runState, optionIndex, "shared-choice");
 	}
 }
+
+// A player may already have completed their Architect event when a shared
+// host choice arrives. Skip only that player's duplicate resolution; the
+// remaining players must still receive the shared choice.
+[HarmonyPatch(typeof(EventSynchronizer), "ChooseOptionForEvent")]
+internal static class EventSynchronizerFinishedArchitectChoicePatch
+{
+	private static readonly System.Reflection.MethodInfo? GetEventForPlayer =
+		AccessTools.Method(typeof(EventSynchronizer), "GetEventForPlayer", new[] { typeof(Player) });
+
+	private static bool Prefix(EventSynchronizer __instance, Player player)
+	{
+		EventModel? canonical = Traverse.Create(__instance).Field<EventModel>("_canonicalEvent").Value;
+		var run = RunManager.Instance?.DebugOnlyGetState();
+		if (canonical is not TheArchitect || GetEventForPlayer == null || run == null || run.CurrentActIndex != 2 || run.Acts.Count > 3) return true;
+		try
+		{
+			return GetEventForPlayer.Invoke(__instance, new object[] { player }) is not EventModel { IsFinished: true };
+		}
+		catch (System.Exception ex)
+		{
+			Act4Logger.Warn($"Unable to check Architect event completion: {ex.Message}");
+			return true;
+		}
+	}
+}
