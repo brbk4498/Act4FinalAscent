@@ -936,6 +936,23 @@ internal static class ModeIntegrationChecks
   var firstActions=(List<MegaCrit.Sts2.Core.GameActions.GameAction>)innerQueueType.GetField("actions")!.GetValue(firstQueue)!;
   var secondActions=(List<MegaCrit.Sts2.Core.GameActions.GameAction>)innerQueueType.GetField("actions")!.GetValue(secondQueue)!;
   var actionType=mod.GetType("Act4Placeholder.Act4ArchitectQueuedRetaliationAction")!;
+  var stepType=mod.GetType("Act4Placeholder.RetaliationStep")!;
+  var payloadType=mod.GetType("Act4Placeholder.NetAct4ArchitectQueuedRetaliationAction")!;
+  var wireFields=new[] {"Step","Round","Phase"}.Select(name=>payloadType.GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!).ToArray();
+  foreach(var step in Enum.GetValues(stepType))
+  {
+   var action=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(actionType,
+    BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{secondPlayer,step,273,3},null)!;
+   var packetWriter=new MegaCrit.Sts2.Core.Multiplayer.Serialization.PacketWriter();
+   action.ToNetAction().Serialize(packetWriter);
+   var packetReader=new MegaCrit.Sts2.Core.Multiplayer.Serialization.PacketReader();
+   packetReader.Reset(packetWriter.Buffer);
+   var decoded=(MegaCrit.Sts2.Core.GameActions.Multiplayer.INetAction)Activator.CreateInstance(payloadType)!;
+   decoded.Deserialize(packetReader);
+   var reconstructed=decoded.ToGameAction(secondPlayer);
+   Check(reconstructed.OwnerId==secondPlayer.NetId && wireFields.Select(field=>(int)field.GetValue(reconstructed.ToNetAction())!)
+    .SequenceEqual(new[]{Convert.ToInt32(step),273,3}),$"Architect retaliation {step} preserves owner, round, and phase over the network");
+  }
   var retaliation=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(actionType,firstPlayer)!;
   var selecting=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(actionType,secondPlayer)!;
   firstActions.Add(retaliation);

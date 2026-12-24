@@ -72,7 +72,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private void RequestQueuedRetaliationActionIfHost(ICombatState combatState)
 	{
-		if (_hasQueuedRetaliationActionRequested || combatState.CurrentSide != CombatSide.Player)
+		if (_hasQueuedRetaliationActionRequested || combatState.CurrentSide != CombatSide.Player || IsRetaliationBarrierActive(combatState))
 		{
 			return;
 		}
@@ -113,7 +113,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				_hasQueuedRetaliationActionRequested = false;
 				return;
 			}
-			runManager.ActionQueueSynchronizer.RequestEnqueue(new Act4ArchitectQueuedRetaliationAction(me));
+			runManager.ActionQueueSynchronizer.RequestEnqueue(new Act4ArchitectQueuedRetaliationAction(me, RetaliationStep.Begin, combatState.RoundNumber, phase));
 		}
 		catch (Exception ex)
 		{
@@ -134,11 +134,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		} while (!isEmpty());
 	}
 
-	/// EN: Execute the deferred retaliation after turn-start processing is finished.
-	/// ZH: 在回合开始处理结束后执行延迟反击。
-	// Recheck the queues after this synchronized action starts. Another player can
-	// begin a choice after the host observes an empty queue but before it executes.
-	// Never cancel a remote choice: its owner must complete and synchronize it.
+	// A solo action can be queued between scheduling retaliation and executing it.
 	internal static bool TryGetOtherQueuedActions(ActionQueueSet queues, GameAction current, out bool busy)
 	{
 		busy = true;
@@ -170,25 +166,83 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		}
 	}
 
-	internal async Task ExecuteQueuedRetaliationActionAsync(GameAction action)
+	private readonly HashSet<ulong> _retaliationAcknowledgments = new();
+	private int _retaliationBarrierRound = -1;
+	private int _retaliationBarrierPhase = -1;
+
+	internal bool IsRetaliationInputBlocked => Creature.CombatState is { CurrentSide: CombatSide.Player } combat && combat.Players.Count > 1 &&
+		!Creature.IsDead && !IsAwaitingPhaseTransition && (IsRetaliationBarrierActive(combat) || _isRetaliationEndingTurn);
+
+	private bool IsRetaliationBarrierActive(ICombatState combat) =>
+		_retaliationBarrierRound == combat.RoundNumber && _retaliationBarrierPhase == PhaseNumber;
+
+	internal async Task ExecuteRetaliationStepAsync(GameAction action, RetaliationStep step, int round, int phase)
 	{
-		_hasQueuedRetaliationActionRequested = false;
-		var queues = RunManager.Instance?.ActionQueueSet;
-		if (queues == null || !TryGetOtherQueuedActions(queues, action, out bool busy))
+		var run = RunManager.Instance;
+		var combat = Creature.CombatState;
+		if (run == null || combat == null || Creature.IsDead || IsAwaitingPhaseTransition ||
+			round != combat.RoundNumber || phase != PhaseNumber || HasTriggeredRetaliationThisPhase())
+			return;
+
+		if (step == RetaliationStep.Begin)
 		{
-			// Do not force-end turns when queue internals cannot be verified.
+			_hasQueuedRetaliationActionRequested = false;
+			if (combat.Players.Count <= 1)
+			{
+				bool inspected = TryGetOtherQueuedActions(run.ActionQueueSet, action, out bool busy);
+				if (!inspected || busy)
+				{
+					_hasQueuedRetaliationForNextPlayerTurn = true;
+					if (inspected) RequestQueuedRetaliationActionIfHost(combat);
+					return;
+				}
+				await TryTriggerRetaliationAsync();
+				return;
+			}
+			if (IsRetaliationBarrierActive(combat) || Creature.CurrentHp > Creature.MaxHp / 2 ||
+				Creature.GetPower<ArchitectRetaliationPower>() == null)
+				return;
+
+			_retaliationBarrierRound = round;
+			_retaliationBarrierPhase = phase;
+			_retaliationAcknowledgments.Clear();
 			_hasQueuedRetaliationForNextPlayerTurn = true;
-			LogArchitectKey("RetaliationQueue:cannot-inspect; deferred");
+			var localPlayer = LocalContext.GetMe(combat);
+			// This uses the same ordered action stream as card requests and
+			// executes behind any outstanding choice on this player's queue.
+			if (localPlayer?.Creature.IsAlive == true)
+				run.ActionQueueSynchronizer.RequestEnqueue(new Act4ArchitectQueuedRetaliationAction(localPlayer, RetaliationStep.Acknowledge, round, phase));
 			return;
 		}
-		if (busy)
+
+		if (!IsRetaliationBarrierActive(combat)) return;
+		if (step == RetaliationStep.Acknowledge)
 		{
-			_hasQueuedRetaliationForNextPlayerTurn = true;
-			if (Creature.CombatState is { } combatState) RequestQueuedRetaliationActionIfHost(combatState);
-			LogArchitect("RetaliationQueue:other-action-pending; waiting for choices");
+			if (!_retaliationAcknowledgments.Add(action.OwnerId) || run.NetService.Type == NetGameType.Client ||
+				combat.Players.Any(player => player.Creature.IsAlive && !_retaliationAcknowledgments.Contains(player.NetId)))
+				return;
+			if (LocalContext.GetMe(combat) is { } host)
+				_ = TaskHelper.RunSafely(FinishRetaliationBarrierAsync(run, combat, host, round, phase));
 			return;
 		}
-		await TryTriggerRetaliationAsync();
+
+		if (step == RetaliationStep.Commit)
+		{
+			_retaliationBarrierRound = -1;
+			_retaliationAcknowledgments.Clear();
+			await TryTriggerRetaliationAsync();
+		}
+	}
+
+	private async Task FinishRetaliationBarrierAsync(RunManager run, ICombatState combat, Player host, int round, int phase)
+	{
+		var queues = run.ActionQueueSet;
+		await WaitForRetaliationQueueAsync(() => queues.IsEmpty, () => queues.BecameEmpty());
+		if (ReferenceEquals(run, RunManager.Instance) && ReferenceEquals(combat, Creature.CombatState) &&
+			CombatManager.Instance.IsInProgress && combat.CurrentSide == CombatSide.Player &&
+			combat.RoundNumber == round && PhaseNumber == phase && !Creature.IsDead &&
+			!IsAwaitingPhaseTransition && IsRetaliationBarrierActive(combat))
+			run.ActionQueueSynchronizer.RequestEnqueue(new Act4ArchitectQueuedRetaliationAction(host, RetaliationStep.Commit, round, phase));
 	}
 
 	/// EN: React to damage for phase swaps, retaliation, summons, and boss upkeep.

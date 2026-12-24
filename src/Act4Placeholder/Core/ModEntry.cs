@@ -25,7 +25,7 @@ namespace Act4Placeholder;
 [ModInitializer("Init")]
 public static class ModEntry
 {
-	public const string ModVersion = "0.3.106";
+	public const string ModVersion = "0.3.107";
 
 	private static string ArchitectVictorySummary() => ModLoc.T(
 		"The Architect is defeated. The summit opens, and your ascent is complete.",
@@ -390,6 +390,8 @@ public static class ModEntry
 		if (TryPatch(harmony, typeof(ClassicMinibossRewardsPatch), "Rewards - Restore classic miniboss elite payout")) success++; else fail++;
 		if (TryPatch(harmony, typeof(NRestSiteCharacterReadyAct4Patch), "Rest - NRestSiteCharacter._Ready")) success++; else fail++;
 		if (TryPatch(harmony, typeof(ArchitectStunLimitPatch), "Combat - Creature.StunInternal (Architect once-per-phase stun cap)")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ArchitectRetaliationInputPatch), "Combat - Architect retaliation input gate")) success++; else fail++;
+		if (TryPatch(harmony, typeof(ArchitectRetaliationHandPatch), "Combat - Architect retaliation hand gate")) success++; else fail++;
 
 		// ────────────────────────────────────────────────────────
 		// Group 5: Save State & History
