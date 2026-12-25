@@ -6,13 +6,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -30,13 +33,41 @@ internal static class NEventRoomAct4HostChoicePatch
 	[HarmonyPostfix]
 	private static void NEventRoomSetOptionsPostfix(NEventRoom __instance, EventModel eventModel)
 	{
-		if (!ShouldShowWaitingForHost(eventModel) || __instance.Layout == null)
+		if (eventModel is not TheArchitect || __instance.Layout == null)
 		{
+			return;
+		}
+		if (!ShouldShowWaitingForHost(eventModel))
+		{
+			var buttons = __instance.Layout.OptionButtons.ToArray();
+			if (buttons.Any(b => b.Option.TextKey == NormalAct4OptionKey) &&
+				buttons.Any(b => b.Option.TextKey == BrutalAct4OptionKey))
+				MatchOptionFonts(buttons);
 			return;
 		}
 		__instance.Layout.ClearOptions();
 		__instance.Layout.AddOptions(new EventOption[1] { CreateWaitingForHostOption(eventModel) });
 		__instance.Layout.DisableEventOptions();
+	}
+
+	private static void MatchOptionFonts(NEventOptionButton[] buttons)
+	{
+		// Native labels auto-fit each button separately. Let them measure the
+		// localized text first, then share the largest size that fits every option.
+		var labels = buttons.Select(button => button.GetNodeOrNull<MegaRichTextLabel>("%Text"))
+			.OfType<MegaRichTextLabel>().ToArray();
+		if (labels.Length < 2) return;
+		Callable.From(() =>
+		{
+			if (labels.Any(label => !GodotObject.IsInstanceValid(label) || !label.IsInsideTree())) return;
+			int shared = labels.Min(label => label.GetThemeFontSize("normal_font_size"));
+			foreach (var label in labels)
+			{
+				if (shared < label.MinFontSize || shared >= label.MaxFontSize) continue;
+				label.MaxFontSize = shared;
+				label.CallDeferred("AdjustFontSize");
+			}
+		}).CallDeferred();
 	}
 
 	[HarmonyPatch(typeof(NEventRoom), "OptionButtonClicked")]

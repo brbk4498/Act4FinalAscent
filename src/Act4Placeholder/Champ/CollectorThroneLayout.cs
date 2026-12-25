@@ -86,15 +86,16 @@ internal sealed class CollectorThroneLayout
 
             Transform2D anchorTransform = anchor.GetGlobalTransformWithCanvas();
             Transform2D parentTransform = parent.GetGlobalTransformWithCanvas();
-            node.Scale = Vector2.One * (anchorTransform.X.Length() / parentTransform.X.Length()) * .88f;
+            node.Scale = Vector2.One * (anchorTransform.X.Length() / parentTransform.X.Length());
             node.Position = parentTransform.AffineInverse() * anchorTransform.Origin - seatContact * node.Scale;
         });
     }
 
     internal static Vector2 TorchPosition(Vector2 viewport, Rect2 arena, int slot)
     {
-        float floor = arena.Position.Y + arena.Size.Y * (slot == 0 ? .665f : .69f);
-        return new Vector2(viewport.X * (slot == 0 ? .535f : .635f), Math.Min(floor, viewport.Y * (slot == 0 ? .70f : .735f)));
+        // Leave room for the right Torch Head's axe, feet and HP bar at the throne ramp.
+        float floor = arena.Position.Y + arena.Size.Y * (slot == 0 ? .665f : .70f);
+        return new Vector2(viewport.X * (slot == 0 ? .535f : .615f), Math.Min(floor, viewport.Y * (slot == 0 ? .70f : .735f)));
     }
 
     internal static void BindTorch(NCombatRoom room, NCreature node, int slot)

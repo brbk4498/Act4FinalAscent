@@ -116,7 +116,7 @@ internal static class EventSynchronizerFinishedArchitectChoicePatch
 	{
 		EventModel? canonical = Traverse.Create(__instance).Field<EventModel>("_canonicalEvent").Value;
 		var run = RunManager.Instance?.DebugOnlyGetState();
-		if (canonical is not TheArchitect || GetEventForPlayer == null || run == null || run.CurrentActIndex != 2 || run.Acts.Count > 3) return true;
+		if (canonical is not TheArchitect || GetEventForPlayer == null || run == null || run.CurrentActIndex != 2) return true;
 		try
 		{
 			return GetEventForPlayer.Invoke(__instance, new object[] { player }) is not EventModel { IsFinished: true };

@@ -11,7 +11,7 @@ internal static class OptionalModConfig
     private const string Key="classicArtwork";
     private static string Original="Original STS1 art";
     private static string Ai="AI art";
-    private static string Backgrounds="AI background (Kiln District)";
+    private static string Backgrounds="AI backgrounds";
     private static Type? _api;
     private static bool _registered;
     private static bool _syncing;
@@ -37,7 +37,7 @@ internal static class OptionalModConfig
         {
             Original=ModLoc.T("Original STS1 art","初代原版美术");
             Ai=ModLoc.T("AI art","AI美术");
-            Backgrounds=ModLoc.T("AI background (Kiln District)","AI背景（窑炉区）");
+            Backgrounds=ModLoc.T("AI backgrounds","AI背景");
             var register=api.GetMethod("Register",BindingFlags.Public|BindingFlags.Static,null,
                 new[]{typeof(string),typeof(string),entryType.MakeArrayType()},null);
             var setter=api.GetMethod("SetValue",BindingFlags.Public|BindingFlags.Static,null,

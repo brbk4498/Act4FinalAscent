@@ -108,15 +108,22 @@ internal static class EventModelSetEventStatePatch
 					por: "Escolha mais recompensas no Tesouro Real.", rus: "Выберите больше наград в Королевской сокровищнице.",
 					spa: "Elige más recompensas en el Tesoro Real."));
 				string brutalText = ModLoc.T(
-					"Fight tougher enemies and choose fewer rewards at the Royal Treasury.", "敌人更强，在皇家宝库可选的奖励更少。",
-					fra: "Affrontez des ennemis plus coriaces et choisissez moins de récompenses au Trésor royal.",
-					deu: "Kämpfe gegen stärkere Gegner und wähle weniger Belohnungen in der königlichen Schatzkammer.",
-					jpn: "敵が強くなり、王室の宝物庫で選べる報酬が減る。", kor: "적이 더 강해지고 왕실 보물고에서 선택할 수 있는 보상이 줄어듭니다.",
-					por: "Enfrente inimigos mais fortes e escolha menos recompensas no Tesouro Real.",
-					rus: "Сразитесь с более сильными врагами и выберите меньше наград в Королевской сокровищнице.",
-					spa: "Enfréntate a enemigos más fuertes y elige menos recompensas en el Tesoro Real.");
+					"Tougher enemies. Fewer Royal Treasury rewards.", "敌人更强，皇家宝库奖励更少。",
+					fra: "Ennemis plus forts. Moins de récompenses au Trésor royal.",
+					deu: "Stärkere Gegner. Weniger Belohnungen in der Schatzkammer.",
+					jpn: "敵が強くなり、王室の宝物庫の報酬が減る。", kor: "적이 강해지고 왕실 보물고 보상이 줄어듭니다.",
+					por: "Inimigos mais fortes. Menos recompensas no Tesouro Real.",
+					rus: "Враги сильнее. Меньше наград в Королевской сокровищнице.",
+					spa: "Enemigos más fuertes. Menos recompensas en el Tesoro Real.");
 				if (architect.Owner?.RunState?.GameMode == GameMode.Blitz)
-					brutalText += " " + ModLoc.T("There is one shop before the midboss.", "中途首领前只有一家商店。");
+					brutalText = ModLoc.T(
+						"Tougher foes. Fewer rewards. One shop before the midboss.", "敌人更强，宝库奖励更少。中途首领前只有一家商店。",
+						fra: "Ennemis renforcés, moins de récompenses. Une boutique avant le mini-boss.",
+						deu: "Stärkere Feinde, weniger Beute. Ein Laden vor dem Zwischenboss.",
+						jpn: "敵が強化され、報酬が減る。中ボス前の店は1軒。", kor: "강한 적, 적은 보상. 중간 보스 전 상점 1곳.",
+						por: "Inimigos mais fortes, menos recompensas. Uma loja antes do minichefe.",
+						rus: "Враги сильнее, наград меньше. До мини-босса один магазин.",
+						spa: "Enemigos más fuertes, menos recompensas. Una tienda antes del minijefe.");
 				var brutalDescription = Act4RewardEventBase.PlainText(brutalText);
 				val.Add(new EventOption(architect, () => ProceedToAct4PlaceholderAsync(architect, brutal: false), NormalAct4OptionTitle, normalDescription, NormalAct4OptionKey, Array.Empty<IHoverTip>()));
 				val.Add(new EventOption(architect, () => ProceedToAct4PlaceholderAsync(architect, brutal: true), BrutalAct4OptionTitle, brutalDescription, BrutalAct4OptionKey, Array.Empty<IHoverTip>()));
@@ -135,6 +142,20 @@ internal static class EventModelSetEventStatePatch
 		}
 	}
 
+	// Use the game's option clearing, state notification and one-time cleanup.
+	private static readonly Action<EventModel, LocString> FinishEvent =
+		AccessTools.MethodDelegate<Action<EventModel, LocString>>(
+			AccessTools.Method(typeof(EventModel), "SetEventFinished", new[] { typeof(LocString) }));
+
+	internal static bool FinishArchitectChoice(TheArchitect architect, IEnumerable<EventModel> events)
+	{
+		if (architect.IsFinished) return false;
+		FinishEvent(architect, architect.Description!);
+		// The shared choice runs once per player on each peer. Only the last
+		// unfinished copy starts the transition, regardless of callback order.
+		return events.All(e => e.IsFinished);
+	}
+
 	private static async Task ProceedToAct4PlaceholderAsync(TheArchitect architect, bool brutal)
 	{
 		if (((EventModel)architect).Owner == null)
@@ -146,11 +167,12 @@ internal static class EventModelSetEventStatePatch
 		{
 			return;
 		}
-		// EN: Shared events are sneaky here, this callback can fire once per local event copy.
-		//     The duplicate guard stops co-op from sending a second ready vote and trying to
-		//     shove the run into Act 4 twice. That bug is exactly as ugly as it sounds.
-		// ZH: 共享事件这里很阴，回调可能会按本地事件副本各触发一次。
-		//     这个防重就是为了拦住第二次 ready 投票，避免联机里把跑图推进第四幕两次。
+		if (architect.IsFinished) return;
+		bool ready = FinishArchitectChoice(architect, RunManager.Instance.EventSynchronizer.Events);
+		// Finishing refreshes the room with a Proceed button. This choice
+		// already advances automatically, including during the Blitz banner.
+		if (LocalContext.IsMe(architect.Owner)) NEventRoom.Instance?.Layout?.ClearOptions();
+		if (!ready) return;
 		if (ModSupport.Act4TransitionPending || runState.Acts.Count > 3)
 		{
 			Log.Info("[Act4Placeholder] ProceedToAct4PlaceholderAsync: skipping duplicate event option fire (transition already in progress or complete)", 2);

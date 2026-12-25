@@ -62,36 +62,23 @@ internal static class ClassicMidbossPartyLayoutPatch
         if (RunManager.Instance?.DebugOnlyGetState()?.CurrentRoom is not CombatRoom { Encounter: ClassicMidbossEncounter and not Act4EncoreTestEncounter })
             return;
 
-        // Keep the native front/back order and draw order, including each player's pets.
-        var rows = creatureNodes.Where(n => n.Entity.IsPlayer)
-            .GroupBy(n => n.Position.Y).OrderBy(row => row.Key)
-            .Select(row => row.OrderBy(n => n.Position.X)
-                .SelectMany(player => creatureNodes.Where(n => n == player ||
-                    n.Entity.IsPet && n.Entity.PetOwner == player.Entity.Player))
-                .ToArray()).ToArray();
-        if (rows.Length == 0)
-            return;
-        float Width(NCreature n) => Math.Max(175f, n.Visuals.Bounds.Size.X);
-        const float gap = 24f;
-        var widths = rows.Select(row => row.Sum(Width) + (row.Length - 1) * gap).ToArray();
-        float widest = widths.Max();
-        for (int r = 0; r < rows.Length; r++)
+        if (NCombatRoom.Instance is { } room && ClassicEncoreBackground.FindIn(room) is { } stage)
         {
-            float cursor = -widths[r] / 2f;
-            foreach (var node in rows[r])
-            {
-                float width = Width(node);
-                float offset = cursor + width / 2f - node.Visuals.Bounds.GetRect().GetCenter().X;
-                cursor += width + gap;
-                bool back = r < rows.Length - 1;
-                Bind(node, view =>
-                {
-                    float scale = Math.Min(Math.Min(view.Y / 1080f, view.X / 1920f), view.X * .36f / widest);
-                    float center = rows.Length == 1 ? .30f : back ? .277f : .308f;
-                    float baseline = rows.Length == 1 ? .705f : back ? .676f : .745f;
-                    return (new Vector2(view.X * center + offset * scale, view.Y * baseline), scale);
-                }, stopAtEncore: true);
-            }
+            ClassicEncoreLayout.Queue(room, stage);
+            return;
+        }
+
+        // Preserve native draw order. Keep each pet beside its owner on both stages.
+        var groups = creatureNodes.Where(n => n.Entity.IsPlayer)
+            .OrderBy(n => n.Position.Y).ThenBy(n => n.Position.X)
+            .Select(player => creatureNodes.Where(n => n == player ||
+                n.Entity.IsPet && n.Entity.PetOwner == player.Entity.Player).ToArray()).ToArray();
+        var bounds = groups.Select(group => group.Select(n => n.Visuals.Bounds.GetRect()).ToArray()).ToArray();
+        int index = 0;
+        foreach (var node in groups.SelectMany(group => group))
+        {
+            int slot = index++;
+            Bind(node, view => ClassicEncoreLayout.FitParty(bounds, view, false)[slot], stopAtEncore: true);
         }
     }
 
@@ -119,7 +106,7 @@ internal static class ClassicMidbossPartyLayoutPatch
     {
         Bind(node, view =>
         {
-            float scale = Math.Min(view.Y / 1080f, view.X / 1920f);
+            float scale = Math.Min(view.Y / 1080f, view.X / 1920f) * (hovering ? 1.08f : 1.13f);
             float y = view.Y * .705f;
             if (hovering) y -= 80f * scale;
             return (new Vector2(view.X * horizontal, y), scale);
@@ -161,36 +148,51 @@ internal static class ClassicEncoreLayout
         var view = room.GetViewportRect();
         if (view.Size.X <= 0f || view.Size.Y <= 0f) return;
         var nodes = room.CreatureNodes.Where(n => GodotObject.IsInstanceValid(n) && n.IsInsideTree() && n.Visuals?.Bounds != null).ToArray();
-        var players = nodes.Where(n => n.Entity.IsPlayer).ToArray();
-        int rowSize = players.Length <= 2 ? Math.Max(1, players.Length) : 2;
-        var rows = players.Chunk(rowSize).Select(row => row.SelectMany(player =>
-            nodes.Where(n => n == player || n.Entity.IsPet && n.Entity.PetOwner == player.Entity.Player)).ToArray()).ToArray();
-        for (int i = 0; i < rows.Length; i++)
-        {
-            float baseline = rows.Length == 1 ? .735f : .665f + .135f * i / (rows.Length - 1);
-            float maxHeight = rows.Length == 1 ? .37f : .115f / Math.Max(1, rows.Length - 1);
-            ApplyRow(rows[i], view, .285f, .44f, baseline, maxHeight);
-        }
+        var groups = nodes.Where(n => n.Entity.IsPlayer)
+            .Select(player => nodes.Where(n => n == player ||
+                n.Entity.IsPet && n.Entity.PetOwner == player.Entity.Player).ToArray()).ToArray();
+        var party = groups.SelectMany(group => group).ToArray();
+        var bounds = groups.Select(group => group.Select(n => n.Visuals.Bounds.GetRect()).ToArray()).ToArray();
+        var layout = FitParty(bounds, view.Size, true);
+        for (int i = 0; i < party.Length; i++)
+            ClassicMidbossPartyLayoutPatch.Place(party[i], view.Position + layout[i].Position, layout[i].Scale);
 
         foreach (var boss in nodes.Where(n => n.Entity.Monster is ClassicEncoreBoss))
         {
-            var (center, width) = boss.Entity.Monster switch
-            {
-                Act4Donu => (.660f, .178f),
-                Act4Deca => (.855f, .178f),
-                _ => (.755f, .37f)
-            };
-            ApplyRow(new[] { boss }, view, center, width, .745f, .48f);
+            var placement = FitBoss(boss.Visuals.Bounds.GetRect(), view.Size, boss.Entity.Monster!);
+            ClassicMidbossPartyLayoutPatch.Place(boss, view.Position + placement.Position, placement.Scale);
         }
     }
 
-    private static void ApplyRow(NCreature[] nodes, Rect2 view, float center, float width, float baseline, float maxHeight)
+    internal static (Vector2 Position, float Scale) FitBoss(Rect2 bounds, Vector2 view, MonsterModel boss)
     {
-        var bounds = nodes.Select(node => node.Visuals.Bounds.GetRect()).ToArray();
-        var layout = FitRow(bounds, view.Size, center, width, baseline, maxHeight);
-        for (int i = 0; i < nodes.Length; i++)
-            ClassicMidbossPartyLayoutPatch.Place(nodes[i], view.Position + layout[i].Position, layout[i].Scale);
+        var (center, width) = boss switch
+        {
+            Act4Donu => (.628f, .208f),
+            Act4Deca => (.856f, .208f),
+            _ => (.742f, .425f)
+        };
+        return FitRow(new[] { bounds }, view, center, width, .71f, .49f)[0];
     }
+
+    internal static (Vector2 Position, float Scale)[] FitParty(Rect2[][] groups, Vector2 view, bool encore)
+    {
+        if (groups.Length == 0) return Array.Empty<(Vector2, float)>();
+        float center = encore ? .272f : .303f;
+        float width = encore ? .47f : .335f;
+        var all = groups.SelectMany(group => group).ToArray();
+        var single = FitRow(all, view, center, width, .705f, .355f);
+        // Three players and one pet often fit across the floor. Reserve the
+        // second row for crowded parties, with space below each row for HP.
+        if (groups.Length <= 1 || (all.Length <= 4 && single[0].Scale >= view.Y / 1080f * .62f))
+            return single;
+
+        var rows = groups.Chunk((groups.Length + 1) / 2).ToArray();
+        return rows.SelectMany((row, i) =>
+            FitRow(row.SelectMany(group => group).ToArray(), view, center + (i == 0 ? -.01f : .01f),
+                width, i == 0 ? .53f : .755f, .18f)).ToArray();
+    }
+
 
     internal static (Vector2 Position, float Scale)[] FitRow(
         Rect2[] bounds, Vector2 view, float center, float width, float baseline, float maxHeight)
@@ -200,7 +202,7 @@ internal static class ClassicEncoreLayout
         var widths = bounds.Select(b => Math.Max(150f, b.Size.X)).ToArray();
         float totalWidth = widths.Sum() + gap * (bounds.Length - 1);
         float tallest = bounds.Max(b => Math.Max(1f, b.Size.Y));
-        float scale = Math.Min(Math.Min(view.X / 1920f, view.Y / 1080f),
+        float scale = Math.Min(1.4f * Math.Min(view.X / 1920f, view.Y / 1080f),
             Math.Min(view.X * width / totalWidth, view.Y * maxHeight / tallest));
         float cursor = view.X * center - totalWidth * scale / 2f;
         var placements = new (Vector2 Position, float Scale)[bounds.Length];

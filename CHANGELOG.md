@@ -2,6 +2,18 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.114
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Replaced Fossil Crossing with Cinder Cellar for the Brutal follow-up fight. Faint smoke drifts beneath the collapsed ceiling as cool light shifts across the brickwork.
+- Enlarged the co-op party and follow-up bosses. Players and their pets now share a row when space allows.
+- The Collector attacks while marking a Torch Head and buffing her team. Fireball always follows Mega Debuff.
+- Brutal follow-up bosses enter with Block, hit harder and have more HP, especially in larger parties. The Awakened One and Time Eater start with 1 Artifact. The Awakened One uses Soul Strike on its second action.
+- Fixed the Architect event staying open when entering Act 4 in solo and co-op.
+- Matched the text size across Continue, Normal and Brutal at the Act 4 entrance. Shortened the Brutal description in Standard and Blitz.
+- Moved the right Torch Head left and slightly down to clear the Collector's throne.
+
 ## 0.3.113
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

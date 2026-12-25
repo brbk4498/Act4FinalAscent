@@ -58,7 +58,10 @@ internal static class ClassicMidbossTuning
             Role.Boss => 1m + (brutal ? (coOp ? 0.05m : 0.10m) - 0.05m * taper : 0m)
                 - (blitz ? 0.05m * taper : 0m),
             Role.Summon => (brutal ? (coOp ? 0.80m : 0.90m) : 1m) - (blitz ? 0.05m : 0m),
-            _ => (coOp ? 0.85m : 0.90m) - (blitz ? 0.05m : 0m) - 0.05m * taper
+            // The party brings its established powers and scaling into the same combat.
+            Role.FollowUp => 0.95m + 0.05m * Math.Clamp(state.Players.Count - 1, 0, 3)
+                - (blitz ? 0.05m : 0m) - 0.05m * taper,
+            _ => throw new ArgumentOutOfRangeException(nameof(role))
         };
         return Math.Max(1, (int)Math.Ceiling(baseHp * factor));
     }
@@ -127,24 +130,26 @@ public sealed class Act4Collector : ClassicSummoner
     protected override string ClassicFolder=>"collector";
     public override int MinInitialHp => ClassicMidbossTuning.Hp(IsBlitz ? 375 : 420, ClassicMidbossTuning.Role.Boss);
     private int Damage => ClassicMidbossTuning.Attack(IsBlitz ? 24 : 28, 4);
-    private int SpawnDamage => ClassicMidbossTuning.Attack(IsBlitz ? 6 : 8, 3);
+    private int SpawnDamage => ClassicMidbossTuning.Attack(IsBlitz ? 10 : 12, 3);
+    private int SupportDamage => ClassicMidbossTuning.Attack(IsBlitz ? 12 : 15, 3);
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var spawn=new MoveState("SPAWN",Spawn,new SummonIntent(),new SingleAttackIntent(()=>SpawnDamage));
         var fireball=new MoveState("FIREBALL",Fireball,new SingleAttackIntent(()=>Damage));
-        var buff=new MoveState("BUFF",Buff,new DefendIntent(),new BuffIntent());
+        var buff=new MoveState("BUFF",Buff,new SingleAttackIntent(()=>SupportDamage),new DefendIntent(),new BuffIntent());
         var debuff=new MoveState("MEGA_DEBUFF",MegaDebuff,new DebuffIntent());
-        var mark = new MoveState("MARK_TORCH", MarkTorch, new DefendIntent(), new MidbossWarningIntent("ACT4_TORCH_MARK_SETUP"));
+        var mark = new MoveState("MARK_TORCH", MarkTorch, new SingleAttackIntent(()=>SupportDamage), new DefendIntent(), new MidbossWarningIntent("ACT4_TORCH_MARK_SETUP"));
         var rally = new MoveState("TORCH_RALLY", TorchRally, new MidbossWarningIntent("ACT4_TORCH_RALLY"));
         var rallyInterrupted = new MoveState("TORCH_RALLY_INTERRUPTED", TorchRally, new StunIntent());
         var choose=new ConditionalBranchState("CHOOSE");
         choose.AddState(mark,()=>_turn==2 && LivingMinions<Act4TorchHead>()>0);
         choose.AddState(debuff,()=>_turn==4);
-        choose.AddState(spawn,()=>LivingMinions<Act4TorchHead>()<2 && _turn%3==0);
+        choose.AddState(spawn,()=>_turn%3==0 && LivingMinions<Act4TorchHead>()<2);
         choose.AddState(buff,()=>_turn%3==2);
         choose.AddState(fireball,()=>true);
         foreach(var move in new[]{spawn,fireball,buff,debuff,rally,rallyInterrupted})move.FollowUpState=choose;
         mark.FollowUpState=rally;
+        debuff.FollowUpState=fireball;
         return new MonsterMoveStateMachine(new MonsterState[]{spawn,fireball,buff,debuff,mark,rally,rallyInterrupted,choose},spawn);
     }
     private async Task MarkTorch(IReadOnlyList<Creature> _)
@@ -153,6 +158,7 @@ public sealed class Act4Collector : ClassicSummoner
         _markedTorch = LivingTorchHeads().OrderBy(torch => torch.SlotIndex).FirstOrDefault();
         _markedTorch?.SetMarked(true);
         await CreatureCmd.GainBlock(Creature, IsBlitz ? 10 : 15, ValueProp.Unpowered, null);
+        await Strike(SupportDamage, hitEffect: "vfx/vfx_starry_impact", animate: false);
     }
 
     private async Task TorchRally(IReadOnlyList<Creature> _)
@@ -205,7 +211,10 @@ public sealed class Act4Collector : ClassicSummoner
     }
     private async Task Buff(IReadOnlyList<Creature> _)
     {
-        _turn++;await CreatureCmd.GainBlock(Creature,IsBlitz?10:15,ValueProp.Unpowered,null);
+        _turn++;
+        await Strike(SupportDamage, hitEffect: "vfx/vfx_starry_impact", animate: false);
+        if (!Creature.IsAlive) return;
+        await CreatureCmd.GainBlock(Creature,IsBlitz?10:15,ValueProp.Unpowered,null);
         foreach(var ally in CombatState.Enemies.Where(c=>c.IsAlive && (c.Monster is Act4Collector or Act4TorchHead)).ToArray())
             await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),ally,IsBlitz?2:3,Creature,null);
     }

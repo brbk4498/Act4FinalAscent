@@ -47,6 +47,21 @@ public abstract class ClassicEncoreBoss : ClassicAnimatedMonster
         await base.AfterAddedToRoom();
         ClassicEncoreLocalization.Ensure();
         ClassicEncoreBackground.ShowFor(this);
+        // This is still the same combat. Give the new boss a buffer against
+        // leftover attacks without clearing the party's powers or debuffs.
+        if (this is Act4AwakenedOne or Act4TimeEater or Act4Donu or Act4Deca)
+        {
+            int block = OpeningBlock(CombatState.Players.Count, IsBlitz, this is Act4Donu or Act4Deca);
+            await CreatureCmd.GainBlock(Creature, block, ValueProp.Unpowered, null);
+            if (this is Act4AwakenedOne or Act4TimeEater)
+                await PowerCmd.Apply<ArtifactPower>(new BlockingPlayerChoiceContext(), Creature, 1, Creature, null);
+        }
+    }
+
+    internal static int OpeningBlock(int players, bool blitz, bool twins)
+    {
+        int budget = (blitz ? 14 : 18) + (blitz ? 10 : 12) * Math.Clamp(players - 1, 0, 3);
+        return twins ? budget / 2 : budget;
     }
 }
 
@@ -67,14 +82,14 @@ public sealed class Act4AwakenedOne : ClassicEncoreBoss
         await PowerCmd.Apply<Act4AwakenedRegeneratePower>(new BlockingPlayerChoiceContext(),Creature,6,Creature,null);
         await PowerCmd.Apply<Act4AwakenedRebirthPower>(new BlockingPlayerChoiceContext(),Creature,1,Creature,null);
     }
-    private int Slash => ScaleDamage(24);
-    private int Soul => ScaleDamage(7);
+    private int Slash => ScaleDamage(27);
+    private int Soul => ScaleDamage(8);
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var slash=new MoveState("SLASH",async _=>{_turn++;ClassicBossVfx.Flash(Creature,"combat-spike2.png",1.5f);await Strike(Slash,hitEffect:"vfx/vfx_attack_slash");},new SingleAttackIntent(()=>Slash));
         var soul=new MoveState("SOUL_STRIKE",async _=>{_turn++;await Strike(Soul,4,"vfx/vfx_attack_blunt");},new DynamicMultiAttackIntent(()=>Soul,()=>4));
         var choose=new ConditionalBranchState("CHOOSE");
-        choose.AddState(soul,()=>_turn%3==0);
+        choose.AddState(soul,()=>_turn%3==1);
         choose.AddState(slash,()=>true);
         slash.FollowUpState=choose;soul.FollowUpState=choose;
         return new MonsterMoveStateMachine(new MonsterState[]{slash,soul,choose},slash);
@@ -115,8 +130,8 @@ public sealed class Act4TimeEater : ClassicEncoreBoss
     protected override string? AttackClip => "Attack";
     protected override Vector2 BodyDimensions => new(350,420);
     public override int MinInitialHp => ScaleHp(480);
-    private int ReverbDamage => ScaleDamage(8);
-    private int SlamDamage => ScaleDamage(30);
+    private int ReverbDamage => ScaleDamage(9);
+    private int SlamDamage => ScaleDamage(32);
     public override async Task AfterAddedToRoom()
     {
         await base.AfterAddedToRoom();
@@ -178,7 +193,7 @@ public sealed class Act4Donu : ClassicEncoreBoss
     protected override string? AttackClip => "Attack_1";
     protected override Vector2 BodyDimensions => new(290,340);
     public override int MinInitialHp => ScaleHp(290);
-    private int BeamDamage => ScaleDamage(12);
+    private int BeamDamage => ScaleDamage(13);
     public override async Task AfterAddedToRoom()
     {
         await base.AfterAddedToRoom();
@@ -211,7 +226,7 @@ public sealed class Act4Deca : ClassicEncoreBoss
     protected override string? AttackClip => "Attack_1";
     protected override Vector2 BodyDimensions => new(290,340);
     public override int MinInitialHp => ScaleHp(290);
-    private int BeamDamage => ScaleDamage(12);
+    private int BeamDamage => ScaleDamage(13);
     public override async Task AfterAddedToRoom()
     {
         await base.AfterAddedToRoom();

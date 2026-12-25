@@ -221,7 +221,7 @@ internal static class ModeIntegrationChecks
   const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
   var expected=new Dictionary<string,Dictionary<string,string[]>>{
    ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["TAUNT"]=new[]{"DebuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent","DefendIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"},["TELEGRAPHED_EXECUTE"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"}},
-   ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent","SingleAttackIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"},["MARK_TORCH"]=new[]{"DefendIntent","MidbossWarningIntent"},["TORCH_RALLY"]=new[]{"MidbossWarningIntent"},["TORCH_RALLY_INTERRUPTED"]=new[]{"StunIntent"}},
+   ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent","SingleAttackIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"SingleAttackIntent","DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"},["MARK_TORCH"]=new[]{"SingleAttackIntent","DefendIntent","MidbossWarningIntent"},["TORCH_RALLY"]=new[]{"MidbossWarningIntent"},["TORCH_RALLY_INTERRUPTED"]=new[]{"StunIntent"}},
    ["Act4BronzeAutomaton"]=new(){["SPAWN_ORBS"]=new[]{"SummonIntent","SingleAttackIntent","MidbossWarningIntent"},["FLAIL"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["BOOST"]=new[]{"DefendIntent","BuffIntent","MidbossWarningIntent"},["HYPER_BEAM"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["RECOVER"]=new[]{"StunIntent"}},
    ["Act4TorchHead"]=new(){["TACKLE"]=new[]{"SingleAttackIntent"},["MARKED_TACKLE"]=new[]{"SingleAttackIntent","MidbossWarningIntent"}},
    ["Act4BronzeOrb"]=new(){["STASIS"]=new[]{"DebuffIntent"},["BEAM"]=new[]{"SingleAttackIntent"},["SUPPORT_BEAM"]=new[]{"DefendIntent"}}
@@ -349,6 +349,26 @@ internal static class ModeIntegrationChecks
   string groupedOriginal=Path.Combine(bgRoot,"assets","arenas","original","city.png");
   Directory.CreateDirectory(Path.GetDirectoryName(groupedOriginal)!);File.WriteAllText(groupedOriginal,"fixture");
   Check(Bg(false)==groupedOriginal,"Grouped original background resolves");
+  var stageType=mod.GetType("Act4Placeholder.ClassicEncoreBackground")!;
+  var resolveStage=stageType.GetMethod("StagePath",flags)!;
+  string Stage(string stage, bool alternate) => (string)resolveStage.Invoke(null,new object[]{bgRoot,stage,alternate})!;
+  string beyond=Path.Combine(bgRoot,"sts1","beyond.png");
+  Check(Stage("beyond",true)==beyond,"Incomplete follow-up installation falls back to the original arena");
+  var cellar=Path.Combine(bgRoot,"cinder-cellar","cinder-cellar.png");
+  Directory.CreateDirectory(Path.GetDirectoryName(cellar)!);
+  File.WriteAllText(cellar,"fixture");
+  Check(Stage("beyond",true)==cellar && Stage("beyond",false)==beyond &&
+   Stage("bottom",true)==Path.Combine(bgRoot,"sts1","bottom.png"),"Cinder Cellar is exclusive to the alternate Act 3 follow-up art");
+  var fitStage=stageType.GetMethod("FitStage",flags)!;
+  foreach(var view in new[]{new Godot.Vector2(800,600),new Godot.Vector2(1280,720),new Godot.Vector2(1920,1200),
+   new Godot.Vector2(2560,1080),new Godot.Vector2(5120,1440)})
+  {
+   var rect=(Godot.Rect2)fitStage.Invoke(null,new object[]{new Godot.Vector2(1672,941),view,true})!;
+   float y(float fraction)=>rect.Position.Y+rect.Size.Y*fraction;
+   Check(rect.Position.X<=.01f && rect.End.X>=view.X-.01f && rect.Position.Y<=.01f && rect.End.Y>=view.Y-.01f &&
+     y(.19f)>=view.Y*.12f && y(.65f)<view.Y*.70f,
+     $"Cinder Cellar keeps the central fire and combat floor in view at {view.X} x {view.Y}");
+  }
   string groupedKiln=Path.Combine(bgRoot,"assets","arenas","kiln");Directory.CreateDirectory(groupedKiln);
   foreach(string name in new[]{"kiln-district.png","collector-throne.png"})File.WriteAllText(Path.Combine(groupedKiln,name),"fixture");
   Check(Bg(true)==Path.Combine(groupedKiln,"kiln-district.png") && Bg(true,"collector-throne.png")==Path.Combine(groupedKiln,"collector-throne.png"),"Grouped arena and throne resolve together");
@@ -412,6 +432,43 @@ internal static class ModeIntegrationChecks
    Value=(string)value;Entries![0].OnChanged!(value);
   }
  }
+ static void CheckArchitectChoice(Assembly mod)
+ {
+  var finish = mod.GetType("Act4Placeholder.EventModelSetEventStatePatch")!
+   .GetMethod("FinishArchitectChoice", BindingFlags.NonPublic | BindingFlags.Static)!
+   .CreateDelegate<Func<MegaCrit.Sts2.Core.Models.Events.TheArchitect, IEnumerable<EventModel>, bool>>();
+  var description = new MegaCrit.Sts2.Core.Localization.LocString("ancients", "PROCEED.description");
+  var cleanup = AccessTools.Field(typeof(EventModel), "_cleanupCalled");
+  MegaCrit.Sts2.Core.Models.Events.TheArchitect CreatePage()
+  {
+    var page = (MegaCrit.Sts2.Core.Models.Events.TheArchitect)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Models.Events.TheArchitect));
+    AccessTools.PropertySetter(typeof(AbstractModel), "IsMutable").Invoke(page, new object[] { true });
+    var choice = (MegaCrit.Sts2.Core.Events.EventOption)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Events.EventOption));
+    AccessTools.Method(typeof(EventModel), "SetEventState").Invoke(page, new object[] { description, new[] { choice } });
+    return page;
+  }
+  foreach (int count in new[] { 1, 2, 3, 4 })
+  {
+   var copies = Enumerable.Range(0, count).Select(_ => CreatePage()).ToArray();
+   int changes = 0;
+   foreach (var page in copies) page.StateChanged += _ => changes++;
+   foreach (var page in copies.AsEnumerable().Reverse())
+   {
+    bool ready = finish(page, copies);
+    Check(ready == (changes == count) && page.IsFinished && page.CurrentOptions.Count == 0 && (bool)cleanup.GetValue(page)!,
+     $"Architect closes each copy and advances only on the last choice ({count} players, {changes} finished)");
+    Check(!finish(page, copies), "A repeated Architect choice cannot send a second ready vote");
+   }
+   Check(changes == count, $"Architect publishes one final state per player ({count} players)");
+   if (count > 1)
+   {
+    // A player who already finished receives no callback from the synchronizer.
+    copies[0] = CreatePage();
+    Check(finish(copies[0], copies), $"Already finished teammates do not block Act 4 ({count} players)");
+   }
+  }
+ }
+
  static void Run(string modPath)
  {
   var mod = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(modPath));
@@ -426,6 +483,7 @@ internal static class ModeIntegrationChecks
     "Atomic store replacement preserves a complete file and removes its temporary file");
   } finally { Directory.Delete(atomicDir, true); }
   AuditPatchTargets(mod);
+  CheckArchitectChoice(mod);
   AuditClassicPool(mod);
   string manifestPath=Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(modPath)))!, "Act4FinalAscent.json");
   using (var manifest=System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifestPath)))
@@ -801,6 +859,9 @@ internal static class ModeIntegrationChecks
     placement.Seat.X>far.X && far.X>near.X && far.Y>near.Y && near.Y>placement.Seat.Y &&
     placement.Seat.X<view.X && far.Y<view.Y && placement.Art.HasPoint(near) && placement.Art.HasPoint(far),
     "Collector remains on her seat with both Torch Heads on the floor to the left: "+source+" / "+view);
+   Check(Math.Abs(near.X - view.X * .535f) < .01f && far.X <= view.X * .6151f &&
+    far.X - near.X >= .0799f * view.X && far.Y <= view.Y * .7351f,
+    "The right Torch Head clears the throne ramp and keeps its distance from the left summon: "+view);
   }
   var valid=mod.GetType("Act4Placeholder.AscentTestConsoleCmd")!.GetMethod("ValidArguments",flags)!;
   bool Valid(params string[] args)=>(bool)valid.Invoke(null,new object[]{args})!;
@@ -1048,6 +1109,14 @@ internal static class ModeIntegrationChecks
   var cm=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)collectorType.GetMethod("GenerateMoveStateMachine",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(collector,null)!;
   var mark=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)cm.States["MARK_TORCH"];
   Check(mark.FollowUpState?.Id=="TORCH_RALLY","Collector's mark telegraphs a full player round to stop Torch Rally");
+  var mega = (MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)cm.States["MEGA_DEBUFF"];
+  Check(mega.FollowUpState?.Id=="FIREBALL","Collector follows Mega Debuff with Fireball even with no Torch Heads");
+  var awakened = mod.GetType("Act4Placeholder.Act4AwakenedOne")!;
+  var firstForm = RuntimeHelpers.GetUninitializedObject(awakened);
+  awakened.GetField("_turn",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(firstForm,1);
+  var opening = (MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MonsterMoveStateMachine)awakened
+   .GetMethod("GenerateMoveStateMachine", BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(firstForm,null)!;
+  Check(opening.States["CHOOSE"].GetNextState(null!,null!)=="SOUL_STRIKE","Awakened One uses Soul Strike on its second action");
   collectorType.GetField("_turn",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(collector,4);
   Check(cm.States["CHOOSE"].GetNextState(null!,null!)=="MEGA_DEBUFF","Collector's Mega Debuff follows the Torch Rally on turn five");
   var orbType=mod.GetType("Act4Placeholder.Act4BronzeOrb")!;
@@ -1068,23 +1137,48 @@ internal static class ModeIntegrationChecks
 
  static void AuditEncoreLayout(Assembly mod)
  {
-  var fit=mod.GetType("Act4Placeholder.ClassicEncoreLayout")!.GetMethod("FitRow",BindingFlags.Static|BindingFlags.NonPublic)!;
-  var partyBounds=new[]{new Godot.Rect2(-150,-360,315,360),new Godot.Rect2(-115,-250,230,250),
-   new Godot.Rect2(-172,-335,360,330),new Godot.Rect2(-130,-275,238,275)};
-  var bossBounds=new[]{new Godot.Rect2(-145,-340,290,340)};
+  var layout=mod.GetType("Act4Placeholder.ClassicEncoreLayout")!;
+  const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
+  var fitParty=layout.GetMethod("FitParty",flags)!;
+  var fitBoss=layout.GetMethod("FitBoss",flags)!;
+  var hero=new Godot.Rect2(-172,-335,360,335);
+  var pet=new Godot.Rect2(-115,-250,230,250);
   foreach(var view in new[]{new Godot.Vector2(800,600),new Godot.Vector2(960,540),
-   new Godot.Vector2(1280,720),new Godot.Vector2(2560,1080)})
+   new Godot.Vector2(1280,720),new Godot.Vector2(1826,954),new Godot.Vector2(2560,1080)})
   {
-   Godot.Rect2[] Fit(Godot.Rect2[] bounds,float center,float width,float baseline,float height)
+   Godot.Rect2 Place(Godot.Rect2 box,(Godot.Vector2 Position,float Scale) p) =>
+    new(p.Position+box.Position*p.Scale,box.Size*p.Scale);
+   Godot.Rect2 Boss(string name,int width,int height)
    {
-    var result=((Godot.Vector2 Position,float Scale)[])fit.Invoke(null,new object[]{bounds,view,center,width,baseline,height})!;
-    return bounds.Select((box,i)=>new Godot.Rect2(result[i].Position+box.Position*result[i].Scale,box.Size*result[i].Scale)).ToArray();
+    var boss=RuntimeHelpers.GetUninitializedObject(mod.GetType("Act4Placeholder."+name)!);
+    var box=new Godot.Rect2(-width/2,-height,width,height);
+    return Place(box,((Godot.Vector2,float))fitBoss.Invoke(null,new object[]{box,view,boss})!);
    }
-   var boxes=Fit(partyBounds,.285f,.44f,.665f,.115f).Concat(Fit(partyBounds,.285f,.44f,.80f,.115f))
-    .Concat(Fit(bossBounds,.660f,.178f,.745f,.48f)).Concat(Fit(bossBounds,.855f,.178f,.745f,.48f)).ToArray();
-   Check(boxes.All(box=>box.Position.X>=0f && box.End.X<=view.X && box.Position.Y>=0f && box.End.Y<=view.Y) &&
-    boxes.All(box=>boxes.Count(other=>other.Intersects(box))==1),
-    $"Encore fits four heroes, four pets, and Donu and Deca at {view.X} by {view.Y}");
+   Godot.Rect2[] Party(Godot.Rect2[][] groups, bool encore)
+   {
+    var result=((Godot.Vector2 Position,float Scale)[])fitParty.Invoke(null,new object[]{groups,view,encore})!;
+    return groups.SelectMany(g=>g).Select((box,i)=>Place(box,result[i])).ToArray();
+   }
+   var twins=new[]{Boss("Act4Donu",290,340),Boss("Act4Deca",290,340)};
+   var bird=Boss("Act4AwakenedOne",430,185);
+   float referenceWidth = Math.Min(view.X, view.Y * 16f / 9f);
+   Check(bird.Size.X>=referenceWidth*.26f && twins.All(b=>b.Size.X>=referenceWidth*.16f),
+    $"Follow-ups use the available boss lane at {view.X} by {view.Y}");
+   for(int count=1;count<=4;count++)
+   foreach(int pets in new[]{0,1,count}.Distinct())
+   {
+    var groups=Enumerable.Range(0,count).Select(i=>i<pets?new[]{hero,pet}:new[]{hero}).ToArray();
+    var party=Party(groups,true);
+    var first=Party(groups,false);
+    if (count==3 && pets==1 && view.X==1826)
+     Check(party.All(box=>Math.Abs(box.End.Y-view.Y*.705f)<.01f) && party[0].Size.Y>view.Y*.20f,
+      "Three co-op players and a pet share a full-size floor row on the reported screen");
+    bool Fits(Godot.Rect2[] boxes) => boxes.All(box=>box.Position.X>=0f && box.End.X<=view.X &&
+     box.Position.Y>=view.Y*.12f && box.End.Y<=view.Y*.76f && boxes.Count(other=>other.Intersects(box))==1);
+    Check(Fits(party.Concat(twins).ToArray()) && Fits(party.Append(bird).ToArray()) && Fits(first) &&
+     first.All(box=>box.End.X<view.X*.485f) && party[0].Size.Y>=view.Y*.16f,
+     $"Midboss and follow-up fit {count} heroes and {pets} pets at {view.X} by {view.Y}");
+   }
   }
  }
 
@@ -1092,6 +1186,7 @@ internal static class ModeIntegrationChecks
  {
   const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
   var tuning=mod.GetType("Act4Placeholder.ClassicMidbossTuning")!;
+  var guard=mod.GetType("Act4Placeholder.ClassicEncoreBoss")!.GetMethod("OpeningBlock",flags)!;
   var roleType=tuning.GetNestedType("Role",BindingFlags.NonPublic)!;
   var balance=mod.GetType("Act4Placeholder.AscentBalance")!;
   var state=(RunState)RuntimeHelpers.GetUninitializedObject(typeof(RunState));
@@ -1114,6 +1209,9 @@ internal static class ModeIntegrationChecks
     players.Clear();
     players.AddRange(Enumerable.Repeat(player,playersCount));
     bool coOp=playersCount>1;
+    int Block(bool twins)=>(int)guard.Invoke(null,new object[]{playersCount,blitz,twins})!;
+    Check(Block(false)==2*Block(true) && Block(false)==(blitz?14:18)+(playersCount-1)*(blitz?10:12),
+     $"Follow-up opening Block scales with team size and splits between the twins in {mode} {playersCount}P");
     foreach(bool brutal in new[]{false,true})
     {
      setBrutal.Invoke(null,new object[]{state,brutal});
@@ -1124,7 +1222,7 @@ internal static class ModeIntegrationChecks
       bool lighter=blitz || (coOp && brutal);
       decimal bossFactor=1m+(brutal?(coOp?0.05m:0.10m)-0.05m*taper:0m)-(blitz?0.05m*taper:0m);
       decimal summonFactor=(brutal?(coOp?0.80m:0.90m):1m)-(blitz?0.05m:0m);
-      decimal followUpFactor=(coOp?0.85m:0.90m)-(blitz?0.05m:0m)-0.05m*taper;
+      decimal followUpFactor=new[]{.95m,1m,1.05m,1.10m}[playersCount-1]-(blitz?0.05m:0m)-0.05m*taper;
       decimal attackFactor=(coOp?1.05m:1.10m)-taper*(coOp?0.10m:0.05m);
       bool matches=new[]{550,420,440,495,375,396}.All(baseHp=>Hp("Boss",baseHp)==(int)Math.Ceiling(baseHp*bossFactor))
        && new[]{38,45,28,30}.All(baseHp=>Hp("Summon",baseHp)==(int)Math.Ceiling(baseHp*summonFactor))

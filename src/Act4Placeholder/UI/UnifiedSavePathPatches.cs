@@ -1020,7 +1020,7 @@ internal static class UnifiedSavePathPatches
 		bool available=Act4ArtSettings.AiAvailable;
 		var choice = new OptionButton { Name="ArtStyle", CustomMinimumSize=new Vector2(0,32), SizeFlagsHorizontal=Control.SizeFlags.ExpandFill };
 		choice.AddItem(ModLoc.T("Original STS1 art", "初代原版美术"),0);
-		choice.AddItem(ModLoc.T("AI background (Kiln District)", "AI背景（窑炉区）"),1);
+		choice.AddItem(ModLoc.T("AI backgrounds", "AI背景"),1);
 		choice.AddItem(ModLoc.T("AI models + backgrounds", "AI模型与背景"),2);
 		choice.SetItemDisabled(1,!Act4ArtSettings.AiBackgroundsAvailable);
 		choice.SetItemDisabled(2,!available);
@@ -1029,7 +1029,7 @@ internal static class UnifiedSavePathPatches
 		choice.AddThemeFontSizeOverride("font_size",14);
 		ConfigureCompactDropdown(choice);
 		content.AddChild(choice);
-		var note = new Label { Text=Act4ArtSettings.AiBackgroundsAvailable?ModLoc.T("Kiln District applies to all three classic midboss fights.", "窑炉区背景适用于三场经典中途首领战。"):ModLoc.T("Kiln District artwork is unavailable.", "窑炉区美术资源不可用。"),AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=Control.MouseFilterEnum.Ignore };
+		var note = new Label { Text=Act4ArtSettings.AiBackgroundsAvailable?ModLoc.T("Kiln District for the midboss, Cinder Cellar for the Brutal follow-up.", "中途首领战使用窑炉区，残酷模式的追加首领战使用余烬地窖。"):ModLoc.T("Kiln District artwork is unavailable.", "窑炉区美术资源不可用。"),AutowrapMode=TextServer.AutowrapMode.WordSmart,MouseFilter=Control.MouseFilterEnum.Ignore };
 		note.AddThemeFontSizeOverride("font_size",11);
 		note.AddThemeColorOverride("font_color",new Color(0.7f,0.75f,0.8f));
 		content.AddChild(note);

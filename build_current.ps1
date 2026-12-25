@@ -83,9 +83,11 @@ try {
         foreach ($name in @('kiln-district.png','collector-throne.png')) {
             Copy-Item -LiteralPath (Join-Path $PSScriptRoot "assets/kiln-district/$name") -Destination $aiDestination
         }
-        $fossilDestination = Join-Path $package 'assets/arenas/fossil-crossing'
-        New-Item -ItemType Directory -Force $fossilDestination | Out-Null
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/fossil-crossing/fossil-crossing.png') -Destination $fossilDestination
+        $cellarDestination = Join-Path $package 'assets/arenas/cinder-cellar'
+        New-Item -ItemType Directory -Force $cellarDestination | Out-Null
+        foreach ($name in @('cinder-cellar.png','smoke.png')) {
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "assets/cinder-cellar/$name") -Destination $cellarDestination
+        }
         $relicDestination = Join-Path $package 'assets/icons/relics'
         New-Item -ItemType Directory -Force $relicDestination | Out-Null
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/relic-icons/architects-decree.png') -Destination $relicDestination
@@ -111,7 +113,8 @@ try {
             'assets/arenas/original/city.png', 'assets/arenas/original/city-glow.png',
             'assets/arenas/original/collector.png', 'assets/arenas/original/collector-glow.png',
             'assets/arenas/kiln/kiln-district.png', 'assets/arenas/kiln/collector-throne.png',
-            'assets/arenas/fossil-crossing/fossil-crossing.png',
+            'assets/arenas/cinder-cellar/cinder-cellar.png',
+            'assets/arenas/cinder-cellar/smoke.png',
             'assets/icons/map/architect-bossOutline.png', 'assets/icons/map/architect-topbar.png',
             'assets/icons/map/architect-topbarOutline.png', 'assets/icons/relics/architects-decree.png'
         )
@@ -122,7 +125,7 @@ try {
         $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt','OPENCC-LICENSE.txt')
         foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {
             $relative = $file.FullName.Substring($package.Length).TrimStart('\')
-            $allowedArt = $relative -match '^assets\\(models\\(champ|collector|automaton|torchHead|bronzeOrb|awakenedOne|timeEater|donu|deca|guardian|slimeBoss|slimeL|slimeAltL|hexaghost)|arenas\\(original|kiln|sts1|fossil-crossing)|icons\\(map|relics|classic)|vfx\\classic)\\[^\\]+\.(png|json)$'
+            $allowedArt = $relative -match '^assets\\(models\\(champ|collector|automaton|torchHead|bronzeOrb|awakenedOne|timeEater|donu|deca|guardian|slimeBoss|slimeL|slimeAltL|hexaghost)|arenas\\(original|kiln|sts1|cinder-cellar)|icons\\(map|relics|classic)|vfx\\classic)\\[^\\]+\.(png|json)$'
             if ($relative -notin $payloadRootFiles -and (!$allowedArt -or $file.Name -match 'uninstall|removal')) {
                 throw "Unexpected file in mod payload: $relative"
             }

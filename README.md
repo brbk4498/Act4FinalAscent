@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Local test version: 0.3.103 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Current version: 0.3.114 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -54,7 +54,7 @@ The folder needs `Act4FinalAscent.dll`, `Act4FinalAscent.json`, and `Act4FinalAs
 
 ## Artwork settings
 
-Open the built-in Act 4 settings panel on the main menu to choose the classic bosses' and arenas' artwork. **AI background** is the default for new settings. It uses Kiln District for the three classic midbosses and Fossil Crossing for the Brutal follow-up fight, with a matching throne for the Collector. It keeps the original animated boss models. **Original STS1 art** restores the original arenas and Collector throne. Existing artwork choices are preserved. AI model art is unavailable until a finished animation pack is installed. Preferences are local to this device and apply to the next encounter. The separately approved C1/L1/B1/A1 map icons apply to all settings.
+Open the built-in Act 4 settings panel on the main menu to choose the classic bosses' and arenas' artwork. **AI background** is the default for new settings. The three classic midbosses share Kiln District, with a matching throne for the Collector. The Brutal follow-up takes place in Cinder Cellar, with drifting smoke and soft blue light on the broken masonry. It keeps the original animated boss models. **Original STS1 art** restores the original arenas and Collector throne. Existing artwork choices are preserved. AI model art is unavailable until a finished animation pack is installed. Preferences are local to this device and apply to the next encounter. The separately approved C1/L1/B1/A1 map icons apply to all settings.
 
 If [ModConfig](https://github.com/xhyrzldf/ModConfig-STS2) is installed, the same artwork selector appears in **Settings → Mods → Act 4: Final Ascent**. ModConfig is optional. Removing it keeps your saved artwork preference and the built-in menu working. RitsuLib is not required or integrated.
 
@@ -119,7 +119,7 @@ foreach ($folder in $folders.Keys) {
 
 The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 
-For local 0.3.103 test builds, run `powershell -File .\tools\ExportClassicEncore.ps1 -Sts1Jar 'E:\GOG Games\Slay the Spire\desktop-1.0.jar'` before packaging. It extracts the additional boss art, map icons, VFX textures, and classic combat backgrounds, and bakes available Spine clips into ignored `artifacts` folders. The Act 2 bosses' available clips are already included: Champ has Attack, Hit, and Idle; Collector and Automaton have Idle; Torch Head has Idle and halberd slam.
+For local builds, run `powershell -File .\tools\ExportClassicEncore.ps1 -Sts1Jar 'E:\GOG Games\Slay the Spire\desktop-1.0.jar'` before packaging. It extracts the additional boss art, map icons, VFX textures, and classic combat backgrounds, and bakes available Spine clips into ignored `artifacts` folders. The Act 2 bosses' available clips are already included: Champ has Attack, Hit, and Idle; Collector and Automaton have Idle; Torch Head has Idle and halberd slam.
 
 ## Workshop releases
 

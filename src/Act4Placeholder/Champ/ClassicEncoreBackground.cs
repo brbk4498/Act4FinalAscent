@@ -19,6 +19,33 @@ internal static class ClassicEncoreBackground
         _ => null
     };
 
+    internal static string StagePath(string arenas, string stage, bool alternate)
+    {
+        var cellar = Path.Combine(arenas, CinderCellar.Folder, CinderCellar.Art);
+        return stage == "beyond" && alternate && File.Exists(cellar)
+            ? cellar : Path.Combine(arenas, "sts1", stage + ".png");
+    }
+
+    internal static Rect2 FitStage(Vector2 source, Vector2 view, bool cellar)
+    {
+        var size = source * Math.Max(view.X / source.X, view.Y / source.Y);
+        // Keep the broken ceiling above the intents and the back edge behind the
+        // fighters, even on ultrawide screens. The layers share these coordinates.
+        if (cellar) size.Y = Math.Min(size.Y, view.Y * 1.12f);
+        return new Rect2((view - size) * new Vector2(.5f, cellar ? .48f : .625f), size);
+    }
+
+    internal static Texture2D LoadTexture(string path)
+    {
+        if (Textures.TryGetValue(path, out var texture)) return texture;
+        using var image = Image.LoadFromFile(path);
+        if (image == null || image.IsEmpty()) throw new InvalidDataException("Missing arena art: " + path);
+        image.GenerateMipmaps();
+        texture = ImageTexture.CreateFromImage(image);
+        Textures.Add(path, texture);
+        return texture;
+    }
+
     internal static NCombatBackground Create(string stage)
     {
         var background = new NCombatBackground
@@ -28,35 +55,20 @@ internal static class ClassicEncoreBackground
             ClipContents = true
         };
         var arenas = Path.Combine(Path.GetDirectoryName(typeof(ClassicEncoreBackground).Assembly.Location)!, "assets", "arenas");
-        var fossilPath = Path.Combine(arenas, "fossil-crossing", "fossil-crossing.png");
-        bool useFossilCrossing = stage == "beyond" && Act4ArtSettings.UseAiBackgrounds && File.Exists(fossilPath);
-        var path = useFossilCrossing ? fossilPath : Path.Combine(arenas, "sts1", stage + ".png");
-        if (!Textures.TryGetValue(path, out var texture))
-        {
-            using var image = Image.LoadFromFile(path);
-            if (image == null || image.IsEmpty()) throw new InvalidDataException("Missing classic stage: " + path);
-            image.GenerateMipmaps();
-            texture = ImageTexture.CreateFromImage(image);
-            Textures.Add(path, texture);
-        }
+        string path = StagePath(arenas, stage, Act4ArtSettings.UseAiBackgrounds);
         var art = new TextureRect
         {
             Name = "StageArt",
-            Texture = texture,
+            Texture = LoadTexture(path),
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
             TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps
         };
         background.AddChild(art);
-        TextureRect? glow = null;
-        if (useFossilCrossing)
-        {
-            glow = (TextureRect)art.Duplicate();
-            glow.Name = "LanternGlow";
-            glow.Material = ClassicCityBackground.FirelightMaterial(bakedLighting: true);
-            background.AddChild(glow);
-        }
+        bool cellar = Path.GetFileName(path) == CinderCellar.Art;
+        if (cellar)
+            CinderCellar.Attach(art, arenas);
         background.Ready += () =>
         {
             void Fit()
@@ -67,14 +79,9 @@ internal static class ClassicEncoreBackground
                 background.Position = rect.Position;
                 background.Size = rect.Size;
                 var source = art.Texture.GetSize();
-                var size = source * Math.Max(rect.Size.X / source.X, rect.Size.Y / source.Y);
-                art.Size = size;
-                art.Position = (rect.Size - size) * new Vector2(.5f, .625f);
-                if (glow != null)
-                {
-                    glow.Size = art.Size;
-                    glow.Position = art.Position;
-                }
+                var placement = FitStage(source, rect.Size, cellar);
+                art.Size = placement.Size;
+                art.Position = placement.Position;
                 if (NCombatRoom.Instance is { } room)
                     ClassicEncoreLayout.Queue(room, background);
             }
