@@ -3,7 +3,7 @@
   "name": "Act 4: Final Ascent",
   "author": "Act 4: Final Ascent Contributors",
   "description": "Adds Act 4 to Standard and Blitz on the Slay the Spire 2 Public Beta. Face a classic midboss, visit the Grand Library, and fight the Architect. Blitz Act 4 includes one shop.",
-  "version": "0.3.114",
+  "version": "0.3.115",
   "has_dll": true,
   "has_pck": true,
   "affects_gameplay": true,

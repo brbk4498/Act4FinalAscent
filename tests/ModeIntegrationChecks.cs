@@ -1139,10 +1139,9 @@ internal static class ModeIntegrationChecks
  {
   var layout=mod.GetType("Act4Placeholder.ClassicEncoreLayout")!;
   const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
-  var fitParty=layout.GetMethod("FitParty",flags)!;
+  var partyLayout=mod.GetType("Act4Placeholder.ClassicMidbossPartyLayoutPatch")!;
+  var shift=partyLayout.GetMethod("PartyShift",flags)!.CreateDelegate<Func<Godot.Rect2,Godot.Rect2,bool,float>>();
   var fitBoss=layout.GetMethod("FitBoss",flags)!;
-  var hero=new Godot.Rect2(-172,-335,360,335);
-  var pet=new Godot.Rect2(-115,-250,230,250);
   foreach(var view in new[]{new Godot.Vector2(800,600),new Godot.Vector2(960,540),
    new Godot.Vector2(1280,720),new Godot.Vector2(1826,954),new Godot.Vector2(2560,1080)})
   {
@@ -1154,30 +1153,35 @@ internal static class ModeIntegrationChecks
     var box=new Godot.Rect2(-width/2,-height,width,height);
     return Place(box,((Godot.Vector2,float))fitBoss.Invoke(null,new object[]{box,view,boss})!);
    }
-   Godot.Rect2[] Party(Godot.Rect2[][] groups, bool encore)
-   {
-    var result=((Godot.Vector2 Position,float Scale)[])fitParty.Invoke(null,new object[]{groups,view,encore})!;
-    return groups.SelectMany(g=>g).Select((box,i)=>Place(box,result[i])).ToArray();
-   }
+
    var twins=new[]{Boss("Act4Donu",290,340),Boss("Act4Deca",290,340)};
    var bird=Boss("Act4AwakenedOne",430,185);
    float referenceWidth = Math.Min(view.X, view.Y * 16f / 9f);
    Check(bird.Size.X>=referenceWidth*.26f && twins.All(b=>b.Size.X>=referenceWidth*.16f),
     $"Follow-ups use the available boss lane at {view.X} by {view.Y}");
-   for(int count=1;count<=4;count++)
-   foreach(int pets in new[]{0,1,count}.Distinct())
+   foreach (int count in new[]{1,2,3,4})
+   foreach (int pets in new[]{0,1,count}.Distinct())
    {
-    var groups=Enumerable.Range(0,count).Select(i=>i<pets?new[]{hero,pet}:new[]{hero}).ToArray();
-    var party=Party(groups,true);
-    var first=Party(groups,false);
-    if (count==3 && pets==1 && view.X==1826)
-     Check(party.All(box=>Math.Abs(box.End.Y-view.Y*.705f)<.01f) && party[0].Size.Y>view.Y*.20f,
-      "Three co-op players and a pet share a full-size floor row on the reported screen");
-    bool Fits(Godot.Rect2[] boxes) => boxes.All(box=>box.Position.X>=0f && box.End.X<=view.X &&
-     box.Position.Y>=view.Y*.12f && box.End.Y<=view.Y*.76f && boxes.Count(other=>other.Intersects(box))==1);
-    Check(Fits(party.Concat(twins).ToArray()) && Fits(party.Append(bird).ToArray()) && Fits(first) &&
-     first.All(box=>box.End.X<view.X*.485f) && party[0].Size.Y>=view.Y*.16f,
-     $"Midboss and follow-up fit {count} heroes and {pets} pets at {view.X} by {view.Y}");
+    // The game staggers the party in two rows and positions pets within
+    // their owner's space. Apply only a horizontal offset to this formation.
+    float native=referenceWidth/1920f*(count==1?1f:.82f);
+    var floor=new Godot.Rect2(Godot.Vector2.Zero,view);
+    var boxes=new List<Godot.Rect2>();
+    for(int i=0;i<count;i++)
+    {
+     var feet=new Godot.Vector2(view.X*.25f,view.Y*.70f)+new Godot.Vector2((i%2)*420-(i/2)*120,-(i/2)*120)*native;
+     boxes.Add(new Godot.Rect2(feet-new Godot.Vector2(180,335)*native,new Godot.Vector2(360,335)*native));
+     if(i<pets)boxes.Add(new Godot.Rect2(feet+new Godot.Vector2(30,-240)*native,new Godot.Vector2(230,250)*native));
+    }
+    var bounds=boxes.Aggregate((a,b)=>a.Merge(b));
+    foreach(bool encore in new[]{false,true})
+    {
+     float dx=shift(bounds,floor,encore);
+     var moved=new Godot.Rect2(bounds.Position+new Godot.Vector2(dx,0),bounds.Size);
+     Check(moved.Position.X>=-.01f && moved.End.X<view.X*(encore?.52f:.485f) &&
+      Math.Abs(shift(moved,floor,encore))<.01f && (!encore || twins.Append(bird).All(b=>!moved.Intersects(b))),
+      $"Native formation clears the enemy lane without resize drift: {count} players, {pets} pets, encore={encore}, {view.X}x{view.Y}");
+    }
    }
   }
  }
