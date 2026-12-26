@@ -21,9 +21,9 @@ internal static class ClassicEncoreBackground
 
     internal static string StagePath(string arenas, string stage, bool alternate)
     {
-        var cellar = Path.Combine(arenas, CinderCellar.Folder, CinderCellar.Art);
+        var cellar = Act4ArtSettings.ArtPath(Path.Combine(arenas, CinderCellar.Folder, CinderCellar.Art));
         return stage == "beyond" && alternate && File.Exists(cellar)
-            ? cellar : Path.Combine(arenas, "sts1", stage + ".png");
+            ? cellar : Act4ArtSettings.ArtPath(Path.Combine(arenas, "sts1", stage + ".png"));
     }
 
     internal static Rect2 FitStage(Vector2 source, Vector2 view, bool cellar)
@@ -66,7 +66,7 @@ internal static class ClassicEncoreBackground
             TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps
         };
         background.AddChild(art);
-        bool cellar = Path.GetFileName(path) == CinderCellar.Art;
+        bool cellar = Path.GetFileNameWithoutExtension(path) == CinderCellar.Folder;
         if (cellar)
             CinderCellar.Attach(art, arenas);
         background.Ready += () =>

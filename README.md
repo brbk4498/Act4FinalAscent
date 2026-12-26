@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Current version: 0.3.115 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Current version: 0.3.116 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -114,8 +114,10 @@ foreach ($folder in $folders.Keys) {
     Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $destination -Recurse -Force -ErrorAction Stop
 }
 
-.\build_current.ps1 -RunChecks -AssetPack $assetPack
+.\build_current.ps1 -RunChecks -AssetPack $assetPack -LosslessArt
 ```
+
+The optional `-LosslessArt` switch requires Python 3.9+ and Pillow with WebP support on the build machine. It compresses staged model sheets and arenas, checks every decoded channel including transparency, and keeps PNGs with metadata or no size savings. The mod loads both formats directly.
 
 The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
 

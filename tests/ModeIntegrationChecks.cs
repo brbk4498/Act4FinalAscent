@@ -341,6 +341,15 @@ internal static class ModeIntegrationChecks
   string groupedModel=Path.Combine(root,"assets","models","champ","Idle.png");
   Directory.CreateDirectory(Path.GetDirectoryName(groupedModel)!);File.WriteAllText(groupedModel,"fixture");
   Check(Resolve(false)==groupedModel,"Grouped model takes precedence over legacy path");
+  string webpModel=Path.ChangeExtension(groupedModel,".webp");
+  File.Move(groupedModel,webpModel);
+  Check(Resolve(false)==webpModel && Resolve(true)!=webpModel,"Lossless Champ sheet respects optional art selection");
+  var imagePath=settings.GetMethod("ArtPath",flags)!;
+  string ImagePath(string path)=>(string)imagePath.Invoke(null,new object[]{path})!;
+  Check(ImagePath(groupedModel)==webpModel && ImagePath(Path.ChangeExtension(groupedModel,".json")).EndsWith(".json"),
+   "Animation filenames can use WebP without redirecting clip metadata");
+  File.Move(webpModel,groupedModel);
+  Check(Resolve(false)==groupedModel,"PNG-only model packs still load");
   var entry=mod.GetType("Act4Placeholder.ClassicAnimatedMonster")!.GetMethod("AssetEntryFor",flags)!;
   string Entry(string folder)=>(string)entry.Invoke(null,new object[]{folder})!;
   Check(Entry("bronzeOrb")=="orb.png" && Entry("collector")=="clips.json" && Entry("torchHead")=="clips.json", "Orb and animated monsters resolve their real packaged entry files");
@@ -359,6 +368,15 @@ internal static class ModeIntegrationChecks
   File.WriteAllText(cellar,"fixture");
   Check(Stage("beyond",true)==cellar && Stage("beyond",false)==beyond &&
    Stage("bottom",true)==Path.Combine(bgRoot,"sts1","bottom.png"),"Cinder Cellar is exclusive to the alternate Act 3 follow-up art");
+  string cellarWebp = Path.ChangeExtension(cellar,".webp");
+  File.Move(cellar,cellarWebp);
+  Check(Stage("beyond",true)==cellarWebp && Stage("beyond",false)==beyond,
+   "Compressed Cinder Cellar resolves without overriding the original artwork option");
+  string originalWebp=Path.ChangeExtension(beyond,".webp");
+  Directory.CreateDirectory(Path.GetDirectoryName(beyond)!);
+  File.WriteAllText(originalWebp,"fixture");
+  Check(Stage("beyond",false)==originalWebp && Stage("beyond",true)==cellarWebp,
+   "Both follow-up art choices resolve independently in a compressed package");
   var fitStage=stageType.GetMethod("FitStage",flags)!;
   foreach(var view in new[]{new Godot.Vector2(800,600),new Godot.Vector2(1280,720),new Godot.Vector2(1920,1200),
    new Godot.Vector2(2560,1080),new Godot.Vector2(5120,1440)})
@@ -372,6 +390,12 @@ internal static class ModeIntegrationChecks
   string groupedKiln=Path.Combine(bgRoot,"assets","arenas","kiln");Directory.CreateDirectory(groupedKiln);
   foreach(string name in new[]{"kiln-district.png","collector-throne.png"})File.WriteAllText(Path.Combine(groupedKiln,name),"fixture");
   Check(Bg(true)==Path.Combine(groupedKiln,"kiln-district.png") && Bg(true,"collector-throne.png")==Path.Combine(groupedKiln,"collector-throne.png"),"Grouped arena and throne resolve together");
+  string throneWebp=Path.Combine(groupedKiln,"collector-throne.webp");
+  File.Move(Path.ChangeExtension(throneWebp,".png"),throneWebp);
+  var cityWebp=Path.ChangeExtension(groupedOriginal,".webp");
+  File.Move(groupedOriginal,cityWebp);
+  Check(Bg(true)==Path.Combine(groupedKiln,"kiln-district.png") && Bg(true,"collector-throne.png")==throneWebp &&
+   Bg(false)==cityWebp,"Kiln District, compressed throne, and classic arenas can use different formats");
   var iconPath=mod.GetType("Act4Placeholder.ClassicMinibossIcons")!.GetMethod("IconPathFor",flags)!;
   string Icon()=>(string)iconPath.Invoke(null,new object[]{root,"architect-topbar.png"})!;
   Check(Icon()==Path.Combine(root,"classicIcons","architect-topbar.png"),"Legacy map icon path remains supported");

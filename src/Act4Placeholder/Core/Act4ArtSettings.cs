@@ -52,7 +52,18 @@ internal static class Act4ArtSettings
         catch (JsonException) { }
         return true;
     }
-    internal static bool HasBackgroundPack(string root)=>File.Exists(Path.Combine(root,"kiln-district.png")) && File.Exists(Path.Combine(root,"collector-throne.png"));
+    // Each asset can be shipped in either format. Preserve the path for
+    // metadata, old PNG packs and files with embedded color profiles.
+    internal static string ArtPath(string path)
+    {
+        if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return path;
+        string compressed = Path.ChangeExtension(path, ".webp");
+        return File.Exists(compressed) ? compressed : path;
+    }
+
+    internal static bool HasBackgroundPack(string root) =>
+        File.Exists(ArtPath(Path.Combine(root,"kiln-district.png"))) &&
+        File.Exists(ArtPath(Path.Combine(root,"collector-throne.png")));
     internal static string KilnRoot(string root) => HasBackgroundPack(Path.Combine(root,"assets","arenas","kiln")) ? Path.Combine(root,"assets","arenas","kiln") : Path.Combine(root,"ai-art","classicArenas");
     internal static bool AiBackgroundsAvailable=>HasBackgroundPack(KilnRoot(Root));
     internal static bool UseAiBackgrounds {get{Load();return _preferAiBackgrounds && AiBackgroundsAvailable;}}
@@ -61,8 +72,8 @@ internal static class Act4ArtSettings
     {
         string kiln = KilnRoot(root);
         if (preferAi && HasBackgroundPack(kiln))
-            return Path.Combine(kiln, file == "collector-throne.png" ? file : "kiln-district.png");
-        string grouped = Path.Combine(root, "assets", "arenas", "original", file);
+            return ArtPath(Path.Combine(kiln, file == "collector-throne.png" ? file : "kiln-district.png"));
+        string grouped = ArtPath(Path.Combine(root, "assets", "arenas", "original", file));
         return File.Exists(grouped) ? grouped : Path.Combine(root, "classicArenas", file);
     }
     internal static string BackgroundPath(string file)=>BackgroundPathFor(Root,file,UseAiBackgrounds);
@@ -70,7 +81,7 @@ internal static class Act4ArtSettings
     {
         string ai=AiRoot(root);
         if(preferAi && HasCompletePack(ai) && File.Exists(Path.Combine(ai,folder,file))) return Path.Combine(ai,folder,file);
-        string grouped=Path.Combine(root,"assets","models",folder,file);
+        string grouped=ArtPath(Path.Combine(root,"assets","models",folder,file));
         return File.Exists(grouped) ? grouped : Path.Combine(root,folder,file);
     }
     internal static string AssetPath(string folder,string file)=>ResolveFor(Root,folder,file,PreferAi);

@@ -1,7 +1,8 @@
 param(
     [string]$GameDir = 'C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2',
     [string]$AssetPack,
-    [switch]$RunChecks
+    [switch]$RunChecks,
+    [switch]$LosslessArt
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
@@ -41,11 +42,19 @@ try {
         & $dotnet artifacts\Act4Uninstall.dll --self-test --fixture-root (Join-Path $PSScriptRoot 'test_build\removal-fixtures')
         if ($LASTEXITCODE -ne 0) { throw 'Removal safety checks failed.' }
     }
+    if ($LosslessArt -and !$AssetPack) { throw '-LosslessArt requires -AssetPack.' }
     if ($AssetPack) {
         if (!(Test-Path -LiteralPath $AssetPack -PathType Leaf)) { throw 'Asset PCK not found.' }
         $version = (Get-Content -LiteralPath Act4FinalAscent.json -Raw | ConvertFrom-Json).version
         $package = Join-Path $PSScriptRoot "artifacts\package-$version\Act4FinalAscent"
         New-Item -ItemType Directory -Force $package | Out-Null
+        function RequireAsset([string]$relative) {
+            $path = Join-Path $package $relative
+            if (Test-Path -LiteralPath $path -PathType Leaf) { return }
+            if ($relative -match '^assets/(models|arenas)/.+\.png$' -and
+                (Test-Path -LiteralPath ([IO.Path]::ChangeExtension($path, '.webp')) -PathType Leaf)) { return }
+            throw "Required asset missing: $relative"
+        }
         Copy-Item artifacts\Act4FinalAscent.dll,Act4FinalAscent.json -Destination $package
         Copy-Item -LiteralPath $AssetPack -Destination (Join-Path $package 'Act4FinalAscent.pck')
         Copy-Item -LiteralPath LICENSE -Destination (Join-Path $package 'LICENSE.txt')
@@ -91,6 +100,17 @@ try {
         $relicDestination = Join-Path $package 'assets/icons/relics'
         New-Item -ItemType Directory -Force $relicDestination | Out-Null
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/relic-icons/architects-decree.png') -Destination $relicDestination
+        # Rebuilding the same version can leave a stale WebP that takes priority over a new PNG.
+        foreach ($section in @('models','arenas')) {
+            foreach ($png in Get-ChildItem -LiteralPath (Join-Path $package "assets/$section") -Recurse -File -Filter '*.png') {
+                $alternate = [IO.Path]::ChangeExtension($png.FullName, '.webp')
+                if (Test-Path -LiteralPath $alternate -PathType Leaf) { Remove-Item -LiteralPath $alternate }
+            }
+        }
+        if ($LosslessArt) {
+            & python (Join-Path $PSScriptRoot 'tools/CompressClassicArt.py') $package
+            if ($LASTEXITCODE -ne 0) { throw 'Lossless art verification failed.' }
+        }
         # Validate the files the runtime opens, including every sprite sheet named by clip metadata.
         foreach ($folder in @('champ','collector','automaton','torchHead','awakenedOne','timeEater','donu','deca')) {
             $model = Join-Path $package "assets/models/$folder"
@@ -99,8 +119,7 @@ try {
             $clips = Get-Content -LiteralPath $clipsPath -Raw | ConvertFrom-Json
             foreach ($property in $clips.PSObject.Properties) {
                 if ($property.Name.StartsWith('_')) { continue }
-                $sheet = Join-Path $model ($property.Name + '.png')
-                if (!(Test-Path -LiteralPath $sheet -PathType Leaf)) { throw "Missing animation sheet: $sheet" }
+                RequireAsset "assets/models/$folder/$($property.Name).png"
             }
         }
         $requiredAssets = @(
@@ -119,13 +138,13 @@ try {
             'assets/icons/map/architect-topbarOutline.png', 'assets/icons/relics/architects-decree.png'
         )
         foreach ($relative in $requiredAssets) {
-            if (!(Test-Path -LiteralPath (Join-Path $package $relative) -PathType Leaf)) { throw "Required asset missing: $relative" }
+            RequireAsset $relative
         }
         # The package folder is also the Workshop payload. Keep tools and scripts outside it.
         $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt','OPENCC-LICENSE.txt')
         foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {
             $relative = $file.FullName.Substring($package.Length).TrimStart('\')
-            $allowedArt = $relative -match '^assets\\(models\\(champ|collector|automaton|torchHead|bronzeOrb|awakenedOne|timeEater|donu|deca|guardian|slimeBoss|slimeL|slimeAltL|hexaghost)|arenas\\(original|kiln|sts1|cinder-cellar)|icons\\(map|relics|classic)|vfx\\classic)\\[^\\]+\.(png|json)$'
+            $allowedArt = $relative -match '^assets\\(models\\(champ|collector|automaton|torchHead|bronzeOrb|awakenedOne|timeEater|donu|deca|guardian|slimeBoss|slimeL|slimeAltL|hexaghost)|arenas\\(original|kiln|sts1|cinder-cellar)|icons\\(map|relics|classic)|vfx\\classic)\\[^\\]+\.(png|webp|json)$'
             if ($relative -notin $payloadRootFiles -and (!$allowedArt -or $file.Name -match 'uninstall|removal')) {
                 throw "Unexpected file in mod payload: $relative"
             }

@@ -44,7 +44,7 @@ public abstract class ClassicAnimatedMonster : MonsterModel
             foreach(var clip in clips)
             {
                 if(clip.Key.StartsWith('_'))continue;
-                using var image=Image.LoadFromFile(Path.Combine(folder,clip.Key+".png"));
+                using var image=Image.LoadFromFile(Act4ArtSettings.ArtPath(Path.Combine(folder,clip.Key+".png")));
                 if(image==null || image.IsEmpty())throw new InvalidDataException("Missing animation "+clip.Key);
                 ClassicBossShadow.SoftenBaked(image,ClassicFolder,clips["_height"]);
                 var sheet=ImageTexture.CreateFromImage(image);frames.AddAnimation(clip.Key);frames.SetAnimationSpeed(clip.Key,clips["_fps"]);frames.SetAnimationLoop(clip.Key,clip.Key==IdleClip);
