@@ -62,7 +62,7 @@ internal static class CinderCellar
     {
         string folder = Path.Combine(arenas, Folder);
         string smoke = Act4ArtSettings.ArtPath(Path.Combine(folder, "smoke.png"));
-        if (!File.Exists(smoke)) return;
+        if (!PackedArt.Exists(smoke)) return;
         var soot = ClassicEncoreBackground.LoadTexture(smoke);
         var lighting = _light ??= new Shader { Code = LightCode };
         _smoke ??= new Shader { Code = SmokeCode };

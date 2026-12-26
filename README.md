@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Current version: 0.3.116 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Current version: 0.3.117 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -84,44 +84,35 @@ This writes the mod DLL to `artifacts\Act4FinalAscent.dll`. It uses game assembl
 
 ### Create an installable ZIP
 
-Use an installed or extracted Final Ascent release as the asset source. Point `$releaseAssets` at the installed Workshop item's folder or the extracted release folder that directly contains `Act4FinalAscent.pck` and the asset subfolders. In the default Steam library, the Workshop folder is `C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3846899355`. The checkout needs the folders as well as the PCK.
+Build with .NET, Python 3.9+, and Pillow for lossless WebP. The release artwork is stored in the PCK. For the first build, use an extracted 0.3.116 package as the artwork source. Its PCK is the base pack before the artwork is added.
+
+Copy the release's asset folders into the build inputs below. The build also reads the Kiln and Cinder Cellar source art from the repository.
 
 ```powershell
-$releaseAssets = 'C:\Program Files (x86)\Steam\steamapps\workshop\content\2868840\3846899355'
-$assetPack = Join-Path $releaseAssets 'Act4FinalAscent.pck'
+$releaseAssets = 'D:\Releases\Act4FinalAscent-0.3.116\Act4FinalAscent'
 $folders = @{
-    champ = 'assets/models/champ'; collector = 'assets/models/collector'
-    automaton = 'assets/models/automaton'; torchHead = 'assets/models/torchHead'
-    bronzeOrb = 'assets/models/bronzeOrb'; classicIcons = 'assets/icons/map'
-    classicArenas = 'assets/arenas/original'
+    champ = 'models/champ'; collector = 'models/collector'
+    automaton = 'models/automaton'; torchHead = 'models/torchHead'
+    bronzeOrb = 'models/bronzeOrb'; awakenedOne = 'models/awakenedOne'
+    timeEater = 'models/timeEater'; donu = 'models/donu'; deca = 'models/deca'
+    classicIcons = 'icons/map'; classicEncoreIcons = 'icons/classic'
+    classicVfx = 'vfx/classic'; classicStages = 'arenas/sts1'
+    classicArenas = 'arenas/original'
 }
-
-if (-not (Test-Path -LiteralPath $assetPack -PathType Leaf)) {
-    throw "No Act4FinalAscent.pck in $releaseAssets"
-}
-
-New-Item -ItemType Directory -Path '.\artifacts' -Force | Out-Null
 foreach ($folder in $folders.Keys) {
-    $source = Join-Path $releaseAssets $folders[$folder]
-    if (-not (Test-Path -LiteralPath $source -PathType Container)) {
-        $source = Join-Path $releaseAssets $folder # Older releases use flat folders.
-    }
-    if (-not (Test-Path -LiteralPath $source -PathType Container)) {
-        throw "Missing release asset folder: $source"
-    }
     $destination = Join-Path '.\artifacts' $folder
     New-Item -ItemType Directory -Path $destination -Force | Out-Null
-    Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $destination -Recurse -Force -ErrorAction Stop
+    Get-ChildItem -LiteralPath (Join-Path $releaseAssets ("assets/" + $folders[$folder])) -File |
+        Where-Object Extension -in '.png','.webp','.json' |
+        Copy-Item -Destination $destination -Force
 }
-
+$assetPack = Join-Path $releaseAssets 'Act4FinalAscent.pck'
 .\build_current.ps1 -RunChecks -AssetPack $assetPack -LosslessArt
 ```
 
-The optional `-LosslessArt` switch requires Python 3.9+ and Pillow with WebP support on the build machine. It compresses staged model sheets and arenas, checks every decoded channel including transparency, and keeps PNGs with metadata or no size savings. The mod loads both formats directly.
+Use the pre-0.3.117 base PCK for this command. It adds artwork and verifies every added entry before removing the loose files from the generated package. The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone.
 
-The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone. Game assemblies are compile-time references and stay out of the package. `build_mod.ps1` is the original Godot 4.5 Mono workflow for rebuilding the PCK from source. The ZIP recipe above is the verified release workflow.
-
-For local builds, run `powershell -File .\tools\ExportClassicEncore.ps1 -Sts1Jar 'E:\GOG Games\Slay the Spire\desktop-1.0.jar'` before packaging. It extracts the additional boss art, map icons, VFX textures, and classic combat backgrounds, and bakes available Spine clips into ignored `artifacts` folders. The Act 2 bosses' available clips are already included: Champ has Attack, Hit, and Idle; Collector and Automaton have Idle; Torch Head has Idle and halberd slam.
+For local source-art builds, `tools/ExportClassicEncore.ps1` exports additional classic boss art from the original game. The original Godot workflow in `build_mod.ps1` rebuilds the base PCK from source.
 
 ## Workshop releases
 

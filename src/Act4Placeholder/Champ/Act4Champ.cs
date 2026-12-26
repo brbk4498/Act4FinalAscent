@@ -73,12 +73,12 @@ public sealed class Act4Champ : MonsterModel
         if(node?.Visuals==null)return;
         var frames=new SpriteFrames();frames.RemoveAnimation("default");
         string metadata=Act4ArtSettings.AssetPath("champ","clips.json");
-        var clips=File.Exists(metadata)?JsonSerializer.Deserialize<Dictionary<string,int>>(File.ReadAllText(metadata))!:new Dictionary<string,int>();
+        var clips=PackedArt.Exists(metadata)?JsonSerializer.Deserialize<Dictionary<string,int>>(PackedArt.ReadText(metadata))!:new Dictionary<string,int>();
         int width=clips.GetValueOrDefault("_width",640),height=clips.GetValueOrDefault("_height",512);
         foreach(var clip in new[]{("Idle",39), ("Attack",32), ("Hit",11)})
         {
             string path=Act4ArtSettings.AssetPath("champ",clip.Item1+".png");
-            using var image=Image.LoadFromFile(path);
+            using var image=PackedArt.LoadImage(path);
             if(image==null || image.IsEmpty())throw new InvalidDataException("Missing Champ animation: "+path);
             // The shipped classic sheets include an opaque grayscale oval at the floor line.
             if (width == 640 && height == 512 && !metadata.Contains("ai-art", StringComparison.OrdinalIgnoreCase))

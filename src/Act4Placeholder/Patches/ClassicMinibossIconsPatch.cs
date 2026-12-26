@@ -87,7 +87,7 @@ internal static class ClassicMinibossIcons
         if(file.StartsWith("classic/",StringComparison.Ordinal))
             return Path.Combine(root,"assets","icons",file);
         string grouped=Path.Combine(root,"assets","icons","map",file);
-        return File.Exists(grouped)?grouped:Path.Combine(root,"classicIcons",file);
+        return PackedArt.Exists(grouped)?grouped:Path.Combine(root,"classicIcons",file);
     }
     private static string AssetPath(string file)=>IconPathFor(Path.GetDirectoryName(typeof(ClassicMinibossIcons).Assembly.Location)!,file);
     internal static Texture2D LoadOutline(string file)
@@ -99,13 +99,13 @@ internal static class ClassicMinibossIcons
         // Approved map symbols apply to both model-art styles.
         string path=AssetPath(file);
         if(Textures.TryGetValue(path,out var texture))return texture;
-        using var image=Image.LoadFromFile(path);
+        using var image=PackedArt.LoadImage(path);
         if(image==null || image.IsEmpty())throw new InvalidDataException("Missing classic boss map icon: "+path);
         using var normalized=Normalize(image,file=="architect-boss.png",file=="architect-topbar.png");
         texture=ImageTexture.CreateFromImage(normalized);
         string outlinePath=Path.Combine(Path.GetDirectoryName(path)!,Path.GetFileNameWithoutExtension(file)+"Outline.png");
-        using var mask=(file=="architect-boss.png" || file=="architect-topbar.png") && File.Exists(outlinePath)
-            ? Image.LoadFromFile(outlinePath)
+        using var mask=(file=="architect-boss.png" || file=="architect-topbar.png") && PackedArt.Exists(outlinePath)
+            ? PackedArt.LoadImage(outlinePath)
             : Image.CreateFromData(IconCanvasSize,IconCanvasSize,false,Image.Format.Rgba8,OutlinePixels(normalized.GetData(),IconCanvasSize,IconCanvasSize,6));
         if(mask==null || mask.IsEmpty() || mask.GetWidth()!=IconCanvasSize || mask.GetHeight()!=IconCanvasSize)
             throw new InvalidDataException("Invalid boss outline: "+outlinePath);

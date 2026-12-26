@@ -22,7 +22,7 @@ internal static class ClassicEncoreBackground
     internal static string StagePath(string arenas, string stage, bool alternate)
     {
         var cellar = Act4ArtSettings.ArtPath(Path.Combine(arenas, CinderCellar.Folder, CinderCellar.Art));
-        return stage == "beyond" && alternate && File.Exists(cellar)
+        return stage == "beyond" && alternate && PackedArt.Exists(cellar)
             ? cellar : Act4ArtSettings.ArtPath(Path.Combine(arenas, "sts1", stage + ".png"));
     }
 
@@ -38,7 +38,7 @@ internal static class ClassicEncoreBackground
     internal static Texture2D LoadTexture(string path)
     {
         if (Textures.TryGetValue(path, out var texture)) return texture;
-        using var image = Image.LoadFromFile(path);
+        using var image = PackedArt.LoadImage(path);
         if (image == null || image.IsEmpty()) throw new InvalidDataException("Missing arena art: " + path);
         image.GenerateMipmaps();
         texture = ImageTexture.CreateFromImage(image);

@@ -113,7 +113,7 @@ internal static class ClassicCityBackground
     {
         string path=Act4ArtSettings.BackgroundPath(file);
         if(Textures.TryGetValue(path,out var texture))return texture;
-        using var image=Image.LoadFromFile(path);
+        using var image=PackedArt.LoadImage(path);
         if(image==null || image.IsEmpty())throw new InvalidDataException("Missing classic arena layer: "+path);
         image.GenerateMipmaps();
         texture=ImageTexture.CreateFromImage(image);Textures.Add(path,texture);return texture;

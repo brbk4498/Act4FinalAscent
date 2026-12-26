@@ -147,7 +147,7 @@ internal sealed class Act4BrutalEncorePower : PowerModel
                 var dim = veil.CreateTween();
                 dim.TweenProperty(veil, "color:a", .60f, .7f);
                 string path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(Act4BrutalEncorePower).Assembly.Location)!, "assets", "icons", "map", "architect-boss.png");
-                using var image = Image.LoadFromFile(path);
+                using var image = PackedArt.LoadImage(path);
                 Sprite2D? symbol = null;
                 if (image != null && !image.IsEmpty())
                 {

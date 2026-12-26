@@ -23,8 +23,8 @@ internal static class ArchitectJudgmentBadgePatch
         string file = $"{name}-power-{(large ? 128 : 48)}.png";
         if (ClassicPowerIcons.TryGetValue(file, out var cached)) return cached;
         string path = Path.Combine(Path.GetDirectoryName(typeof(ModEntry).Assembly.Location)!, "assets", "icons", "classic", file);
-        if (!File.Exists(path)) return null;
-        using var image = Image.LoadFromFile(path);
+        if (!PackedArt.Exists(path)) return null;
+        using var image = PackedArt.LoadImage(path);
         if (image == null || image.IsEmpty()) return null;
         var texture = ImageTexture.CreateFromImage(image);
         ClassicPowerIcons[file] = texture;
@@ -47,7 +47,7 @@ internal static class ArchitectJudgmentBadgePatch
             {
                 var path = Path.Combine(Path.GetDirectoryName(typeof(ModEntry).Assembly.Location)!,
                     "assets", "icons", "classic", classicIcon);
-                using var image = Image.LoadFromFile(path);
+                using var image = PackedArt.LoadImage(path);
                 if (image != null && !image.IsEmpty())
                 {
                     texture = ImageTexture.CreateFromImage(image);

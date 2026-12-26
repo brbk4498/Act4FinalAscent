@@ -419,6 +419,9 @@ internal static class ModeIntegrationChecks
    (bool)initialBackground.Invoke(null,new object?[]{"invalid"})! &&
    !(bool)initialBackground.Invoke(null,new object?[]{"{\"art_style\":\"AI\",\"background_style\":\"OriginalST1\"}"})!,
    "New settings default to Kiln District while saved artwork choices and legacy AI preferences are retained");
+  // The integration runner has no Godot storage service. Exercise the UI bridge
+  // with the in-memory preference defaults.
+  settings.GetField("_loaded",flags)!.SetValue(null,true);
   var bridge=mod.GetType("Act4Placeholder.OptionalModConfig")!;
   var register=bridge.GetMethod("RegisterWith",flags)!;
   Check(!(bool)register.Invoke(null,new object?[]{null,null,null})!,"ModConfig absence is a safe no-op");
@@ -496,6 +499,8 @@ internal static class ModeIntegrationChecks
  static void Run(string modPath)
  {
   var mod = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(modPath));
+  mod.GetType("Act4Placeholder.PackedArt")!.GetField("UseMountedResources",
+   BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null,false);
   var atomicWrite = mod.GetType("Act4Placeholder.ModSupport")!.GetMethod("WriteTextAtomically", BindingFlags.Static | BindingFlags.NonPublic)!;
   string atomicDir = Path.Combine(Path.GetTempPath(), "ascent-atomic-" + Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(atomicDir);

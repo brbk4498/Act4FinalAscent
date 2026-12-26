@@ -24,8 +24,8 @@ internal static class ClassicBossVfx
         if(!Textures.TryGetValue(file,out var texture))
         {
             string path=AssetPath(file);
-            if(!File.Exists(path))return;
-            using var image=Image.LoadFromFile(path);
+            if(!PackedArt.Exists(path))return;
+            using var image=PackedArt.LoadImage(path);
             if(image==null || image.IsEmpty())return;
             texture=ImageTexture.CreateFromImage(image);
             Textures.Add(file,texture);

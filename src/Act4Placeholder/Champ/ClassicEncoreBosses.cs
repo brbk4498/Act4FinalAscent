@@ -389,7 +389,7 @@ public sealed class Act4Hexaghost : ClassicEncoreBoss
         for(int i=0;i<6;i++)
         {
             string path=System.IO.Path.Combine(folder,"plasma"+(i%3+1)+".png");
-            using var image=Image.LoadFromFile(path);
+            using var image=PackedArt.LoadImage(path);
             if(image==null || image.IsEmpty())continue;
             float angle=i*Mathf.Tau/6f;
             _orbit.AddChild(new Sprite2D{Texture=ImageTexture.CreateFromImage(image),Position=new Vector2(Mathf.Cos(angle)*112,Mathf.Sin(angle)*95),Scale=Vector2.One*.28f});

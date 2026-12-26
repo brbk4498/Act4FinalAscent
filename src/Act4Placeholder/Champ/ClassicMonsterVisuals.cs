@@ -34,17 +34,17 @@ public abstract class ClassicAnimatedMonster : MonsterModel
         frames=new SpriteFrames();frames.RemoveAnimation("default");
         if(ClassicFolder is "bronzeOrb" or "hexaghost")
         {
-            using var image=Image.LoadFromFile(Path.Combine(folder,AssetEntryFor(ClassicFolder)));
+            using var image=PackedArt.LoadImage(Path.Combine(folder,AssetEntryFor(ClassicFolder)));
             if(image==null || image.IsEmpty())throw new InvalidDataException("Missing classic monster artwork: "+folder);
             frames.AddAnimation("idle");frames.AddFrame("idle",ImageTexture.CreateFromImage(image));
         }
         else
         {
-            var clips=JsonSerializer.Deserialize<Dictionary<string,int>>(File.ReadAllText(Path.Combine(folder,"clips.json")))!;
+            var clips=JsonSerializer.Deserialize<Dictionary<string,int>>(PackedArt.ReadText(Path.Combine(folder,"clips.json")))!;
             foreach(var clip in clips)
             {
                 if(clip.Key.StartsWith('_'))continue;
-                using var image=Image.LoadFromFile(Act4ArtSettings.ArtPath(Path.Combine(folder,clip.Key+".png")));
+                using var image=PackedArt.LoadImage(Act4ArtSettings.ArtPath(Path.Combine(folder,clip.Key+".png")));
                 if(image==null || image.IsEmpty())throw new InvalidDataException("Missing animation "+clip.Key);
                 ClassicBossShadow.SoftenBaked(image,ClassicFolder,clips["_height"]);
                 var sheet=ImageTexture.CreateFromImage(image);frames.AddAnimation(clip.Key);frames.SetAnimationSpeed(clip.Key,clips["_fps"]);frames.SetAnimationLoop(clip.Key,clip.Key==IdleClip);

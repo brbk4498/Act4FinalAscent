@@ -5,7 +5,6 @@
 //=============================================================================
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Globalization;
 using System.Linq;
@@ -413,7 +412,6 @@ internal static class UnifiedSavePathPatches
 
 		((Node)saveSyncContent).AddChild(CreateActionButton(ModLoc.T("Export Modded -> Vanilla", "导出 模组 → 原版", fra: "Exporter Moddé → Vanilla", deu: "Exportieren Modded → Vanilla", jpn: "エクスポート Mod版 → バニラ", kor: "내보내기 모드 → 바닐라", por: "Exportar Modded → Vanilla", rus: "Экспорт Моды → Ванилла", spa: "Exportar Mod → Vanilla"), OnCopyModdedToVanillaReleased), false, Node.InternalMode.Disabled);
 		((Node)saveSyncContent).AddChild(CreateActionButton(ModLoc.T("I messed up. Recover a lost save file.", "出错了。恢复丢失的存档文件。", fra: "J'ai raté. Récupérer un fichier de sauvegarde perdu.", deu: "Ich hab's verbockt. Verlorene Speicherdatei wiederherstellen.", jpn: "やらかした。失った保存ファイルを復元する。", kor: "망쳐버렸다. 잃어버린 세이브 파일 복구하기.", por: "Me ferrei. Recuperar um arquivo de save perdido.", rus: "Я облажался. Восстановить потерянный файл сохранения.", spa: "La cagué. Recuperar un archivo de guardado perdido."), OnOpenRecoveryPickerReleased), false, Node.InternalMode.Disabled);
-		((Node)saveSyncContent).AddChild(CreateActionButton(ModLoc.T("Relaunch FULL Vanilla (No Mods)", "完全重启原版 (无Mod)", fra: "Relancer Vanilla COMPLET (Sans Mods)", deu: "Vollständig Vanilla neu starten (Keine Mods)", jpn: "完全バニラで再起動（Modなし）", kor: "완전 바닐라로 재시작(모드 없음)", por: "Reiniciar Vanilla COMPLETO (Sem Mods)", rus: "Перезапустить полную Ваниллу (Без Модов)", spa: "Reiniciar Vanilla COMPLETO (Sin Mods)"), OnRelaunchVanillaReleased), false, Node.InternalMode.Disabled);
 		((Node)val3).AddChild(saveSyncContent, false, Node.InternalMode.Disabled);
 
 		// ── Act 4 settings content (Tab 2) ──
@@ -717,11 +715,6 @@ internal static class UnifiedSavePathPatches
 		OpenRecoveryPicker();
 	}
 
-	private static void OnRelaunchVanillaReleased(NButton _)
-	{
-		TaskHelper.RunSafely(RelaunchVanillaAsync());
-	}
-
 	private static void OpenCopyPicker(bool fromVanillaToModded)
 	{
 		// EN: This stays profile-to-profile on purpose.
@@ -867,39 +860,6 @@ internal static class UnifiedSavePathPatches
 		await Task.Yield();
 		ReloadCurrentProfile();
 		UpdateUiState(NGame.Instance?.MainMenu, result + "\nModded profile reloaded.");
-	}
-
-	private static async Task RelaunchVanillaAsync()
-	{
-		NMainMenu? mainMenu = NGame.Instance?.MainMenu;
-		LocString body = new LocString("events", "ACT4_DYNAMIC_TEXT");
-		LocString header = new LocString("events", "ACT4_DYNAMIC_TEXT");
-		body.Add("text", "Relaunch in FULL vanilla mode now? This will close the current modded game.");
-		header.Add("text", "Confirm Relaunch");
-		if (!await ShowGenericConfirmationAsync(body, header))
-		{
-			UpdateUiState(mainMenu, "Vanilla relaunch canceled.");
-			return;
-		}
-		try
-		{
-			string executablePath = OS.GetExecutablePath();
-			ProcessStartInfo startInfo = new ProcessStartInfo
-			{
-				FileName = "cmd.exe",
-				Arguments = $"/c timeout /t 2 /nobreak >nul & start \"\" \"{executablePath}\" --nomods",
-				UseShellExecute = true,
-				WorkingDirectory = Path.GetDirectoryName(executablePath) ?? string.Empty
-			};
-			Process.Start(startInfo);
-			UpdateUiState(mainMenu, ModLoc.T("Launching vanilla in 2s... closing modded game.", "2秒后启动原版...关闭模组游戏。", fra: "Lancement Vanilla dans 2s... fermeture du jeu modifié.", deu: "In 2s wird Vanilla gestartet... schließt das Modded-Spiel.", jpn: "2秒後にバニラを起動します...Mod版を終了します。", kor: "2초 후 바닐라 실행... 모드 게임 종료.", por: "Iniciando Vanilla em 2s... fechando jogo modded.", rus: "Запуск Ваниллы через 2с... закрытие модифицированной игры.", spa: "Iniciando Vanilla en 2s... cerrando juego modded."));
-			NGame.Instance?.Quit();
-		}
-		catch (Exception ex)
-		{
-			Logger.Warn($"Vanilla relaunch failed: {ex.Message}", 1);
-			UpdateUiState(mainMenu, ModLoc.T("Failed to launch vanilla. Check logs.", "启动原版失败。请检查日志。", fra: "Échec du lancement Vanilla. Consultez les journaux.", deu: "Vanilla konnte nicht gestartet werden. Protokolle prüfen.", jpn: "バニラの起動に失敗しました。ログをご確認ください。", kor: "바닐라 실행에 실패했습니다. 로그를 확인하세요.", por: "Falha ao iniciar Vanilla. Verifique os logs.", rus: "Не удалось запустить Ваниллу. Проверьте журналы.", spa: "Error al iniciar Vanilla. Revisa los registros."));
-		}
 	}
 
 	private static void OpenRecoveryPicker()

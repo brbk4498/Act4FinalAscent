@@ -75,7 +75,7 @@ try {
             $assetDestination = Join-Path $package $assetFolders[$folder]
             New-Item -ItemType Directory -Force $assetDestination | Out-Null
             Get-ChildItem -LiteralPath $sourceAssets -File | Where-Object {
-                $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.json' -and
+                $_.Name -ne 'preview.png' -and $_.Extension -in '.png','.webp','.json' -and
                 !($folder -eq 'classicStages' -and $_.Name -eq 'bottom.png') -and
                 !($folder -eq 'classicEncoreIcons' -and $_.Name -match '^(slime|guardian|hexaghost|champ|collector|automaton)-boss|^(modeShift|sharpHide)-power') -and
                 !($folder -eq 'classicVfx' -and $_.Name -match '^(ghost-fire|env-fire|combat-flame[456]|combat-laserThin)')
@@ -140,12 +140,18 @@ try {
         foreach ($relative in $requiredAssets) {
             RequireAsset $relative
         }
+        # The manifest loads this PCK. Raw image and JSON entries are read through
+        # Godot FileAccess, preserving lossless WebP without import recompression.
+        $packed = Join-Path $package 'Act4FinalAscent.pck.tmp'
+        & python (Join-Path $PSScriptRoot 'tools/PackClassicArt.py') (Join-Path $package 'Act4FinalAscent.pck') (Join-Path $package 'assets') $packed --remove-staged
+        if ($LASTEXITCODE -ne 0) { throw 'Artwork packing failed.' }
+        Move-Item -LiteralPath $packed -Destination (Join-Path $package 'Act4FinalAscent.pck') -Force
         # The package folder is also the Workshop payload. Keep tools and scripts outside it.
         $payloadRootFiles = @('Act4FinalAscent.dll','Act4FinalAscent.json','Act4FinalAscent.pck','LICENSE.txt','OPENCC-LICENSE.txt')
         foreach ($file in Get-ChildItem -LiteralPath $package -File -Recurse -Force) {
             $relative = $file.FullName.Substring($package.Length).TrimStart('\')
             $allowedArt = $relative -match '^assets\\(models\\(champ|collector|automaton|torchHead|bronzeOrb|awakenedOne|timeEater|donu|deca|guardian|slimeBoss|slimeL|slimeAltL|hexaghost)|arenas\\(original|kiln|sts1|cinder-cellar)|icons\\(map|relics|classic)|vfx\\classic)\\[^\\]+\.(png|webp|json)$'
-            if ($relative -notin $payloadRootFiles -and (!$allowedArt -or $file.Name -match 'uninstall|removal')) {
+            if ($relative -notin $payloadRootFiles) {
                 throw "Unexpected file in mod payload: $relative"
             }
         }
