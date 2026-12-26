@@ -220,7 +220,7 @@ internal static class ModeIntegrationChecks
  {
   const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Static;
   var expected=new Dictionary<string,Dictionary<string,string[]>>{
-   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["TAUNT"]=new[]{"DebuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent","DefendIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"},["TELEGRAPHED_EXECUTE"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"}},
+   ["Act4Champ"]=new(){["HEAVY_SLASH"]=new[]{"SingleAttackIntent"},["FACE_SLAP"]=new[]{"SingleAttackIntent","DebuffIntent"},["DEFENSIVE_STANCE"]=new[]{"DefendIntent","BuffIntent","DebuffIntent"},["GLOAT"]=new[]{"BuffIntent"},["TAUNT"]=new[]{"DebuffIntent"},["ANGER"]=new[]{"SingleAttackIntent","BuffIntent","DefendIntent"},["EXECUTE"]=new[]{"DynamicMultiAttackIntent"},["TELEGRAPHED_EXECUTE"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"}},
    ["Act4Collector"]=new(){["SPAWN"]=new[]{"SummonIntent","SingleAttackIntent"},["FIREBALL"]=new[]{"SingleAttackIntent"},["BUFF"]=new[]{"SingleAttackIntent","DefendIntent","BuffIntent"},["MEGA_DEBUFF"]=new[]{"DebuffIntent"},["MARK_TORCH"]=new[]{"SingleAttackIntent","DefendIntent","MidbossWarningIntent"},["TORCH_RALLY"]=new[]{"MidbossWarningIntent"},["TORCH_RALLY_INTERRUPTED"]=new[]{"StunIntent"}},
    ["Act4BronzeAutomaton"]=new(){["SPAWN_ORBS"]=new[]{"SummonIntent","SingleAttackIntent","MidbossWarningIntent"},["FLAIL"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["BOOST"]=new[]{"DefendIntent","BuffIntent","MidbossWarningIntent"},["HYPER_BEAM"]=new[]{"DynamicMultiAttackIntent","MidbossWarningIntent"},["RECOVER"]=new[]{"StunIntent"}},
    ["Act4TorchHead"]=new(){["TACKLE"]=new[]{"SingleAttackIntent"},["MARKED_TACKLE"]=new[]{"SingleAttackIntent","MidbossWarningIntent"}},
@@ -1243,7 +1243,7 @@ internal static class ModeIntegrationChecks
     players.AddRange(Enumerable.Repeat(player,playersCount));
     bool coOp=playersCount>1;
     int Block(bool twins)=>(int)guard.Invoke(null,new object[]{playersCount,blitz,twins})!;
-    Check(Block(false)==2*Block(true) && Block(false)==(blitz?14:18)+(playersCount-1)*(blitz?10:12),
+    Check(Block(false)==2*Block(true) && Block(false)==(blitz?24:30)+(playersCount-1)*(blitz?12:14),
      $"Follow-up opening Block scales with team size and splits between the twins in {mode} {playersCount}P");
     foreach(bool brutal in new[]{false,true})
     {

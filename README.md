@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Current version: 0.3.117 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Current version: 0.3.118 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -110,7 +110,7 @@ $assetPack = Join-Path $releaseAssets 'Act4FinalAscent.pck'
 .\build_current.ps1 -RunChecks -AssetPack $assetPack -LosslessArt
 ```
 
-Use the pre-0.3.117 base PCK for this command. It adds artwork and verifies every added entry before removing the loose files from the generated package. The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone.
+Use the base PCK from before artwork was packed in v0.3.117 for this command. It adds artwork and verifies every added entry before removing the loose files from the generated package. The ZIP is written to `artifacts\Act4FinalAscent-<version>.zip`. The build leaves the game installation and saves alone.
 
 For local source-art builds, `tools/ExportClassicEncore.ps1` exports additional classic boss art from the original game. The original Godot workflow in `build_mod.ps1` rebuilds the base PCK from source.
 

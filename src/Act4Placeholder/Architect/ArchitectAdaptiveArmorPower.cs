@@ -37,11 +37,11 @@ internal sealed class ArchitectAdaptiveArmorPower : PowerModel
 		return Task.CompletedTask;
 	}
 
-	/// EN: Prevent the Architect's block from clearing at the end of the enemy turn.
-	///     Returns true (clear normally) for all OTHER creatures; false (keep block) for the Architect.
+	/// EN: Retain the Architect's block unless the Silver Tome was chosen.
+	///     Other creatures always clear block normally.
 	/// ZH: 阻止建筑师在敌方回合结束时清除格挡；对其他生物正常清除。
 	public override bool ShouldClearBlock(Creature creature)
 	{
-		return creature != base.Owner;
+		return creature != base.Owner || Act4Settings.SilverBookChosen;
 	}
 }

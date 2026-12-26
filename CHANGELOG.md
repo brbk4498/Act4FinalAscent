@@ -2,6 +2,18 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.118
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Moved follow-up boss names below their HP bars.
+- Increased each Brutal follow-up boss's health, damage and opening protection.
+- The Architect's intervention now heals each surviving player for 50% of their maximum HP.
+- The intervention waits for the current turn to finish before the follow-up boss enters.
+- Champ combines Defensive Stance and Taunt into one setup turn.
+- Added a short reveal when the Awakened One returns in its second form.
+- Fixed Silver Tome allowing the Architect to retain Block in its last two phases.
+
 ## 0.3.117
 
 - Moved shipped boss sheets, arena art, icons and VFX into the manifest-loaded PCK.

@@ -23,7 +23,7 @@ namespace Act4Placeholder;
 public abstract class ClassicEncoreBoss : ClassicAnimatedMonster
 {
     protected int ScaleHp(int hp) => ClassicMidbossTuning.Hp(IsBlitz ? (int)Math.Ceiling(hp * .9m) : hp, ClassicMidbossTuning.Role.FollowUp);
-    protected int ScaleDamage(int damage) => IsBlitz ? (int)Math.Ceiling(damage * .9m) : damage;
+    protected int ScaleDamage(int damage) => (int)Math.Ceiling(damage * (IsBlitz ? 1.0m : 1.12m));
     protected async Task WeakAll(int turns)
     {
         foreach (var player in CombatState.PlayerCreatures.Where(p => p.IsAlive))
@@ -60,7 +60,7 @@ public abstract class ClassicEncoreBoss : ClassicAnimatedMonster
 
     internal static int OpeningBlock(int players, bool blitz, bool twins)
     {
-        int budget = (blitz ? 14 : 18) + (blitz ? 10 : 12) * Math.Clamp(players - 1, 0, 3);
+        int budget = (blitz ? 24 : 30) + (blitz ? 12 : 14) * Math.Clamp(players - 1, 0, 3);
         return twins ? budget / 2 : budget;
     }
 }
@@ -74,7 +74,7 @@ public sealed class Act4AwakenedOne : ClassicEncoreBoss
     protected override string IdleClip => "Idle_1";
     protected override string? AttackClip => "Attack_1";
     protected override Vector2 BodyDimensions => new(430,480);
-    public override int MinInitialHp => ScaleHp(300);
+    public override int MinInitialHp => ScaleHp(360);
     public override async Task AfterAddedToRoom()
     {
         await base.AfterAddedToRoom();
@@ -103,7 +103,20 @@ public sealed class Act4AwakenedOneReborn : ClassicEncoreBoss
     protected override string IdleClip => "Idle_2";
     protected override string? AttackClip => "Attack_2";
     protected override Vector2 BodyDimensions => new(430,480);
-    public override int MinInitialHp => ScaleHp(300);
+    public override int MinInitialHp => ScaleHp(360);
+    public override async Task AfterAddedToRoom()
+    {
+        await base.AfterAddedToRoom();
+        if (ClassicSprite is not { } sprite) return;
+        var fullScale = sprite.Scale;
+        sprite.Modulate = new Color(1f, 1f, 1f, 0f);
+        sprite.Scale = fullScale * .9f;
+        var reveal = sprite.CreateTween();
+        reveal.SetParallel();
+        reveal.TweenProperty(sprite, "modulate:a", 1f, .55f);
+        reveal.TweenProperty(sprite, "scale", fullScale, .55f);
+        ClassicBossVfx.Flash(Creature, "shine2.png", 1.5f);
+    }
     private int EchoDamage => ScaleDamage(36);
     private int SludgeDamage => ScaleDamage(18);
     private int TackleDamage => ScaleDamage(10);
@@ -129,7 +142,7 @@ public sealed class Act4TimeEater : ClassicEncoreBoss
     protected override string IdleClip => "Idle";
     protected override string? AttackClip => "Attack";
     protected override Vector2 BodyDimensions => new(350,420);
-    public override int MinInitialHp => ScaleHp(480);
+    public override int MinInitialHp => ScaleHp(560);
     private int ReverbDamage => ScaleDamage(9);
     private int SlamDamage => ScaleDamage(32);
     public override async Task AfterAddedToRoom()
@@ -192,7 +205,7 @@ public sealed class Act4Donu : ClassicEncoreBoss
     protected override string IdleClip => "Idle";
     protected override string? AttackClip => "Attack_1";
     protected override Vector2 BodyDimensions => new(290,340);
-    public override int MinInitialHp => ScaleHp(290);
+    public override int MinInitialHp => ScaleHp(350);
     private int BeamDamage => ScaleDamage(13);
     public override async Task AfterAddedToRoom()
     {
@@ -225,7 +238,7 @@ public sealed class Act4Deca : ClassicEncoreBoss
     protected override string IdleClip => "Idle";
     protected override string? AttackClip => "Attack_1";
     protected override Vector2 BodyDimensions => new(290,340);
-    public override int MinInitialHp => ScaleHp(290);
+    public override int MinInitialHp => ScaleHp(350);
     private int BeamDamage => ScaleDamage(13);
     public override async Task AfterAddedToRoom()
     {

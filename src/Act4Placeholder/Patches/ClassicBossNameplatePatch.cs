@@ -27,9 +27,9 @@ internal static class ClassicBossNameplatePatch
         if (readable != ____nameplateLabel.Text)
             ____nameplateLabel.SetTextAutoSize(readable);
 
-        if (monster is Act4Collector && ____nameplateContainer != null && !____nameplateContainer.HasMeta("act4_nameplate_offset"))
+        if (monster is Act4Collector or ClassicEncoreBoss && ____nameplateContainer != null && !____nameplateContainer.HasMeta("act4_nameplate_offset"))
         {
-            ____nameplateContainer.Position += new Vector2(0, 16);
+            ____nameplateContainer.Position += new Vector2(0, monster is ClassicEncoreBoss ? 34 : 16);
             ____nameplateContainer.SetMeta("act4_nameplate_offset", true);
         }
     }

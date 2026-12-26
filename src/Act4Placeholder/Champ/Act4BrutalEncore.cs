@@ -29,7 +29,7 @@ using MegaCrit.Sts2.Core.GameActions;
 
 namespace Act4Placeholder;
 
-// A Brutal midboss is held at ten percent HP until the current action finishes.
+// A Brutal midboss is held at ten percent HP until the current side turn ends.
 // The Architect then executes it and calls in an Act 3 boss in the same room.
 internal sealed class Act4BrutalEncorePower : PowerModel
 {
@@ -89,22 +89,9 @@ internal sealed class Act4BrutalEncorePower : PowerModel
         await Intervene();
     }
 
-    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
-    {
-        await base.AfterCardPlayed(context, play);
-        if (_pending && play.Card.Owner?.Creature.Side == CombatSide.Player)
-            await Intervene();
-    }
-
     public override async Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
     {
         await base.AfterSideTurnEnd(context, side, participants);
-        if (_pending) await Intervene();
-    }
-
-    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> creatures, ICombatState combatState)
-    {
-        await base.AfterSideTurnStart(side, creatures, combatState);
         if (_pending) await Intervene();
     }
 
@@ -208,7 +195,7 @@ internal sealed class Act4BrutalEncorePower : PowerModel
         foreach (var minion in combat.Enemies.Where(enemy => enemy.IsAlive && enemy.Monster is Act4TorchHead or Act4BronzeOrb).ToArray())
             await CreatureCmd.Kill(minion, false);
         foreach (var player in combat.PlayerCreatures.Where(p => p.IsAlive))
-            await CreatureCmd.Heal(player, Math.Max(1m, Math.Ceiling(player.MaxHp * .20m)), true);
+            await CreatureCmd.Heal(player, Math.Max(1m, Math.Ceiling(player.MaxHp * .50m)), true);
     }
 
     private async Task TransitionStage(bool finishMidboss)

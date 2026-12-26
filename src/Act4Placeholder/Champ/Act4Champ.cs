@@ -119,8 +119,9 @@ public sealed class Act4Champ : MonsterModel
     {
         var slash=new MoveState("HEAVY_SLASH",Slash,new SingleAttackIntent(()=>SlashDamage));
         var slap=new MoveState("FACE_SLAP",Slap,new SingleAttackIntent(()=>SlapDamage),new DebuffIntent());
-        var stance=new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent());
+        var stance=new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent(),new DebuffIntent());
         var gloat=new MoveState("GLOAT",Gloat,new BuffIntent());
+        // Keep the legacy state so a save made while Taunt was queued can resume.
         var taunt=new MoveState("TAUNT",Taunt,new DebuffIntent());
         var anger = new MoveState("ANGER", Anger, new SingleAttackIntent(() => SlashDamage), new BuffIntent(), new DefendIntent());
         var execute=new MoveState("EXECUTE",Execute,new DynamicMultiAttackIntent(()=>ExecuteDamage,()=>2));
@@ -130,7 +131,6 @@ public sealed class Act4Champ : MonsterModel
         var choose=new ConditionalBranchState("CHOOSE");
         choose.AddState(anger,()=>!_enraged && IsAngerThreshold(Creature.CurrentHp, Creature.MaxHp));
         choose.AddState(execute,()=>_enraged && _cycle%3==0);
-        choose.AddState(taunt,()=>_cycle>0 && _cycle%4==3);
         choose.AddState(slap,()=>_enraged ? _cycle%3==2 : _cycle%5==1);
         choose.AddState(stance,()=>!_enraged && _stances<2 && _cycle%5==2);
         choose.AddState(gloat,()=>!_enraged && _cycle%5==4);
@@ -161,6 +161,11 @@ public sealed class Act4Champ : MonsterModel
     private async Task Taunt(IReadOnlyList<Creature> targets)
     {
         _cycle++;
+        await ApplyTauntDebuffs(targets);
+    }
+
+    private async Task ApplyTauntDebuffs(IReadOnlyList<Creature> targets)
+    {
         VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_gaze");
         foreach (var target in targets)
         {
@@ -169,11 +174,12 @@ public sealed class Act4Champ : MonsterModel
             await PowerCmd.Apply<VulnerablePower>(context, target, 2, Creature, null);
         }
     }
-    private async Task Stance(IReadOnlyList<Creature> _)
+    private async Task Stance(IReadOnlyList<Creature> targets)
     {
         _stances++;_cycle++;
         await CreatureCmd.GainBlock(Creature,Blitz?12:15,ValueProp.Unpowered,null);
         await PowerCmd.Apply<PlatingPower>(new BlockingPlayerChoiceContext(),Creature,Blitz?3:5,Creature,null);
+        await ApplyTauntDebuffs(targets);
     }
     private async Task Gloat(IReadOnlyList<Creature> _)
     {
