@@ -2,6 +2,15 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.120
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- The host's Act 4 choice now starts the co-op transition after the shared event finishes resolving, even when a teammate is on a different Architect dialogue page.
+- Prevented duplicate Act 4 transitions and stale ready signals after leaving a run.
+- Restored the previous act list if Act 4 room generation fails, and cleared pending transition state on errors.
+- Updated the co-op waiting text to include the option to stop after Act 3.
+
 ## 0.3.119
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using HarmonyLib;
@@ -146,51 +147,75 @@ internal static class EventModelSetEventStatePatch
 	private static readonly Action<EventModel, LocString> FinishEvent =
 		AccessTools.MethodDelegate<Action<EventModel, LocString>>(
 			AccessTools.Method(typeof(EventModel), "SetEventFinished", new[] { typeof(LocString) }));
+	private sealed class TransitionGate { internal int State; }
+	private static readonly ConditionalWeakTable<RunState, TransitionGate> TransitionGates = new();
 
 	internal static bool FinishArchitectChoice(TheArchitect architect, IEnumerable<EventModel> events)
 	{
 		if (architect.IsFinished) return false;
-		// The base event can start on different dialogue pages for different players.
-		// A shared difficulty vote may therefore have no matching option on one
-		// player's copy. Close every copy together when the final vote resolves.
-		foreach (TheArchitect copy in events.OfType<TheArchitect>())
-			if (!copy.IsFinished) FinishEvent(copy, copy.Description!);
-		return events.All(e => e.IsFinished);
+		return FinishArchitectCopies(events, architect);
 	}
 
-	private static async Task ProceedToAct4PlaceholderAsync(TheArchitect architect, bool brutal)
+	private static bool FinishArchitectCopies(IEnumerable<EventModel>? events, TheArchitect? selected)
 	{
-		if (((EventModel)architect).Owner == null)
+		// Snapshot once: SetEventFinished raises events and can change the synchronizer.
+		TheArchitect[] copies = (events ?? Array.Empty<EventModel>()).OfType<TheArchitect>()
+			.Concat(selected == null ? Array.Empty<TheArchitect>() : new[] { selected }).Distinct().ToArray();
+		if (copies.Length == 0) return false;
+		foreach (TheArchitect copy in copies)
+			if (!copy.IsFinished) FinishEvent(copy, copy.Description!);
+		return copies.All(copy => copy.IsFinished);
+	}
+
+	private static Task ProceedToAct4PlaceholderAsync(TheArchitect architect, bool brutal)
+	{
+		RunState? runState = architect.Owner?.RunState as RunState;
+		// A shared choice invokes each event option while the synchronizer is still
+		// iterating player copies. Its postfix starts Act 4 after that iteration ends.
+		if (runState != null && runState.Players.Count > 1) return Task.CompletedTask;
+		return BeginArchitectTransitionAsync(runState, brutal, architect);
+	}
+
+	// The shared vote reaches every peer even if a player's event copy has no
+	// matching option callback. The gate makes this fallback and normal callbacks
+	// converge on one transition and one ready signal per run.
+	internal static Task CompleteSharedArchitectChoiceAsync(RunState runState, bool brutal)
+	{
+		return BeginArchitectTransitionAsync(runState, brutal, null);
+	}
+
+	private static async Task BeginArchitectTransitionAsync(RunState? runState, bool brutal, TheArchitect? selected)
+	{
+		RunManager? manager = RunManager.Instance;
+		if (runState == null || manager == null || runState.CurrentActIndex != 2) return;
+		TransitionGate gate = TransitionGates.GetValue(runState, _ => new TransitionGate());
+		if (Interlocked.CompareExchange(ref gate.State, 1, 0) != 0) return;
+		try
 		{
-			return;
-		}
-		RunState? runState = ((EventModel)architect).Owner.RunState as RunState;
-		if (runState == null || RunManager.Instance == null)
-		{
-			return;
-		}
-		if (architect.IsFinished) return;
-		bool ready = FinishArchitectChoice(architect, RunManager.Instance.EventSynchronizer.Events);
-		// Finishing refreshes the room with a Proceed button. This choice
-		// already advances automatically, including during the Blitz banner.
-		if (LocalContext.IsMe(architect.Owner)) NEventRoom.Instance?.Layout?.ClearOptions();
-		if (!ready) return;
-		if (ModSupport.Act4TransitionPending || runState.Acts.Count > 3)
-		{
-			Log.Info("[Act4Placeholder] ProceedToAct4PlaceholderAsync: skipping duplicate event option fire (transition already in progress or complete)", 2);
-			return;
-		}
-		await ShowProceedSpeechAsync();
-		await ModSupport.ProceedToAct4Async(runState, brutal);
-		if (((IReadOnlyCollection<Player>)runState.Players).Count > 1)
-		{
-			NCombatRoom? instance = NCombatRoom.Instance;
-			if (instance != null)
+			if (!FinishArchitectCopies(manager.EventSynchronizer.Events, selected))
+				throw new InvalidOperationException("The shared Architect choice has no event copies.");
+			if (selected?.Owner != null && LocalContext.IsMe(selected.Owner))
+				NEventRoom.Instance?.Layout?.ClearOptions();
+			if (runState.Acts.Count <= 3)
 			{
-				instance.SetWaitingForOtherPlayersOverlayVisible(true);
+				try { await ShowProceedSpeechAsync(); }
+				catch (Exception ex) { Act4Logger.Warn($"Architect speech skipped: {ex.Message}"); }
+				await ModSupport.ProceedToAct4Async(runState, brutal);
 			}
+			if (!ReferenceEquals(manager, RunManager.Instance) ||
+				!ReferenceEquals(runState, manager.DebugOnlyGetState()) || runState.CurrentActIndex != 2)
+				return;
+			ModSupport.EnsureAct4ArchitectBossConfigured(runState, 3);
+			if (((IReadOnlyCollection<Player>)runState.Players).Count > 1)
+				NCombatRoom.Instance?.SetWaitingForOtherPlayersOverlayVisible(true);
+			manager.ActChangeSynchronizer.SetLocalPlayerReady();
+			Volatile.Write(ref gate.State, 2);
 		}
-		RunManager.Instance.ActChangeSynchronizer.SetLocalPlayerReady();
+		catch (Exception ex)
+		{
+			Volatile.Write(ref gate.State, 0);
+			Log.Error($"[Act4Placeholder] Architect Act 4 transition failed: {ex}");
+		}
 	}
 
 	private static async Task ShowProceedSpeechAsync()

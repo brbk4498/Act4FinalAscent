@@ -2793,13 +2793,22 @@ internal static class ModSupport
 			ActModel val = ((ActModel)ModelDb.Act<Glory>()).ToMutable();
 			val.SetSecondBossEncounter((EncounterModel?)null);
 			val.SetBossEncounter(ModelDb.Encounter<Act4ArchitectBossEncounter>());
-			List<ActModel> val2 = runState.Acts.ToList();
+			ActModel[] originalActs = runState.Acts.ToArray();
+			List<ActModel> val2 = originalActs.ToList();
 			val2.Add(val);
-			RunStateActsField.SetValue((object)runState, (object)val2.ToArray());
-			val.GenerateRooms(runState);
-			val.SetSecondBossEncounter(null);
-			val.SetBossEncounter(ModelDb.Encounter<Act4ArchitectBossEncounter>());
-			EnsureAct4AncientIsNotRecentRepeat(runState, val);
+			try
+			{
+				RunStateActsField.SetValue((object)runState, (object)val2.ToArray());
+				val.GenerateRooms(runState);
+				val.SetSecondBossEncounter(null);
+				val.SetBossEncounter(ModelDb.Encounter<Act4ArchitectBossEncounter>());
+				EnsureAct4AncientIsNotRecentRepeat(runState, val);
+			}
+			catch
+			{
+				RunStateActsField.SetValue((object)runState, originalActs);
+				throw;
+			}
 		}
 	}
 
@@ -2942,14 +2951,17 @@ internal static class ModSupport
 		// Set flag BEFORE any await - RunManagerEnterNextActPatch will check this to
 		// force AppendAct4Placeholder if MoveToNextAct fires before our async path completes.
 		Act4TransitionPending = true;
-		ClearAct4BossVictory(runState);
-		SetAct4Brutal(runState, brutal);
-		SaveAct3SnapshotFromRunState(runState);
-		GrantAscensionForAct4Transition(runState);
-		await ShowAct4EnterTextAsync(runState);
-		AppendAct4Placeholder(runState);
-		Act4TransitionPending = false;
-		EnsureAct4ArchitectBossConfigured(runState, 3);
+		try
+		{
+			ClearAct4BossVictory(runState);
+			SetAct4Brutal(runState, brutal);
+			SaveAct3SnapshotFromRunState(runState);
+			await ShowAct4EnterTextAsync(runState);
+			AppendAct4Placeholder(runState);
+			EnsureAct4ArchitectBossConfigured(runState, 3);
+			GrantAscensionForAct4Transition(runState);
+		}
+		finally { Act4TransitionPending = false; }
 	}
 
 	internal static bool IsBrutalAct4(RunState? runState)

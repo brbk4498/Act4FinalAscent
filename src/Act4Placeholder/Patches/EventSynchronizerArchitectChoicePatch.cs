@@ -6,6 +6,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.Models;
@@ -23,11 +24,18 @@ internal static class EventSynchronizerArchitectChoicePatch
 	private const string NormalAct4OptionKey = "ACT4_PLACEHOLDER.ACT4_OPTION.NORMAL";
 
 	private const string BrutalAct4OptionKey = "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL";
+	private static readonly System.Reflection.MethodInfo? ResolveSharedChoice =
+		AccessTools.Method(typeof(EventSynchronizer), "ChooseOptionForSharedEvent");
+	internal static bool CanResolveHostChoice => ResolveSharedChoice != null &&
+		AccessTools.Field(typeof(EventSynchronizer), "_playerVotes") != null &&
+		AccessTools.Field(typeof(EventSynchronizer), "_netService") != null &&
+		AccessTools.Field(typeof(EventSynchronizer), "_playerCollection") != null &&
+		AccessTools.Field(typeof(EventSynchronizer), "_messageBuffer") != null;
 
 	private static bool Prefix(EventSynchronizer __instance)
 	{
 		EventModel canonicalEvent = Traverse.Create((object)__instance).Field<EventModel>("_canonicalEvent").Value;
-		if (canonicalEvent is not TheArchitect)
+		if (canonicalEvent is not TheArchitect || !CanResolveHostChoice)
 		{
 			return true;
 		}
@@ -77,7 +85,7 @@ internal static class EventSynchronizerArchitectChoicePatch
 			pageIndex = pageIndex,
 			location = messageBuffer.CurrentLocation
 		});
-		AccessTools.Method(typeof(EventSynchronizer), "ChooseOptionForSharedEvent")?.Invoke(__instance, new object[1] { chosenOption });
+		ResolveSharedChoice!.Invoke(__instance, new object[1] { chosenOption });
 		return false;
 	}
 }
@@ -85,8 +93,9 @@ internal static class EventSynchronizerArchitectChoicePatch
 [HarmonyPatch(typeof(EventSynchronizer), "ChooseOptionForSharedEvent")]
 internal static class EventSynchronizerArchitectChoiceResolutionPatch
 {
-	private static void Prefix(EventSynchronizer __instance, uint optionIndex)
+	private static void Prefix(EventSynchronizer __instance, uint optionIndex, out bool __state)
 	{
+		__state = false;
 		EventModel canonicalEvent = Traverse.Create((object)__instance).Field<EventModel>("_canonicalEvent").Value;
 		if (canonicalEvent is not TheArchitect)
 		{
@@ -99,7 +108,25 @@ internal static class EventSynchronizerArchitectChoiceResolutionPatch
 			return;
 		}
 
-		ModSupport.TryApplyArchitectDifficultyChoice(runState, optionIndex, "shared-choice");
+		__state = ModSupport.TryApplyArchitectDifficultyChoice(runState, optionIndex, "shared-choice");
+		if (__state || optionIndex > int.MaxValue) return;
+		// A rejoining client may have missed the static option-index recording.
+		// Recognize the actual option key on any current Architect copy instead.
+		string? key = __instance.Events.OfType<TheArchitect>()
+			.Select(e => e.CurrentOptions.ElementAtOrDefault((int)optionIndex)?.TextKey)
+			.FirstOrDefault(text => text is "ACT4_PLACEHOLDER.ACT4_OPTION.NORMAL" or "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL");
+		if (key == null) return;
+		ModSupport.SetAct4Brutal(runState, key == "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL");
+		__state = true;
+	}
+
+	private static void Postfix(bool __state)
+	{
+		if (!__state) return;
+		RunState? runState = RunManager.Instance?.DebugOnlyGetState();
+		if (runState == null || runState.CurrentActIndex != 2) return;
+		_ = TaskHelper.RunSafely(EventModelSetEventStatePatch.CompleteSharedArchitectChoiceAsync(
+			runState, ModSupport.IsBrutalAct4(runState)));
 	}
 }
 

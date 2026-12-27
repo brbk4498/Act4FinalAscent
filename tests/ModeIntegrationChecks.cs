@@ -461,17 +461,26 @@ internal static class ModeIntegrationChecks
  }
  static void CheckArchitectChoice(Assembly mod)
  {
+  Check(AccessTools.Method(typeof(MegaCrit.Sts2.Core.Multiplayer.Game.EventSynchronizer),
+   "ChooseOptionForSharedEvent")?.ReturnType == typeof(void),
+   "Shared Architect choice finishes synchronously before the Act 4 transition postfix");
+  var sharedPatch = new HarmonyLib.Harmony("act4.audit.architect-shared-choice");
+  try {
+   sharedPatch.CreateClassProcessor(mod.GetType("Act4Placeholder.EventSynchronizerArchitectChoiceResolutionPatch")!).Patch();
+   Check(true, "Architect shared-choice prefix and postfix bind to the installed game");
+  } finally { sharedPatch.UnpatchAll("act4.audit.architect-shared-choice"); }
   var finish = mod.GetType("Act4Placeholder.EventModelSetEventStatePatch")!
    .GetMethod("FinishArchitectChoice", BindingFlags.NonPublic | BindingFlags.Static)!
    .CreateDelegate<Func<MegaCrit.Sts2.Core.Models.Events.TheArchitect, IEnumerable<EventModel>, bool>>();
   var description = new MegaCrit.Sts2.Core.Localization.LocString("ancients", "PROCEED.description");
   var cleanup = AccessTools.Field(typeof(EventModel), "_cleanupCalled");
-  MegaCrit.Sts2.Core.Models.Events.TheArchitect CreatePage()
+  MegaCrit.Sts2.Core.Models.Events.TheArchitect CreatePage(bool hasOption = true)
   {
     var page = (MegaCrit.Sts2.Core.Models.Events.TheArchitect)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Models.Events.TheArchitect));
     AccessTools.PropertySetter(typeof(AbstractModel), "IsMutable").Invoke(page, new object[] { true });
     var choice = (MegaCrit.Sts2.Core.Events.EventOption)RuntimeHelpers.GetUninitializedObject(typeof(MegaCrit.Sts2.Core.Events.EventOption));
-    AccessTools.Method(typeof(EventModel), "SetEventState").Invoke(page, new object[] { description, new[] { choice } });
+    AccessTools.Method(typeof(EventModel), "SetEventState").Invoke(page, new object[] { description,
+     hasOption ? new[] { choice } : Array.Empty<MegaCrit.Sts2.Core.Events.EventOption>() });
     return page;
   }
   foreach (int count in new[] { 1, 2, 3, 4 })
@@ -494,6 +503,12 @@ internal static class ModeIntegrationChecks
     Check(finish(copies[0], copies), $"Already finished teammates do not block Act 4 ({count} players)");
    }
   }
+  var mismatchedPages = new[] { CreatePage(false), CreatePage(), CreatePage(false) };
+  Check(finish(mismatchedPages[1], mismatchedPages) && mismatchedPages.All(page => page.IsFinished),
+   "Architect shared choice closes teammates on different dialogue pages");
+  var missingFromSynchronizer = CreatePage();
+  Check(finish(missingFromSynchronizer, Array.Empty<EventModel>()) && missingFromSynchronizer.IsFinished,
+   "Architect choice closes its caller when the synchronizer list is temporarily empty");
  }
 
  static void Run(string modPath)

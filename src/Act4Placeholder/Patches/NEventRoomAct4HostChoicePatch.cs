@@ -15,6 +15,8 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Events;
+using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -89,9 +91,9 @@ internal static class NEventRoomAct4HostChoicePatch
 			return false;
 		}
 		RunState? runState = eventModel.Owner?.RunState as RunState ?? RunManager.Instance?.DebugOnlyGetState();
-		if (runState == null
+		if (runState == null || !EventSynchronizerArchitectChoicePatch.CanResolveHostChoice
 			|| ((IReadOnlyCollection<Player>)runState.Players).Count <= 1
-			|| ModSupport.IsLocalPlayerHost(runState)
+			|| RunManager.Instance?.NetService.Type != NetGameType.Client
 			|| runState.CurrentActIndex != 2
 			|| ((IReadOnlyCollection<ActModel>)runState.Acts).Count > 3)
 		{
@@ -107,7 +109,7 @@ internal static class NEventRoomAct4HostChoicePatch
 
 	private static EventOption CreateWaitingForHostOption(EventModel eventModel)
 	{
-		return new EventOption(eventModel, null, PlainText(ModLoc.T("Waiting for host", "等待房主")), PlainText(ModLoc.T("Only the host can choose Normal or Brutal Act 4.", "只有房主可以选择普通或残酷第四幕。")), WaitingForHostTextKey, Array.Empty<IHoverTip>()).ThatWontSaveToChoiceHistory();
+		return new EventOption(eventModel, null, PlainText(ModLoc.T("Waiting for host", "等待房主")), PlainText(ModLoc.T("The host chooses whether to stop, enter Normal Act 4, or enter Brutal Act 4.", "房主将决定结束旅程、进入普通第四幕，或进入残酷第四幕。")), WaitingForHostTextKey, Array.Empty<IHoverTip>()).ThatWontSaveToChoiceHistory();
 	}
 
 	private static LocString PlainText(string text)
