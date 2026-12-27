@@ -150,9 +150,11 @@ internal static class EventModelSetEventStatePatch
 	internal static bool FinishArchitectChoice(TheArchitect architect, IEnumerable<EventModel> events)
 	{
 		if (architect.IsFinished) return false;
-		FinishEvent(architect, architect.Description!);
-		// The shared choice runs once per player on each peer. Only the last
-		// unfinished copy starts the transition, regardless of callback order.
+		// The base event can start on different dialogue pages for different players.
+		// A shared difficulty vote may therefore have no matching option on one
+		// player's copy. Close every copy together when the final vote resolves.
+		foreach (TheArchitect copy in events.OfType<TheArchitect>())
+			if (!copy.IsFinished) FinishEvent(copy, copy.Description!);
 		return events.All(e => e.IsFinished);
 	}
 

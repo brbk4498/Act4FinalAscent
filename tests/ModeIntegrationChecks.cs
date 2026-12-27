@@ -479,13 +479,13 @@ internal static class ModeIntegrationChecks
    var copies = Enumerable.Range(0, count).Select(_ => CreatePage()).ToArray();
    int changes = 0;
    foreach (var page in copies) page.StateChanged += _ => changes++;
-   foreach (var page in copies.AsEnumerable().Reverse())
-   {
-    bool ready = finish(page, copies);
-    Check(ready == (changes == count) && page.IsFinished && page.CurrentOptions.Count == 0 && (bool)cleanup.GetValue(page)!,
-     $"Architect closes each copy and advances only on the last choice ({count} players, {changes} finished)");
+   // One co-op player may still be on another dialogue page when the host
+   // chooses the final difficulty option. Their copy has no matching callback.
+   bool ready = finish(copies[^1], copies);
+   Check(ready && changes == count && copies.All(page => page.IsFinished && page.CurrentOptions.Count == 0 && (bool)cleanup.GetValue(page)!),
+    $"Architect final choice closes every player copy at once ({count} players)");
+   foreach (var page in copies)
     Check(!finish(page, copies), "A repeated Architect choice cannot send a second ready vote");
-   }
    Check(changes == count, $"Architect publishes one final state per player ({count} players)");
    if (count > 1)
    {
