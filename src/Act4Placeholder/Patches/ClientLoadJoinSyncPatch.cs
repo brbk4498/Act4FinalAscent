@@ -70,15 +70,46 @@ internal static class ClientLoadJoinResponseMessageSerializePatch
 [HarmonyPatch(typeof(ClientLoadJoinResponseMessage), nameof(ClientLoadJoinResponseMessage.Deserialize))]
 internal static class ClientLoadJoinResponseMessageDeserializePatch
 {
+	private const int MaxExtensionSearchBits = 8192;
+	private static readonly System.Reflection.PropertyInfo BitPositionProperty = typeof(PacketReader).GetProperty(nameof(PacketReader.BitPosition))!;
+
 	internal static bool HasAct4Trailer(PacketReader reader)
 	{
-		if (reader.Buffer == null || reader.Buffer.Length * 8 - reader.BitPosition < 16) return false;
+		return reader.Buffer != null && HasMarkerAt(reader.Buffer, reader.BitPosition);
+	}
+
+	private static bool HasMarkerAt(byte[] buffer, int position)
+	{
+		if (position < 0 || buffer.Length * 8 - position < 16) return false;
 		uint marker = 0;
 		for (int i = 0; i < 16; i++) {
-			int bit = reader.BitPosition + i;
-			marker |= (uint)((reader.Buffer[bit / 8] >> (bit % 8)) & 1) << i;
+			int bit = position + i;
+			marker |= (uint)((buffer[bit / 8] >> (bit % 8)) & 1) << i;
 		}
 		return marker == 0xA4C4;
+	}
+	// Other mods may append their own state before our postfix runs. Search only
+	// the extension region, and restore the reader position when ours is absent.
+	internal static bool SeekAct4Trailer(PacketReader reader)
+	{
+		int original = reader.BitPosition;
+		if (reader.Buffer == null) return false;
+		if (HasAct4Trailer(reader)) return true;
+		int limit = System.Math.Min(reader.Buffer.Length * 8 - 25, original + MaxExtensionSearchBits);
+		for (int position = original + 1; position <= limit; position++)
+		{
+			if (!HasMarkerAt(reader.Buffer, position)) continue;
+			int countBit = position + 17;
+			int count = 0;
+			for (int bit = 0; bit < 8; bit++)
+				count |= ((reader.Buffer[(countBit + bit) / 8] >> ((countBit + bit) % 8)) & 1) << bit;
+			if (count <= 32 && reader.Buffer.Length * 8 - position >= 25 + count * 64)
+			{
+				BitPositionProperty.SetValue(reader, position);
+				return true;
+			}
+		}
+		return false;
 	}
 	private static void RequireBits(PacketReader reader, int count)
 	{
@@ -90,7 +121,12 @@ internal static class ClientLoadJoinResponseMessageDeserializePatch
 		try
 		{
 			// Do not consume another mod's trailer when our marker is absent.
-			if (!HasAct4Trailer(reader)) return;
+			if (!SeekAct4Trailer(reader))
+			{
+				if (ModSupport.IsFinalAscentSave(__instance.serializableRun))
+					Log.Warn("[Act4Placeholder][JoinSync] Act 4 reconnect state was not found; local fallback may differ from the host.", 1);
+				return;
+			}
 			RequireBits(reader, 25);
 			reader.ReadUShort();
 			bool isBrutal = reader.ReadBool();

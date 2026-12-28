@@ -154,8 +154,12 @@ public sealed class Act4TimeEater : ClassicEncoreBoss
     {
         var reverb=new MoveState("REVERBERATE",async _=>{_turn++;await Strike(ReverbDamage,3);},new DynamicMultiAttackIntent(()=>ReverbDamage,()=>3));
         var slam=new MoveState("HEAD_SLAM",HeadSlam,new SingleAttackIntent(()=>SlamDamage),new DebuffIntent());
-        var ripple=new MoveState("RIPPLE",Ripple,new DefendIntent(),new DebuffIntent());
-        var haste=new MoveState("HASTE",Haste,new DefendIntent(),new BuffIntent());
+        var ripple=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("RIPPLE",Ripple,new DefendIntent(),new DebuffIntent(),new SingleAttackIntent(()=>ReverbDamage))
+            : new MoveState("RIPPLE",Ripple,new DefendIntent(),new DebuffIntent());
+        var haste=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("HASTE",Haste,new DefendIntent(),new BuffIntent(),new SingleAttackIntent(()=>ReverbDamage))
+            : new MoveState("HASTE",Haste,new DefendIntent(),new BuffIntent());
         var choose=new ConditionalBranchState("CHOOSE");
         choose.AddState(haste,()=>!_hasted && Creature.CurrentHp<=Creature.MaxHp/2);
         choose.AddState(ripple,()=>_turn%3==2);
@@ -171,6 +175,7 @@ public sealed class Act4TimeEater : ClassicEncoreBoss
         await CreatureCmd.GainBlock(Creature,20,ValueProp.Unpowered,null);
         await VulnerableAll(1);
         await WeakAll(1);
+        if (ClassicMidbossTuning.IsVeteranBrutal) await Strike(ReverbDamage);
     }
     private async Task HeadSlam(IReadOnlyList<Creature> _)
     {
@@ -195,6 +200,7 @@ public sealed class Act4TimeEater : ClassicEncoreBoss
             healing = Math.Min(healing, Math.Ceiling(Creature.MaxHp * 0.10m));
         if (healing > 0m)
             await CreatureCmd.Heal(Creature, healing, true);
+        if (ClassicMidbossTuning.IsVeteranBrutal) await Strike(ReverbDamage);
     }
 }
 
@@ -215,7 +221,9 @@ public sealed class Act4Donu : ClassicEncoreBoss
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var beam=new MoveState("BEAM",async _=>{_turn++;ClassicBossVfx.Flash(Creature,"attack-fire.png");await Strike(BeamDamage,2,"vfx/vfx_attack_lightning");},new DynamicMultiAttackIntent(()=>BeamDamage,()=>2));
-        var circle=new MoveState("CIRCLE_OF_PROTECTION",Circle,new BuffIntent());
+        var circle=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("CIRCLE_OF_PROTECTION",Circle,new BuffIntent(),new SingleAttackIntent(()=>BeamDamage))
+            : new MoveState("CIRCLE_OF_PROTECTION",Circle,new BuffIntent());
         var choose=new ConditionalBranchState("CHOOSE");
         choose.AddState(circle,()=>_turn%2==0);
         choose.AddState(beam,()=>true);
@@ -228,6 +236,7 @@ public sealed class Act4Donu : ClassicEncoreBoss
         ClassicBossVfx.Flash(Creature,"attack-shield.png",1.5f);
         foreach(var ally in CombatState.Enemies.Where(c=>c.IsAlive && c.Monster is Act4Donu or Act4Deca))
             await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),ally,ClassicMidbossTuning.LighterSupport ? 1 : 2,Creature,null);
+        if (ClassicMidbossTuning.IsVeteranBrutal) await Strike(BeamDamage,1,"vfx/vfx_attack_lightning");
     }
 }
 
@@ -248,7 +257,9 @@ public sealed class Act4Deca : ClassicEncoreBoss
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var beam=new MoveState("BEAM",Beam,new DynamicMultiAttackIntent(()=>BeamDamage,()=>2),new DebuffIntent());
-        var square=new MoveState("SQUARE_OF_PROTECTION",Square,new DefendIntent());
+        var square=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("SQUARE_OF_PROTECTION",Square,new DefendIntent(),new SingleAttackIntent(()=>BeamDamage))
+            : new MoveState("SQUARE_OF_PROTECTION",Square,new DefendIntent());
         var choose=new ConditionalBranchState("CHOOSE");
         choose.AddState(beam,()=>_turn%2==0);
         choose.AddState(square,()=>true);
@@ -268,6 +279,7 @@ public sealed class Act4Deca : ClassicEncoreBoss
         ClassicBossVfx.Flash(Creature,"attack-shield.png",1.5f);
         foreach(var ally in CombatState.Enemies.Where(c=>c.IsAlive && c.Monster is Act4Donu or Act4Deca))
             await CreatureCmd.GainBlock(ally,18,ValueProp.Unpowered,null);
+        if (ClassicMidbossTuning.IsVeteranBrutal) await Strike(BeamDamage,1,"vfx/vfx_attack_lightning");
     }
 }
 

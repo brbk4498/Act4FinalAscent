@@ -27,6 +27,9 @@ internal static class EventSynchronizerArchitectChoicePatch
 	private static readonly System.Reflection.MethodInfo? ResolveSharedChoice =
 		AccessTools.Method(typeof(EventSynchronizer), "ChooseOptionForSharedEvent");
 	internal static bool CanResolveHostChoice => ResolveSharedChoice != null &&
+		ResolveSharedChoice.ReturnType == typeof(void) &&
+		ResolveSharedChoice.GetParameters() is { Length: 1 } parameters &&
+		parameters[0].ParameterType == typeof(uint) &&
 		AccessTools.Field(typeof(EventSynchronizer), "_playerVotes") != null &&
 		AccessTools.Field(typeof(EventSynchronizer), "_netService") != null &&
 		AccessTools.Field(typeof(EventSynchronizer), "_playerCollection") != null &&
@@ -72,6 +75,11 @@ internal static class EventSynchronizerArchitectChoicePatch
 			return true;
 		}
 		int hostSlotIndex = playerCollection.GetPlayerSlotIndex(hostPlayer);
+		if (hostSlotIndex < 0 || hostSlotIndex >= playerVotes.Count)
+		{
+			Act4Logger.Warn($"Architect host vote slot is invalid: slot={hostSlotIndex} votes={playerVotes.Count}");
+			return true;
+		}
 		uint? hostVote = playerVotes.ElementAtOrDefault(hostSlotIndex);
 		if (!hostVote.HasValue)
 		{

@@ -421,12 +421,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			: (soloHp * (decimal)playerCount * Act4Config.ArchitectMpPerPlayerScaling));
 		RunState? runState = CurrentRunState();
 		if (AscentBalance.IsBlitzAscent(runState)) hp *= AscentBalance.BlitzArchitectHpFactor;
-		if (runState != null && ModSupport.IsBrutalAct4(runState))
+		if (runState != null && AscentBalance.UsesLegacyBrutalCombat(runState))
 		{
 			hp *= ModSupport.GetAct4BrutalHpMultiplierForPlayers(playerCount);
 			hp *= AscentBalance.BrutalArchitectAscensionHpFactor(runState);
 		}
 		else hp *= ModSupport.GetAct4Ascension8HpMultiplier(runState);
+		hp *= AscentBalance.VeteranBossHpFactor(runState);
 		return hp * AscentBalance.EnemyHpFactor(runState);
 	}
 
@@ -481,7 +482,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private int GetSelfArtifactStacks(int baseStacks)
 	{
-		return ModSupport.IsBrutalAct4(GetRunState()) ? Math.Max(1, baseStacks * 4) : Math.Max(1, baseStacks);
+		return AscentBalance.UsesLegacyBrutalCombat(GetRunState()) ? Math.Max(1, baseStacks * 4) : Math.Max(1, baseStacks);
 	}
 
 	/// EN: Keep ambient boss VFX alive across the fight.
@@ -599,11 +600,11 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 	}
 
 	private bool IsBrutalCoOpPhaseTwo =>
-		PhaseNumber == 2 && CurrentPlayerCount() > 1 && ModSupport.IsBrutalAct4(GetRunState());
+		PhaseNumber == 2 && CurrentPlayerCount() > 1 && AscentBalance.UsesLegacyBrutalCombat(GetRunState());
 
 	private bool UsesBrutalCoOpPacing =>
 		CurrentPlayerCount() > 1 && CurrentRunState() is { } runState &&
-		AscentBalance.UsesAscensionTuning(runState) && ModSupport.IsBrutalAct4(runState);
+		AscentBalance.UsesAscensionTuning(runState) && AscentBalance.UsesLegacyBrutalCombat(runState);
 
 	private decimal ArchitectPhasePacingFactor(int phase) =>
 		AscentBalance.ArchitectCoOpHpFactor(CurrentPlayerCount(), phase, UsesBrutalCoOpPacing);
@@ -1076,7 +1077,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// and the capped Brutal ascension bonus here.
 		RunState? runState = CurrentRunState();
 		targetHp = (int)Math.Ceiling(targetHp * ModSupport.GetAct4Ascension8HpMultiplier(runState));
-		if (runState != null && ModSupport.IsBrutalAct4(runState))
+		if (runState != null && AscentBalance.UsesLegacyBrutalCombat(runState))
 		{
 			targetHp = (int)Math.Ceiling(targetHp * AscentBalance.BrutalAscensionHpFactor(runState));
 		}
@@ -1130,7 +1131,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private bool IsBrutalHighPlayerCount()
 	{
-		return CurrentPlayerCount() >= 3 && ModSupport.IsBrutalAct4(GetRunState());
+		return CurrentPlayerCount() >= 3 && AscentBalance.UsesLegacyBrutalCombat(GetRunState());
 	}
 
 	private int GetUpcomingEnemyTurnNumberForNextMoveSelection()
@@ -1586,7 +1587,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 
 	private int GetSummonLinkedThornsAmount()
 	{
-		return ShadowThornsAmount(ModSupport.IsBrutalAct4(GetRunState()));
+		return ShadowThornsAmount(AscentBalance.UsesLegacyBrutalCombat(GetRunState()));
 	}
 	internal static int ShadowThornsAmount(bool brutal) => brutal ? 4 : 3;
 
@@ -1929,7 +1930,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			3 => 60,
 			_ => 80
 		};
-		if (ModSupport.IsBrutalAct4(GetRunState()))
+		if (AscentBalance.UsesLegacyBrutalCombat(GetRunState()))
 		{
 			num += 20;
 		}

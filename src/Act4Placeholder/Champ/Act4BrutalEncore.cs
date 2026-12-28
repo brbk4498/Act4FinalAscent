@@ -194,8 +194,9 @@ internal sealed class Act4BrutalEncorePower : PowerModel
             await CreatureCmd.Kill(Owner, false);
         foreach (var minion in combat.Enemies.Where(enemy => enemy.IsAlive && enemy.Monster is Act4TorchHead or Act4BronzeOrb).ToArray())
             await CreatureCmd.Kill(minion, false);
+        decimal healRatio = ClassicMidbossTuning.IsVeteranBrutal ? Act4Config.VeteranEncoreHealRatio : Act4Config.NormalEncoreHealRatio;
         foreach (var player in combat.PlayerCreatures.Where(p => p.IsAlive))
-            await CreatureCmd.Heal(player, Math.Max(1m, Math.Ceiling(player.MaxHp * .50m)), true);
+            await CreatureCmd.Heal(player, Math.Max(1m, Math.Ceiling(player.MaxHp * healRatio)), true);
     }
 
     private async Task TransitionStage(bool finishMidboss)
@@ -347,7 +348,8 @@ internal sealed class Act4TimeEaterClockPower : PowerModel
         try {
             var queues=manager.ActionQueueSet;
             await Act4ArchitectBoss.WaitForRetaliationQueueAsync(()=>queues.IsEmpty,()=>queues.BecameEmpty());
-            if (!_pendingTurnEnd || Owner.IsDead || !CombatManager.Instance.IsInProgress ||
+            if (!_pendingTurnEnd || Owner.IsDead || !ReferenceEquals(RunManager.Instance,manager) ||
+                !CombatManager.Instance.IsInProgress ||
                 !ReferenceEquals(Owner.CombatState,combat) || combat.CurrentSide != CombatSide.Player) { _queueRequested=false; return; }
             manager.ActionQueueSynchronizer.RequestEnqueue(new Act4TimeWarpEndTurnAction(player));
         } catch (Exception ex) { _queueRequested=false; Act4Logger.Warn($"Time Warp turn-end queue failed: {ex.Message}"); }

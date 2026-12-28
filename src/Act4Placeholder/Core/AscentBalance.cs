@@ -9,6 +9,14 @@ internal static class AscentBalance
 
  internal static bool IsBrutal(RunState? state) => state != null && BrutalRuns.TryGetValue(state, out _);
 
+ // Both Act 4 difficulties use the former Brutal combat baseline. The selected
+ // Brutal flag now identifies the veteran tier and its additional rules.
+ internal static bool UsesLegacyBrutalCombat(RunState? state) =>
+  state != null && UsesAscensionTuning(state);
+
+ internal static decimal VeteranBossHpFactor(RunState? state) =>
+  IsBrutal(state) ? (state!.Players.Count > 1 ? Act4Config.VeteranCoOpBossHpFactor : Act4Config.VeteranSoloBossHpFactor) : 1m;
+
  internal static void SetBrutal(RunState state, bool brutal)
  {
   if (brutal)
@@ -107,5 +115,5 @@ internal static class AscentBalance
 
  internal static decimal HallwayHpFactor(RunState state) =>
   (state.GameMode == GameMode.Blitz ? Act4Config.BlitzHallwayHpFactor : 1m) *
-  (IsBrutal(state) ? BrutalNativeEliteHpFactor(state) : 1m);
+  (UsesLegacyBrutalCombat(state) ? BrutalNativeEliteHpFactor(state) : 1m);
 }

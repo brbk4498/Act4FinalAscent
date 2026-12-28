@@ -33,9 +33,10 @@ internal static class ClassicMidbossTuning
         }
     }
 
-    internal static bool IsBrutal => AscentBalance.IsBrutal(ActiveAscent);
+    internal static bool IsBrutal => AscentBalance.UsesLegacyBrutalCombat(ActiveAscent);
+    internal static bool IsVeteranBrutal => AscentBalance.IsBrutal(ActiveAscent);
     internal static bool UsesLighterSupport(RunState? state) =>
-        state != null && (state.GameMode == GameMode.Blitz || (state.Players.Count > 1 && AscentBalance.IsBrutal(state)));
+        state != null && (state.GameMode == GameMode.Blitz || (state.Players.Count > 1 && AscentBalance.UsesLegacyBrutalCombat(state)));
     internal static bool LighterSupport => UsesLighterSupport(ActiveAscent);
 
     internal static bool IsClassicEnemy(MonsterModel? monster) =>
@@ -49,7 +50,7 @@ internal static class ClassicMidbossTuning
         if (state == null || !AscentBalance.UsesAscensionTuning(state))
             return (int)Math.Ceiling(baseHp * (role == Role.Boss && AscentBalance.IsBrutal(state) ? 1.15m : 1m));
 
-        bool brutal = AscentBalance.IsBrutal(state);
+        bool brutal = AscentBalance.UsesLegacyBrutalCombat(state);
         bool blitz = state.GameMode == GameMode.Blitz;
         bool coOp = state.Players.Count > 1;
         decimal taper = AscentBalance.BrutalAscensionTaper(state);
@@ -63,6 +64,8 @@ internal static class ClassicMidbossTuning
                 - (blitz ? 0.05m : 0m) - 0.05m * taper,
             _ => throw new ArgumentOutOfRangeException(nameof(role))
         };
+        if (role is Role.Boss or Role.FollowUp)
+            factor *= AscentBalance.VeteranBossHpFactor(state);
         return Math.Max(1, (int)Math.Ceiling(baseHp * factor));
     }
 
@@ -70,7 +73,7 @@ internal static class ClassicMidbossTuning
         ScaleAttack(baseDamage, brutalBonus, ActiveAscent);
 
     internal static int ScaleAttack(int baseDamage, int brutalBonus, RunState? state) =>
-        baseDamage + (AscentBalance.IsBrutal(state) ? Math.Max(0, brutalBonus - (UsesLighterSupport(state) ? 1 : 0)) : 0);
+        baseDamage + (AscentBalance.UsesLegacyBrutalCombat(state) ? Math.Max(0, brutalBonus - (UsesLighterSupport(state) ? 1 : 0)) : 0);
 
     internal static decimal BrutalAttackFactor(RunState state, bool followUp)
     {
@@ -137,7 +140,9 @@ public sealed class Act4Collector : ClassicSummoner
         var spawn=new MoveState("SPAWN",Spawn,new SummonIntent(),new SingleAttackIntent(()=>SpawnDamage));
         var fireball=new MoveState("FIREBALL",Fireball,new SingleAttackIntent(()=>Damage));
         var buff=new MoveState("BUFF",Buff,new SingleAttackIntent(()=>SupportDamage),new DefendIntent(),new BuffIntent());
-        var debuff=new MoveState("MEGA_DEBUFF",MegaDebuff,new DebuffIntent());
+        var debuff=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("MEGA_DEBUFF",MegaDebuff,new DebuffIntent(),new SingleAttackIntent(()=>SupportDamage))
+            : new MoveState("MEGA_DEBUFF",MegaDebuff,new DebuffIntent());
         var mark = new MoveState("MARK_TORCH", MarkTorch, new SingleAttackIntent(()=>SupportDamage), new DefendIntent(), new MidbossWarningIntent("ACT4_TORCH_MARK_SETUP"));
         var rally = new MoveState("TORCH_RALLY", TorchRally, new MidbossWarningIntent("ACT4_TORCH_RALLY"));
         var rallyInterrupted = new MoveState("TORCH_RALLY_INTERRUPTED", TorchRally, new StunIntent());
@@ -185,7 +190,11 @@ public sealed class Act4Collector : ClassicSummoner
     public override async Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source, bool prevented, float duration)
     {
         if (!prevented && Creature.IsAlive && creature.Monster is Act4TorchHead)
+        {
             await CreatureCmd.GainBlock(Creature, 8, ValueProp.Unpowered, null);
+            if (ClassicMidbossTuning.IsVeteranBrutal)
+                await PowerCmd.Apply<StrengthPower>(context, Creature, 1, Creature, null);
+        }
 
         if (!prevented && Creature.IsAlive && _markedTorch != null && creature == _markedTorch.Creature &&
             NextMove.Id == "TORCH_RALLY" && MoveStateMachine is { } moves)
@@ -221,6 +230,8 @@ public sealed class Act4Collector : ClassicSummoner
     private async Task MegaDebuff(IReadOnlyList<Creature> targets)
     {
         _turn++;
+        if (ClassicMidbossTuning.IsVeteranBrutal)
+            await Strike(SupportDamage, hitEffect: "vfx/vfx_starry_impact", animate: false);
         ClassicBossVfx.Flash(Creature,"attack-poison.png",1.4f,new Color(.6f,.35f,.8f));
         ClassicBossVfx.Flash(Creature,"combat-stake.png",1.2f,new Color(.8f,.5f,.85f));
         VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_gaze");
@@ -245,11 +256,14 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
     {
         var spawn=new MoveState("SPAWN_ORBS",Spawn,new SummonIntent(),new SingleAttackIntent(()=>FlailDamage),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
         var flail=new MoveState("FLAIL",Flail,new DynamicMultiAttackIntent(()=>FlailDamage,()=>2),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
-        var boost=new MoveState("BOOST",Boost,new DefendIntent(),new BuffIntent(),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
+        var boost=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("BOOST",Boost,new DefendIntent(),new BuffIntent(),new SingleAttackIntent(()=>FlailDamage),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"))
+            : new MoveState("BOOST",Boost,new DefendIntent(),new BuffIntent(),new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
         var hyper=new MoveState("HYPER_BEAM",HyperBeam,new DynamicMultiAttackIntent(()=>HyperDamage,()=>HyperHits),
             new MidbossWarningIntent("ACT4_HYPER_BEAM_CHARGE"));
         var recover=new MoveState("RECOVER",_=>Task.CompletedTask,new StunIntent());
-        spawn.FollowUpState=flail;flail.FollowUpState=boost;boost.FollowUpState=hyper;hyper.FollowUpState=recover;recover.FollowUpState=flail;
+        spawn.FollowUpState=ClassicMidbossTuning.IsVeteranBrutal ? boost : flail;
+        flail.FollowUpState=boost;boost.FollowUpState=hyper;hyper.FollowUpState=recover;recover.FollowUpState=flail;
         return new MonsterMoveStateMachine(new MonsterState[]{spawn,flail,boost,hyper,recover},spawn);
     }
     private async Task Spawn(IReadOnlyList<Creature> _)
@@ -269,7 +283,8 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
         int protectedOrbs = CombatState.Enemies.Count(enemy =>
             enemy.IsAlive && enemy.Monster is Act4BronzeOrb && enemy.HasPower<ArtifactPower>());
         if (protectedOrbs > 0)
-            await PowerCmd.Apply<StrengthPower>(context, Creature, protectedOrbs * ClassicMidbossTuning.OrbStrengthPerSurvivor, Creature, null);
+            await PowerCmd.Apply<StrengthPower>(context, Creature,
+                protectedOrbs * (ClassicMidbossTuning.OrbStrengthPerSurvivor + (ClassicMidbossTuning.IsVeteranBrutal ? 1 : 0)), Creature, null);
     }
 
     private Task Flail(IReadOnlyList<Creature> _)=>Strike(FlailDamage,2);
@@ -294,6 +309,8 @@ public sealed class Act4BronzeAutomaton : ClassicSummoner
         VfxCmd.PlayOnCreatureCenter(Creature, "vfx/vfx_starry_impact");
         await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,IsBlitz?2:3,Creature,null);
         await CreatureCmd.GainBlock(Creature,IsBlitz?8:12,ValueProp.Unpowered,null);
+        if (ClassicMidbossTuning.IsVeteranBrutal)
+            await Strike(FlailDamage, 1);
     }
 }
 public abstract class ClassicMinion : ClassicAnimatedMonster

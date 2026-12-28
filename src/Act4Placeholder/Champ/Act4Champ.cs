@@ -119,8 +119,12 @@ public sealed class Act4Champ : MonsterModel
     {
         var slash=new MoveState("HEAVY_SLASH",Slash,new SingleAttackIntent(()=>SlashDamage));
         var slap=new MoveState("FACE_SLAP",Slap,new SingleAttackIntent(()=>SlapDamage),new DebuffIntent());
-        var stance=new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent(),new DebuffIntent());
-        var gloat=new MoveState("GLOAT",Gloat,new BuffIntent());
+        var stance=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent(),new DebuffIntent(),new SingleAttackIntent(() => SlapDamage))
+            : new MoveState("DEFENSIVE_STANCE",Stance,new DefendIntent(),new BuffIntent(),new DebuffIntent());
+        var gloat=ClassicMidbossTuning.IsVeteranBrutal
+            ? new MoveState("GLOAT",Gloat,new BuffIntent(),new SingleAttackIntent(() => SlapDamage))
+            : new MoveState("GLOAT",Gloat,new BuffIntent());
         // Keep the legacy state so a save made while Taunt was queued can resume.
         var taunt=new MoveState("TAUNT",Taunt,new DebuffIntent());
         var anger = new MoveState("ANGER", Anger, new SingleAttackIntent(() => SlashDamage), new BuffIntent(), new DefendIntent());
@@ -176,14 +180,17 @@ public sealed class Act4Champ : MonsterModel
     }
     private async Task Stance(IReadOnlyList<Creature> targets)
     {
-        _stances++;_cycle++;
+        _stances++;if (!ClassicMidbossTuning.IsVeteranBrutal) _cycle++;
+        if (ClassicMidbossTuning.IsVeteranBrutal) await Strike(SlapDamage, hitEffect: "vfx/vfx_attack_blunt");
         await CreatureCmd.GainBlock(Creature,Blitz?12:15,ValueProp.Unpowered,null);
         await PowerCmd.Apply<PlatingPower>(new BlockingPlayerChoiceContext(),Creature,Blitz?3:5,Creature,null);
         await ApplyTauntDebuffs(targets);
     }
     private async Task Gloat(IReadOnlyList<Creature> _)
     {
-        _cycle++;await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,2,Creature,null);
+        if (!ClassicMidbossTuning.IsVeteranBrutal) _cycle++;
+        await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,2,Creature,null);
+        if (ClassicMidbossTuning.IsVeteranBrutal) await Strike(SlapDamage, hitEffect: "vfx/vfx_attack_blunt");
     }
     private async Task Anger(IReadOnlyList<Creature> _)
     {
@@ -192,7 +199,8 @@ public sealed class Act4Champ : MonsterModel
         await Strike(SlashDamage);
         _cycle = 0;
         foreach(var power in Creature.Powers.Where(p=>p.Type==PowerType.Debuff).ToArray())await PowerCmd.Remove(power);
-        int strength = ClassicMidbossTuning.LighterSupport ? (Blitz ? 3 : 4) : (Blitz ? 4 : 6);
+        int strength = (ClassicMidbossTuning.LighterSupport ? (Blitz ? 3 : 4) : (Blitz ? 4 : 6)) +
+            (ClassicMidbossTuning.IsVeteranBrutal ? 1 : 0);
         await PowerCmd.Apply<StrengthPower>(new BlockingPlayerChoiceContext(),Creature,strength,Creature,null);
         _executeDamageRemaining = ExecuteInterruptThreshold(Creature.MaxHp);
     }

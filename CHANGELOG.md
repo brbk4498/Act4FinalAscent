@@ -2,6 +2,16 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.122 (testing)
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Normal Act 4 now uses the former Brutal fights and keeps three Royal Treasury choices.
+- Brutal bosses have more HP, attack during more setup turns, and deal more damage. Their Dominion effects are stronger.
+- Brutal's follow-up boss now arrives after a 30% max-HP heal. Normal keeps the 50% heal.
+- Guarded the co-op Architect host vote slot and deferred Time Eater turn end against stale runs.
+- Reconnects can find Final Ascent's state after another mod's join data; missing Act 4 state now logs a warning.
+
 ## 0.3.121
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

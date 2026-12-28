@@ -660,7 +660,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		{
 			roundNumber = Math.Max(1, roundNumber - 1);
 		}
-		bool brutal = ModSupport.IsBrutalAct4(GetRunState());
+		bool brutal = AscentBalance.UsesLegacyBrutalCombat(GetRunState());
 		if (roundNumber < Act4Config.ArchitectP4OblivionLowThreshold)
 		{
 			int stacks3 = brutal ? Act4Config.ArchitectP4BrutalOblivionStacksLow : Act4Config.ArchitectP4NormalOblivionStacksLow;

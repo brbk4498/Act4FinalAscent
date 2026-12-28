@@ -103,13 +103,13 @@ internal static class EventModelSetEventStatePatch
 				int normalOptionIndex = val.Count;
 				int brutalOptionIndex = val.Count + 1;
 				var normalDescription = Act4RewardEventBase.PlainText(ModLoc.T(
-					"Choose more rewards at the Royal Treasury.", "在皇家宝库选择更多奖励。",
+					"Former Brutal fights. Three Royal Treasury choices and a 50% heal before the follow-up boss.", "沿用原残酷模式战斗。皇家宝库有三次选择，后续首领战前恢复 50% 最大生命值。",
 					fra: "Choisissez plus de récompenses au Trésor royal.", deu: "Wähle mehr Belohnungen in der königlichen Schatzkammer.",
 					jpn: "王室の宝物庫で多くの報酬を選べる。", kor: "왕실 보물고에서 보상을 더 많이 선택합니다.",
 					por: "Escolha mais recompensas no Tesouro Real.", rus: "Выберите больше наград в Королевской сокровищнице.",
 					spa: "Elige más recompensas en el Tesoro Real."));
 				string brutalText = ModLoc.T(
-					"Tougher enemies. Fewer Royal Treasury rewards.", "敌人更强，皇家宝库奖励更少。",
+					"Veteran bosses gain HP and attack sooner. Stronger Dominion. One Treasury choice and a 30% heal before the follow-up.", "老练首领生命值更高，进攻更快。统御规则更强。宝库只有一次选择，后续首领战前恢复 30% 最大生命值。",
 					fra: "Ennemis plus forts. Moins de récompenses au Trésor royal.",
 					deu: "Stärkere Gegner. Weniger Belohnungen in der Schatzkammer.",
 					jpn: "敵が強くなり、王室の宝物庫の報酬が減る。", kor: "적이 강해지고 왕실 보물고 보상이 줄어듭니다.",
@@ -118,7 +118,7 @@ internal static class EventModelSetEventStatePatch
 					spa: "Enemigos más fuertes. Menos recompensas en el Tesoro Real.");
 				if (architect.Owner?.RunState?.GameMode == GameMode.Blitz)
 					brutalText = ModLoc.T(
-						"Tougher foes. Fewer rewards. One shop before the midboss.", "敌人更强，宝库奖励更少。中途首领前只有一家商店。",
+						"Veteran bosses gain HP and attack sooner. Stronger Dominion. One Treasury choice, a 30% follow-up heal, and one shop before the midboss.", "老练首领生命值更高，进攻更快。统御规则更强。宝库只有一次选择，后续首领战前恢复 30% 最大生命值。中途首领前有一家商店。",
 						fra: "Ennemis renforcés, moins de récompenses. Une boutique avant le mini-boss.",
 						deu: "Stärkere Feinde, weniger Beute. Ein Laden vor dem Zwischenboss.",
 						jpn: "敵が強化され、報酬が減る。中ボス前の店は1軒。", kor: "강한 적, 적은 보상. 중간 보스 전 상점 1곳.",

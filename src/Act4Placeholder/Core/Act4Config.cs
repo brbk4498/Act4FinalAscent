@@ -72,6 +72,13 @@ internal static class Act4Config
 	internal const decimal BrutalArchitectPhaseTwoCoOpMaxAscensionAttackRelief = 0.10m;
 	internal const decimal BrutalArchitectLateAscensionHpBonus = 0.03m;
 
+	// Veteran Brutal layers focused boss pressure over the former Brutal baseline.
+	internal const decimal VeteranSoloBossHpFactor = 1.12m;
+	internal const decimal VeteranCoOpBossHpFactor = 1.08m;
+	internal const decimal VeteranBossAttackFactor = 1.10m;
+	internal const decimal NormalEncoreHealRatio = 0.50m;
+	internal const decimal VeteranEncoreHealRatio = 0.30m;
+
 	/// EN: Ascension 8: flat +5% HP for Architect, all summons, and Act 4 enemies (normal + brutal). | ZH: 升华8：建筑师、所有召唤物及第四幕敌人+5%HP（普通和残酷均适用）。
 	internal const decimal Ascension8HpBonus = 0.05m;
 	// Custom attacks get a Deadly Enemies bonus. Native monsters already have their own tuning.

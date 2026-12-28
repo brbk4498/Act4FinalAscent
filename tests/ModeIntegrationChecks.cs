@@ -464,6 +464,9 @@ internal static class ModeIntegrationChecks
   Check(AccessTools.Method(typeof(MegaCrit.Sts2.Core.Multiplayer.Game.EventSynchronizer),
    "ChooseOptionForSharedEvent")?.ReturnType == typeof(void),
    "Shared Architect choice finishes synchronously before the Act 4 transition postfix");
+  Check((bool)mod.GetType("Act4Placeholder.EventSynchronizerArchitectChoicePatch")!
+   .GetProperty("CanResolveHostChoice",BindingFlags.NonPublic|BindingFlags.Static)!.GetValue(null)!,
+   "Architect host vote hook matches the installed shared-choice method and fields");
   var sharedPatch = new HarmonyLib.Harmony("act4.audit.architect-shared-choice");
   try {
    sharedPatch.CreateClassProcessor(mod.GetType("Act4Placeholder.EventSynchronizerArchitectChoiceResolutionPatch")!).Patch();
@@ -947,9 +950,13 @@ internal static class ModeIntegrationChecks
   foreach(var mode in new[]{GameMode.Standard,GameMode.Blitz})
   {
    var bonuses=Enum.GetValues(ruleType).Cast<object>()
-    .Select(rule=>((int,int))fightBonus.Invoke(null,new object[]{mode,rule})!);
+    .Select(rule=>((int,int))fightBonus.Invoke(null,new object[]{mode,rule,false})!);
    Check(bonuses.SequenceEqual(mode==GameMode.Blitz ? new[]{(2,6),(3,8),(1,5)} : new[]{(3,8),(4,10),(2,6)}),
     $"Dominion bonuses use the tuned Strength and Block values in {mode}");
+   var veteranBonuses=Enum.GetValues(ruleType).Cast<object>()
+    .Select(rule=>((int,int))fightBonus.Invoke(null,new object[]{mode,rule,true})!);
+   Check(veteranBonuses.SequenceEqual(mode==GameMode.Blitz ? new[]{(3,9),(4,11),(2,7)} : new[]{(4,11),(5,13),(3,8)}),
+    $"Veteran Dominion bonuses pressure all three normal fights in {mode}");
   }
   var supports=dominion.GetMethod("SupportsMode",flags)!;
   Check(Enum.GetValues<GameMode>().All(mode=>(bool)supports.Invoke(null,new object[]{mode})! == (mode is GameMode.Standard or GameMode.Blitz)),
@@ -1280,19 +1287,20 @@ internal static class ModeIntegrationChecks
      {
       typeof(RunState).GetProperty("AscensionLevel")!.SetValue(state,level);
       decimal taper=Math.Max(0,level-(blitz?2:3))/(blitz?3m:7m);
-      bool lighter=blitz || (coOp && brutal);
-      decimal bossFactor=1m+(brutal?(coOp?0.05m:0.10m)-0.05m*taper:0m)-(blitz?0.05m*taper:0m);
-      decimal summonFactor=(brutal?(coOp?0.80m:0.90m):1m)-(blitz?0.05m:0m);
-      decimal followUpFactor=new[]{.95m,1m,1.05m,1.10m}[playersCount-1]-(blitz?0.05m:0m)-0.05m*taper;
+      bool lighter=blitz || coOp;
+      decimal veteranHp=brutal?(coOp?1.08m:1.12m):1m;
+      decimal bossFactor=(1m+(coOp?0.05m:0.10m)-0.05m*taper-(blitz?0.05m*taper:0m))*veteranHp;
+      decimal summonFactor=(coOp?0.80m:0.90m)-(blitz?0.05m:0m);
+      decimal followUpFactor=(new[]{.95m,1m,1.05m,1.10m}[playersCount-1]-(blitz?0.05m:0m)-0.05m*taper)*veteranHp;
       decimal attackFactor=(coOp?1.05m:1.10m)-taper*(coOp?0.10m:0.05m);
       bool matches=new[]{550,420,440,495,375,396}.All(baseHp=>Hp("Boss",baseHp)==(int)Math.Ceiling(baseHp*bossFactor))
        && new[]{38,45,28,30}.All(baseHp=>Hp("Summon",baseHp)==(int)Math.Ceiling(baseHp*summonFactor))
        && new[]{300,480,290,270,432,261}.All(baseHp=>Hp("FollowUp",baseHp)==(int)Math.Ceiling(baseHp*followUpFactor))
-       && (int)attack.Invoke(null,new object[]{20,3,state})! == 20+(brutal?(lighter?2:3):0)
+       && (int)attack.Invoke(null,new object[]{20,3,state})! == 20+(lighter?2:3)
        && (decimal)brutalAttack.Invoke(null,new object[]{state,false})! == attackFactor
        && (decimal)brutalAttack.Invoke(null,new object[]{state,true})! == attackFactor-0.05m
        && (int)orbs.Invoke(null,new object[]{state})! == (lighter?1:2)
-       && (decimal)hallway.Invoke(null,new object[]{state})! == (blitz?0.95m:1m)*(brutal?1m-0.10m*taper:1m);
+       && (decimal)hallway.Invoke(null,new object[]{state})! == (blitz?0.95m:1m)*(1m-0.10m*taper);
       Check(matches,$"{mode} A{level} {(brutal?"Brutal":"Normal")} {playersCount}P scales classics and hallways");
      }
     }
@@ -1423,6 +1431,7 @@ internal static class ModeIntegrationChecks
  {
   var type=mod.GetType("Act4Placeholder.ClientLoadJoinResponseMessageDeserializePatch")!;
   var probe=type.GetMethod("HasAct4Trailer",BindingFlags.Static|BindingFlags.NonPublic)!;
+  var seek=type.GetMethod("SeekAct4Trailer",BindingFlags.Static|BindingFlags.NonPublic)!;
   var require=type.GetMethod("RequireBits",BindingFlags.Static|BindingFlags.NonPublic)!;
   var reader=new MegaCrit.Sts2.Core.Multiplayer.Serialization.PacketReader();
   foreach(var pair in new[]{(0,new byte[]{0xc4,0xa4,0}),(3,new byte[]{0x20,0x26,0x05}),(7,new byte[]{0,0x62,0x52})}) {
@@ -1431,6 +1440,12 @@ internal static class ModeIntegrationChecks
   }
   reader.Reset(new byte[]{0x12,0x34,0x56});
   Check(!(bool)probe.Invoke(null,new object[]{reader})! && reader.BitPosition==0,"Other mods' reconnect trailers remain untouched");
+  reader.Reset(new byte[]{0x12,0x34,0xc4,0xa4,0,0});
+  Check((bool)seek.Invoke(null,new object[]{reader})! && reader.BitPosition==16,
+   "Reconnect state is found after another mod's extension");
+  reader.Reset(new byte[]{0x12,0x34,0x56});
+  Check(!(bool)seek.Invoke(null,new object[]{reader})! && reader.BitPosition==0,
+   "Reconnect search restores the reader when Final Ascent state is absent");
   reader.Reset(new byte[]{0xc4});
   Check(!(bool)probe.Invoke(null,new object[]{reader})! && reader.BitPosition==0,"Incomplete reconnect marker is ignored without reading past buffer");
   bool rejected=false;

@@ -2615,13 +2615,15 @@ internal static class ModSupport
 				num *= 0.9m;
 			num *= Act4Config.EliteDamageMultiplier;
 		}
-		if (IsBrutalAct4(runState))
+		if (AscentBalance.UsesLegacyBrutalCombat(runState))
 		{
 			num *= classicFight ? ClassicMidbossTuning.BrutalAttackFactor(runState, attacker is ClassicEncoreBoss) :
 				AscentBalance.BrutalAttackFactor(runState, (attacker as Act4ArchitectBoss)?.PhaseNumber ?? 0);
 		}
 		if (classicFight && runState.GameMode == GameMode.Blitz)
 			num *= Act4Config.BlitzClassicAttackFactor;
+		if (IsBrutalAct4(runState) && attacker is Act4ArchitectBoss or Act4Champ or Act4Collector or Act4BronzeAutomaton or ClassicEncoreBoss)
+			num *= Act4Config.VeteranBossAttackFactor;
 		bool usesNativeDamage = attacker is not (Act4ArchitectBoss or ArchitectShadowChampion or ArchitectSummonedFogmog or Act4Champ or ClassicAnimatedMonster);
 		return num * AscentBalance.DeadlyAttackFactor(runState, usesNativeDamage);
 	}
@@ -2704,7 +2706,7 @@ internal static class ModSupport
 		else
 		{
 			hp = baseHp * GetAct4MultiplayerHpMultiplier(null, playerCount) * GetAct4Ascension8HpMultiplier(val);
-			if (IsBrutalAct4(val))
+			if (AscentBalance.UsesLegacyBrutalCombat(val))
 			{
 				hp *= GetAct4BrutalHpMultiplierForPlayers(playerCount);
 				hp *= AscentBalance.BrutalAscensionHpFactor(val) * AscentBalance.BrutalNativeEliteHpFactor(val);
@@ -2776,7 +2778,7 @@ internal static class ModSupport
 		await PowerCmd.Apply<StrengthPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 5m, creature, (CardModel?)null, false);
 		// EN: Slippery only in Brutal mode; non-Brutal elites already have Artifact for protection.
 		// ZH: 滑溜仅在残酷模式下生效——非残酷精英已有神器之力提供保护。
-		if (IsBrutalAct4(runState))
+		if (AscentBalance.UsesLegacyBrutalCombat(runState))
 			await PowerCmd.Apply<SlipperyPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, (decimal)protectionStacks, creature, (CardModel?)null, false);
 		await PowerCmd.Apply<ArchitectBlockPiercerPower>(new MegaCrit.Sts2.Core.GameActions.Multiplayer.BlockingPlayerChoiceContext(), creature, 1m, creature, (CardModel?)null, false);
 	}

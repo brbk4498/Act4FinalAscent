@@ -24,10 +24,10 @@ internal static class Act4MidbossDominion
         Automaton = 2,
     }
 
-    private sealed class CombatEffects(Rule rule, GameMode mode)
+    private sealed class CombatEffects(Rule rule, GameMode mode, bool veteran)
     {
         internal Rule Rule { get; } = rule;
-        internal (int Strength, int Block) Bonus { get; } = FightBonus(mode, rule);
+        internal (int Strength, int Block) Bonus { get; } = FightBonus(mode, rule, veteran);
         internal HashSet<Creature> AffectedEnemies { get; } = new();
         internal bool CollectorTriggered { get; set; }
         internal bool ArtifactGranted { get; set; }
@@ -40,7 +40,9 @@ internal static class Act4MidbossDominion
 
     internal static bool AppliesToRoom(CombatRoom? room) => room is { RoomType: RoomType.Monster, IsPreFinished: false };
 
-    internal static (int Strength, int Block) FightBonus(GameMode mode, Rule rule) => (mode == GameMode.Blitz, rule) switch
+    internal static (int Strength, int Block) FightBonus(GameMode mode, Rule rule, bool veteran = false)
+    {
+        var baseline = (mode == GameMode.Blitz, rule) switch
     {
         (true, Rule.Champ) => (2, 6),
         (true, Rule.Collector) => (3, 8),
@@ -49,19 +51,22 @@ internal static class Act4MidbossDominion
         (false, Rule.Collector) => (4, 10),
         _ => (2, 6)
     };
+        return veteran ? (baseline.Item1 + 1, baseline.Item2 + (rule == Rule.Automaton ? 2 : 3)) : baseline;
+    }
 
     internal static string Describe(Rule rule, RunState state)
     {
-        var (strength, block) = FightBonus(state.GameMode, rule);
-        int orbStrength = ClassicMidbossTuning.OrbStrength(state);
+        bool veteran = AscentBalance.IsBrutal(state);
+        var (strength, block) = FightBonus(state.GameMode, rule, veteran);
+        int orbStrength = ClassicMidbossTuning.OrbStrength(state) + (veteran ? 1 : 0);
         return rule switch
         {
             Rule.Champ => ModLoc.T(
-                $"The first time each enemy in a normal fight drops below half HP, it gains [blue]{strength}[/blue] Strength and [blue]{block}[/blue] Block. The Champ gains [blue]8[/blue] Block when he becomes Angry.",
-                $"普通战斗中，每个敌人的生命值首次低于一半时，获得 [blue]{strength}[/blue] 点力量和 [blue]{block}[/blue] 点格挡。冠军勇士愤怒时获得 [blue]8[/blue] 点格挡。"),
+                $"The first time each enemy in a normal fight drops below half HP, it gains [blue]{strength}[/blue] Strength and [blue]{block}[/blue] Block. The Champ gains [blue]8[/blue] Block{(veteran ? " and [blue]1[/blue] Strength" : "")} when he becomes Angry.",
+                $"普通战斗中，每个敌人的生命值首次低于一半时，获得 [blue]{strength}[/blue] 点力量和 [blue]{block}[/blue] 点格挡。冠军勇士愤怒时获得 [blue]8[/blue] 点格挡{(veteran ? "和 [blue]1[/blue] 点力量" : "")}。"),
             Rule.Collector => ModLoc.T(
-                $"When the first enemy in a normal fight dies, the surviving enemy with the most Max HP gains [blue]{strength}[/blue] Strength and [blue]{block}[/blue] Block. The Collector gains [blue]8[/blue] Block whenever a Torch Head dies.",
-                $"普通战斗中，第一个敌人死亡时，最大生命值最高的存活敌人获得 [blue]{strength}[/blue] 点力量和 [blue]{block}[/blue] 点格挡。火炬头死亡时，收藏家获得 [blue]8[/blue] 点格挡。"),
+                $"When the first enemy in a normal fight dies, the surviving enemy with the most Max HP gains [blue]{strength}[/blue] Strength and [blue]{block}[/blue] Block. The Collector gains [blue]8[/blue] Block{(veteran ? " and [blue]1[/blue] Strength" : "")} whenever a Torch Head dies.",
+                $"普通战斗中，第一个敌人死亡时，最大生命值最高的存活敌人获得 [blue]{strength}[/blue] 点力量和 [blue]{block}[/blue] 点格挡。火炬头死亡时，收藏家获得 [blue]8[/blue] 点格挡{(veteran ? "和 [blue]1[/blue] 点力量" : "")}。"),
             _ => ModLoc.T(
                 $"Enemies start normal fights with [blue]1[/blue] Artifact. At the end of your second turn, enemies with Artifact gain [blue]{strength}[/blue] Strength and [blue]{block}[/blue] Block. At the end of your turn after the Bronze Orbs appear, each surviving Orb with Artifact grants the Automaton [blue]{orbStrength}[/blue] Strength.",
                 $"普通战斗开始时，敌人获得 [blue]1[/blue] 层人工制品。你的第二回合结束时，仍有人工制品的敌人获得 [blue]{strength}[/blue] 点力量和 [blue]{block}[/blue] 点格挡。铜球出现后的下一个玩家回合结束时，每个仍有人工制品的存活铜球使铜制机械人偶获得 [blue]{orbStrength}[/blue] 点力量。"),
@@ -88,7 +93,7 @@ internal static class Act4MidbossDominion
                 return;
 
             var rule = (Rule)ClassicMinibossPool.SeededIndexForPoint(state, elite.coord);
-            ActiveEffects.GetValue(combatState, _ => new CombatEffects(rule, state.GameMode));
+            ActiveEffects.GetValue(combatState, _ => new CombatEffects(rule, state.GameMode, AscentBalance.IsBrutal(state)));
         }
 
         private static void Postfix(ICombatState? combatState, ref Task __result)

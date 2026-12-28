@@ -4,7 +4,7 @@
 >
 > **This repository is a fork of the [Act 4: Final Ascent mod by kphxgames](https://github.com/kphxgames/Act4FinalAscent). Credit for the original Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors.** This fork maintains compatibility fixes, integrated Blitz support, and the changes listed in the changelog. It is not an official upstream release.
 
-**Current version: 0.3.120 · Target game: STS2 Public Beta v0.115.0 on Windows.**
+**Current source version: 0.3.122 · Target game: STS2 Public Beta v0.115.0 on Windows.**
 
 The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4FinalAscent/tree/compat-0.114-blitz).
 
@@ -16,6 +16,7 @@ The maintained branch is [`compat-0.114-blitz`](https://github.com/brbk4498/Act4
 
 - Supports STS2 Public Beta v0.115.0 and integrates Standard and Blitz into one mod.
 - Adds a Blitz Act 4 route with supply events and one shop before the midboss.
+- Normal uses the former Brutal fights with three Royal Treasury choices and a 50% heal before the follow-up boss. Brutal adds boss HP, faster attacks, stronger Dominion rules, one Treasury choice, and a 30% follow-up heal.
 - Filters unsuitable Blitz rewards and provides preliminary Architect tuning.
 - Corrects event/map icons, save/history handling, reconnect parsing, and logging.
 - Builds with zero warnings and zero errors, nullable checking, and warnings-as-errors.
