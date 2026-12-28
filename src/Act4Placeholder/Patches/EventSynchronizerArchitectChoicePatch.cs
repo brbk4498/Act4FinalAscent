@@ -93,9 +93,15 @@ internal static class EventSynchronizerArchitectChoicePatch
 [HarmonyPatch(typeof(EventSynchronizer), "ChooseOptionForSharedEvent")]
 internal static class EventSynchronizerArchitectChoiceResolutionPatch
 {
+	[System.ThreadStatic]
+	private static bool? _resolvingFinalChoiceBrutal;
+
+	internal static bool? ResolvingFinalChoiceBrutal => _resolvingFinalChoiceBrutal;
+
 	private static void Prefix(EventSynchronizer __instance, uint optionIndex, out bool __state)
 	{
 		__state = false;
+		_resolvingFinalChoiceBrutal = null;
 		EventModel canonicalEvent = Traverse.Create((object)__instance).Field<EventModel>("_canonicalEvent").Value;
 		if (canonicalEvent is not TheArchitect)
 		{
@@ -109,7 +115,12 @@ internal static class EventSynchronizerArchitectChoiceResolutionPatch
 		}
 
 		__state = ModSupport.TryApplyArchitectDifficultyChoice(runState, optionIndex, "shared-choice");
-		if (__state || optionIndex > int.MaxValue) return;
+		if (__state)
+		{
+			_resolvingFinalChoiceBrutal = ModSupport.IsBrutalAct4(runState);
+			return;
+		}
+		if (optionIndex > int.MaxValue) return;
 		// A rejoining client may have missed the static option-index recording.
 		// Recognize the actual option key on any current Architect copy instead.
 		string? key = __instance.Events.OfType<TheArchitect>()
@@ -118,15 +129,23 @@ internal static class EventSynchronizerArchitectChoiceResolutionPatch
 		if (key == null) return;
 		ModSupport.SetAct4Brutal(runState, key == "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL");
 		__state = true;
+		_resolvingFinalChoiceBrutal = ModSupport.IsBrutalAct4(runState);
 	}
 
 	private static void Postfix(bool __state)
 	{
+		_resolvingFinalChoiceBrutal = null;
 		if (!__state) return;
 		RunState? runState = RunManager.Instance?.DebugOnlyGetState();
 		if (runState == null || runState.CurrentActIndex != 2) return;
 		_ = TaskHelper.RunSafely(EventModelSetEventStatePatch.CompleteSharedArchitectChoiceAsync(
 			runState, ModSupport.IsBrutalAct4(runState)));
+	}
+
+	private static System.Exception? Finalizer(System.Exception? __exception)
+	{
+		_resolvingFinalChoiceBrutal = null;
+		return __exception;
 	}
 }
 
@@ -139,14 +158,24 @@ internal static class EventSynchronizerFinishedArchitectChoicePatch
 	private static readonly System.Reflection.MethodInfo? GetEventForPlayer =
 		AccessTools.Method(typeof(EventSynchronizer), "GetEventForPlayer", new[] { typeof(Player) });
 
-	private static bool Prefix(EventSynchronizer __instance, Player player)
+	internal static bool ShouldResolvePlayerOption(bool? brutalChoice, bool finished, string? optionKey)
+	{
+		if (finished) return false;
+		if (brutalChoice == null) return true;
+		return optionKey == (brutalChoice.Value ? "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL" : "ACT4_PLACEHOLDER.ACT4_OPTION.NORMAL");
+	}
+
+	private static bool Prefix(EventSynchronizer __instance, Player player, int optionIndex)
 	{
 		EventModel? canonical = Traverse.Create(__instance).Field<EventModel>("_canonicalEvent").Value;
 		var run = RunManager.Instance?.DebugOnlyGetState();
 		if (canonical is not TheArchitect || GetEventForPlayer == null || run == null || run.CurrentActIndex != 2) return true;
 		try
 		{
-			return GetEventForPlayer.Invoke(__instance, new object[] { player }) is not EventModel { IsFinished: true };
+			if (GetEventForPlayer.Invoke(__instance, new object[] { player }) is not EventModel copy) return true;
+			string? optionKey = optionIndex >= 0 ? copy.CurrentOptions.ElementAtOrDefault(optionIndex)?.TextKey : null;
+			return ShouldResolvePlayerOption(EventSynchronizerArchitectChoiceResolutionPatch.ResolvingFinalChoiceBrutal,
+				copy.IsFinished, optionKey);
 		}
 		catch (System.Exception ex)
 		{

@@ -467,8 +467,21 @@ internal static class ModeIntegrationChecks
   var sharedPatch = new HarmonyLib.Harmony("act4.audit.architect-shared-choice");
   try {
    sharedPatch.CreateClassProcessor(mod.GetType("Act4Placeholder.EventSynchronizerArchitectChoiceResolutionPatch")!).Patch();
+   sharedPatch.CreateClassProcessor(mod.GetType("Act4Placeholder.EventSynchronizerFinishedArchitectChoicePatch")!).Patch();
    Check(true, "Architect shared-choice prefix and postfix bind to the installed game");
   } finally { sharedPatch.UnpatchAll("act4.audit.architect-shared-choice"); }
+  var playerChoicePatch = mod.GetType("Act4Placeholder.EventSynchronizerFinishedArchitectChoicePatch")!;
+  var shouldResolve = playerChoicePatch.GetMethod("ShouldResolvePlayerOption", BindingFlags.NonPublic | BindingFlags.Static)!
+   .CreateDelegate<Func<bool?, bool, string?, bool>>();
+  Check(!shouldResolve(false, false, "THE_ARCHITECT.dialogue.0") &&
+   !shouldResolve(true, false, "PROCEED") && !shouldResolve(true, false, null),
+   "Architect final choice skips teammate copies on different dialogue pages");
+  Check(shouldResolve(false, false, "ACT4_PLACEHOLDER.ACT4_OPTION.NORMAL") &&
+   shouldResolve(true, false, "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL") &&
+   !shouldResolve(false, false, "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL") &&
+   !shouldResolve(true, true, "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL") &&
+   shouldResolve(null, false, "THE_ARCHITECT.dialogue.0"),
+   "Architect final choice resolves only the selected option and leaves ordinary dialogue intact");
   var finish = mod.GetType("Act4Placeholder.EventModelSetEventStatePatch")!
    .GetMethod("FinishArchitectChoice", BindingFlags.NonPublic | BindingFlags.Static)!
    .CreateDelegate<Func<MegaCrit.Sts2.Core.Models.Events.TheArchitect, IEnumerable<EventModel>, bool>>();
