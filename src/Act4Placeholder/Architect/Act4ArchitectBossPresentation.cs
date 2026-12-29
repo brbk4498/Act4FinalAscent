@@ -808,7 +808,9 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				{
 					// Revive to 35% max HP (deck restore mirrors RevivePlayersForPhaseFourAsync).
 					int reviveHp = Math.Max(1, (int)Math.Ceiling((decimal)creature.MaxHp * 0.10m));
-					await CreatureCmd.SetCurrentHp(creature, (decimal)reviveHp);
+					// A real heal reactivates the player's hooks after death, so
+					// relics and powers work again during the remaining fight.
+					await CreatureCmd.Heal(creature, (decimal)reviveHp);
 					revivedThisSequence.Add(creature);
 					var deckCards = player!.Deck.Cards.ToList();
 					if (deckCards.Count > 0)

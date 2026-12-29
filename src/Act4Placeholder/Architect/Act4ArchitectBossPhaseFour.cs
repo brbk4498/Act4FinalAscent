@@ -522,8 +522,9 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 				continue;
 			}
 
-			// Restore HP.
-			await CreatureCmd.SetCurrentHp(creature, (decimal)reviveFloorHp);
+			// HealInternal reactivates the player's hooks on revival. SetCurrentHp
+			// restores HP but leaves relics and powers inactive for this combat.
+			await CreatureCmd.Heal(creature, (decimal)reviveFloorHp);
 
 			// When a player dies, HandlePlayerDeath removes ALL their combat cards
 			// (hand, draw, discard, exhaust). Re-clone each deck card back into combat
