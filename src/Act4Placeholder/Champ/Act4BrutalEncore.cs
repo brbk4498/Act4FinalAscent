@@ -29,8 +29,8 @@ using MegaCrit.Sts2.Core.GameActions;
 
 namespace Act4Placeholder;
 
-// A Brutal midboss is held at ten percent HP until the current side turn ends.
-// The Architect then executes it and calls in an Act 3 boss in the same room.
+// A Brutal midboss is held at ten percent HP. Once the triggering card and
+// already queued actions resolve, end the player turn and call in the follow-up.
 internal sealed class Act4BrutalEncorePower : PowerModel
 {
     private const int TransitionImpactCount = 10;
@@ -38,6 +38,9 @@ internal sealed class Act4BrutalEncorePower : PowerModel
     private bool _spawned;
     private bool _transitioning;
     private bool _pending;
+    private bool _turnEndRequested;
+    private int _barrierRound = -1;
+    private readonly HashSet<ulong> _turnEndAcknowledgments = new();
     private bool _forcedForTest;
     private int _forcedBossChoice = -1;
     private CanvasLayer? _judgmentLayer;
@@ -45,6 +48,9 @@ internal sealed class Act4BrutalEncorePower : PowerModel
     private bool Eligible => !_spawned && Owner.Monster is Act4Champ or Act4Collector or Act4BronzeAutomaton &&
         ClassicMidbossTuning.IsBrutal;
     private decimal Threshold => Math.Max(1m, Math.Ceiling(Owner.MaxHp * .10m));
+    internal bool IsInterventionInputBlocked => _pending && !_spawned &&
+        Owner.CombatState is { CurrentSide: CombatSide.Player } combat &&
+        _barrierRound == combat.RoundNumber;
     internal static decimal CappedHpLoss(decimal currentHp, decimal maxHp, decimal amount) =>
         Math.Min(amount, Math.Max(0m, currentHp - Math.Max(1m, Math.Ceiling(maxHp * .10m))));
     public override PowerType Type => (PowerType)1;
@@ -66,7 +72,7 @@ internal sealed class Act4BrutalEncorePower : PowerModel
     {
         await base.AfterDamageReceived(context, target, result, props, dealer, cardSource);
         if (Eligible && target == Owner && Owner.IsAlive && Owner.CurrentHp <= Threshold)
-            _pending = true;
+            MarkPendingAndRequestTurnEnd();
     }
 
     // HP changes from effects such as Poison need the same transition as direct attacks.
@@ -74,7 +80,121 @@ internal sealed class Act4BrutalEncorePower : PowerModel
     {
         await base.AfterCurrentHpChanged(creature, delta);
         if (Eligible && creature == Owner && delta < 0m && Owner.IsAlive && Owner.CurrentHp <= Threshold)
-            _pending = true;
+            MarkPendingAndRequestTurnEnd();
+    }
+
+    private void MarkPendingAndRequestTurnEnd()
+    {
+        _pending = true;
+        RequestTurnEndIfHost();
+    }
+
+    private void RequestTurnEndIfHost()
+    {
+        var combat = Owner.CombatState;
+        var run = RunManager.Instance;
+        if (!_pending || _turnEndRequested || combat?.CurrentSide != CombatSide.Player ||
+            run == null || run.NetService.Type == NetGameType.Client ||
+            run.ActionQueueSet == null || run.ActionQueueSynchronizer == null ||
+            LocalContext.GetMe(combat) is not { } host) return;
+        _turnEndRequested = true;
+        _ = TaskHelper.RunSafely(EnqueueTurnEndWhenClearAsync(run, combat, host, combat.RoundNumber));
+    }
+
+    private async Task EnqueueTurnEndWhenClearAsync(RunManager run, ICombatState combat, Player host, int round)
+    {
+        try
+        {
+            var queues = run.ActionQueueSet;
+            await Act4ArchitectBoss.WaitForRetaliationQueueAsync(() => queues.IsEmpty, () => queues.BecameEmpty());
+            while (combat.Players.Count == 1 && NPlayerHand.Instance?.IsInCardSelection == true &&
+                IsCurrentPlayerTurn(run, combat, round))
+                await Cmd.Wait(.05f, false);
+            if (!IsCurrentPlayerTurn(run, combat, round)) { _turnEndRequested = false; return; }
+            run.ActionQueueSynchronizer.RequestEnqueue(new Act4MidbossInterventionAction(host, InterventionStep.Begin, round));
+        }
+        catch (Exception ex)
+        {
+            _turnEndRequested = false;
+            Act4Logger.Warn($"Midboss intervention turn-end queue failed: {ex.Message}");
+        }
+    }
+
+    private bool IsCurrentPlayerTurn(RunManager run, ICombatState combat, int round) =>
+        _pending && !_spawned && Owner.IsAlive && ReferenceEquals(RunManager.Instance, run) &&
+        ReferenceEquals(Owner.CombatState, combat) && CombatManager.Instance.IsInProgress &&
+        combat.CurrentSide == CombatSide.Player && combat.RoundNumber == round;
+
+    internal Task ExecuteInterventionStepAsync(GameAction action, InterventionStep step, int round)
+    {
+        var run = RunManager.Instance;
+        var combat = Owner.CombatState;
+        if (run == null || combat == null || !IsCurrentPlayerTurn(run, combat, round)) return Task.CompletedTask;
+
+        if (step == InterventionStep.Begin)
+        {
+            _turnEndRequested = false;
+            if (combat.Players.Count == 1 &&
+                (!Act4ArchitectBoss.TryGetOtherQueuedActions(run.ActionQueueSet, action, out bool busy) || busy))
+            {
+                RequestTurnEndIfHost();
+                return Task.CompletedTask;
+            }
+            if (combat.Players.Count == 1)
+            {
+                EndPlayerTurn(combat);
+                return Task.CompletedTask;
+            }
+            if (_barrierRound == round) return Task.CompletedTask;
+            _barrierRound = round;
+            _turnEndAcknowledgments.Clear();
+            if (LocalContext.GetMe(combat) is { } local && local.Creature.IsAlive)
+                run.ActionQueueSynchronizer.RequestEnqueue(new Act4MidbossInterventionAction(local, InterventionStep.Acknowledge, round));
+            return Task.CompletedTask;
+        }
+
+        if (_barrierRound != round) return Task.CompletedTask;
+        if (step == InterventionStep.Acknowledge)
+        {
+            if (!_turnEndAcknowledgments.Add(action.OwnerId) || run.NetService.Type == NetGameType.Client ||
+                combat.Players.Any(player => player.Creature.IsAlive && !_turnEndAcknowledgments.Contains(player.NetId)))
+                return Task.CompletedTask;
+            if (LocalContext.GetMe(combat) is { } host)
+                _ = TaskHelper.RunSafely(FinishTurnEndBarrierAsync(run, combat, host, round));
+            return Task.CompletedTask;
+        }
+
+        if (step == InterventionStep.Commit)
+        {
+            _barrierRound = -1;
+            _turnEndAcknowledgments.Clear();
+            EndPlayerTurn(combat);
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task FinishTurnEndBarrierAsync(RunManager run, ICombatState combat, Player host, int round)
+    {
+        try
+        {
+            var queues = run.ActionQueueSet;
+            await Act4ArchitectBoss.WaitForRetaliationQueueAsync(() => queues.IsEmpty, () => queues.BecameEmpty());
+            if (IsCurrentPlayerTurn(run, combat, round) && _barrierRound == round)
+                run.ActionQueueSynchronizer.RequestEnqueue(new Act4MidbossInterventionAction(host, InterventionStep.Commit, round));
+        }
+        catch (Exception ex)
+        {
+            Act4Logger.Warn($"Midboss intervention co-op barrier failed: {ex.Message}");
+        }
+    }
+
+    private static void EndPlayerTurn(ICombatState combat)
+    {
+        var manager = CombatManager.Instance;
+        NPlayerHand.Instance?.CancelAllCardPlay();
+        foreach (var player in combat.Players)
+            if (player.Creature.IsAlive && !manager.IsPlayerReadyToEndTurn(player))
+                PlayerCmd.EndTurn(player, canBackOut: false);
     }
 
     internal async Task TriggerForTest(int bossChoice = -1)
@@ -99,6 +219,9 @@ internal sealed class Act4BrutalEncorePower : PowerModel
     {
         if (!_pending || _spawned || _transitioning || (!ClassicMidbossTuning.IsBrutal && !_forcedForTest)) return;
         _pending = false;
+        _turnEndRequested = false;
+        _barrierRound = -1;
+        _turnEndAcknowledgments.Clear();
         _transitioning = true;
         _spawned = true;
         try

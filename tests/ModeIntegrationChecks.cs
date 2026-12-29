@@ -1125,6 +1125,24 @@ internal static class ModeIntegrationChecks
    Check(reconstructed.OwnerId==secondPlayer.NetId && wireFields.Select(field=>(int)field.GetValue(reconstructed.ToNetAction())!)
     .SequenceEqual(new[]{Convert.ToInt32(step),273,3}),$"Architect retaliation {step} preserves owner, round, and phase over the network");
   }
+  var interventionActionType=mod.GetType("Act4Placeholder.Act4MidbossInterventionAction")!;
+  var interventionStepType=mod.GetType("Act4Placeholder.InterventionStep")!;
+  var interventionPayloadType=mod.GetType("Act4Placeholder.NetAct4MidbossInterventionAction")!;
+  var interventionFields=new[]{"Step","Round"}.Select(name=>interventionPayloadType.GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!).ToArray();
+  foreach(var step in Enum.GetValues(interventionStepType))
+  {
+   var action=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(interventionActionType,
+    BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{secondPlayer,step,273},null)!;
+   var packetWriter=new MegaCrit.Sts2.Core.Multiplayer.Serialization.PacketWriter();
+   action.ToNetAction().Serialize(packetWriter);
+   var packetReader=new MegaCrit.Sts2.Core.Multiplayer.Serialization.PacketReader();
+   packetReader.Reset(packetWriter.Buffer);
+   var decoded=(MegaCrit.Sts2.Core.GameActions.Multiplayer.INetAction)Activator.CreateInstance(interventionPayloadType)!;
+   decoded.Deserialize(packetReader);
+   var reconstructed=decoded.ToGameAction(secondPlayer);
+   Check(reconstructed.OwnerId==secondPlayer.NetId && interventionFields.Select(field=>(int)field.GetValue(reconstructed.ToNetAction())!)
+    .SequenceEqual(new[]{Convert.ToInt32(step),273}),$"Midboss intervention {step} preserves owner and round over the network");
+  }
   var retaliation=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(actionType,firstPlayer)!;
   var selecting=(MegaCrit.Sts2.Core.GameActions.GameAction)Activator.CreateInstance(actionType,secondPlayer)!;
   firstActions.Add(retaliation);

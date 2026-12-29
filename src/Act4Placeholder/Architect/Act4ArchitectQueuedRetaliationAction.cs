@@ -86,7 +86,8 @@ internal static class ArchitectRetaliationInputPatch
 			"RequestEnqueue", new[] { typeof(GameAction) });
 
 	internal static bool IsBlocked() => CombatManager.Instance?.DebugOnlyGetState()?.Enemies
-		.Any(enemy => enemy.Monster is Act4ArchitectBoss { IsRetaliationInputBlocked: true }) == true;
+		.Any(enemy => enemy.Monster is Act4ArchitectBoss { IsRetaliationInputBlocked: true } ||
+			enemy.GetPower<Act4BrutalEncorePower>()?.IsInterventionInputBlocked == true) == true;
 
 	private static bool Prefix(GameAction __0)
 	{
