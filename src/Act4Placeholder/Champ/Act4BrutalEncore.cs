@@ -439,7 +439,8 @@ internal sealed class Act4TimeEaterClockPower : PowerModel
     internal static int CardLimitForPlayers(int players) => Math.Clamp(players, 1, 4) switch { 1 => 12, 2 => 18, 3 => 23, _ => 28 };
     private int CardLimit => CardLimitForPlayers(Owner?.CombatState?.Players.Count ?? 1);
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override int DisplayAmount => _cards;
     public override LocString Title => ClassicEncorePowerText.Make("Time Warp", "时间扭曲");
     public override LocString Description => ClassicEncorePowerText.Make(
         $"{_cards}/{CardLimit} cards played by the team. At {CardLimit}, end the players' turn and Time Eater gains 2 Strength. The count carries between turns.",
@@ -447,8 +448,11 @@ internal sealed class Act4TimeEaterClockPower : PowerModel
     public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
     {
         if (Owner.IsDead || _pendingTurnEnd || play.Card.Owner?.Creature is not { } player || player.Side==Owner.Side)return;
-        if (++_cards < CardLimit)return;
+        _cards++;
+        InvokeDisplayAmountChanged();
+        if (_cards < CardLimit)return;
         _cards=0;
+        InvokeDisplayAmountChanged();
         await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(context,Owner,2,Owner,null);
         _pendingTurnEnd=true;
         RequestTurnEnd();
@@ -478,18 +482,19 @@ internal sealed class Act4TimeEaterClockPower : PowerModel
         } catch (Exception ex) { _queueRequested=false; Act4Logger.Warn($"Time Warp turn-end queue failed: {ex.Message}"); }
     }
 
-    internal Task ExecuteTurnEnd(GameAction action)
+    internal Task ExecuteTurnEnd()
     {
         _queueRequested=false;
         var combat=Owner.CombatState;
         var manager=CombatManager.Instance;
-        var queues=RunManager.Instance?.ActionQueueSet;
-        if (!_pendingTurnEnd || Owner.IsDead || combat == null || !manager.IsInProgress || combat.CurrentSide != CombatSide.Player) return Task.CompletedTask;
-        if (queues == null || !Act4ArchitectBoss.TryGetOtherQueuedActions(queues,action,out bool busy) || busy) {
-            RequestTurnEnd();
-            return Task.CompletedTask;
-        }
+        if (Owner.IsDead || combat == null || !manager.IsInProgress || combat.CurrentSide != CombatSide.Player) return Task.CompletedTask;
+        // The host has already waited for its queued cards and choices before
+        // broadcasting this action. A client may receive one more card while
+        // the message is in flight, so its local pending flag/queue must not
+        // veto the authoritative turn end and diverge from the host.
         _pendingTurnEnd=false;
+        _cards=0;
+        InvokeDisplayAmountChanged();
         foreach (var player in combat.Players)
             if (player.Creature.IsAlive && !manager.IsPlayerReadyToEndTurn(player)) PlayerCmd.EndTurn(player,false);
         return Task.CompletedTask;

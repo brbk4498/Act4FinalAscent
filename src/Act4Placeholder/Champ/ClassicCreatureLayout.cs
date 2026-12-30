@@ -4,7 +4,9 @@ using System.Linq;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
@@ -77,22 +79,74 @@ internal static class ClassicMidbossPartyLayoutPatch
         });
     }
 
-    // Shift the native formation as a unit. Leave model scale, animation
-    // offsets, pet placement and row spacing under the game's control.
+    // Keep the game's model scale and row spacing. Anchor Osty beside its
+    // owner, then shift the whole party into the clear player lane.
     internal static void PositionParty(IEnumerable<NCreature> nodes, Rect2 view, bool encore)
     {
         var party = nodes.Where(n => GodotObject.IsInstanceValid(n) && n.IsInsideTree() &&
             (n.Entity.IsPlayer || n.Entity.IsPet) && n.Visuals?.Bounds != null).ToArray();
-        if (party.Length == 0 || view.Size.X <= 0f) return;
+        if (party.Length == 0 || view.Size.X <= 0f || view.Size.Y <= 0f) return;
+        var players = party.Where(n => n.Entity.IsPlayer).ToArray();
+        if (players.Length == 0) return;
+        if (players.Length > 1) SpacePlayers(party, players, view);
+        AnchorOsty(party);
         var bounds = party.Select(n => n.GetGlobalTransformWithCanvas() * n.Visuals.Bounds.GetRect())
             .Aggregate((a, b) => a.Merge(b));
         float shift = PartyShift(bounds, view, encore);
         if (Math.Abs(shift) < .01f) return;
-        foreach (var node in party)
+        foreach (var node in party) ShiftNode(node, new Vector2(shift, 0f));
+    }
+
+    private static Rect2 ScreenBounds(NCreature node) =>
+        node.GetGlobalTransformWithCanvas() * node.Visuals.Bounds.GetRect();
+
+    private static void ShiftNode(NCreature node, Vector2 shift)
+    {
+        if (node.GetParent() is CanvasItem parent)
         {
-            if (node.GetParent() is not CanvasItem parent) continue;
             var inverse = parent.GetGlobalTransformWithCanvas().AffineInverse();
-            node.Position += inverse.BasisXform(new Vector2(shift, 0f));
+            node.Position += inverse.BasisXform(shift);
+        }
+    }
+
+    private static void SpacePlayers(NCreature[] party, NCreature[] players, Rect2 view)
+    {
+        void ShiftGroup(NCreature owner, Vector2 delta)
+        {
+            if (delta.LengthSquared() < .0001f) return;
+            ShiftNode(owner, delta);
+            foreach (var pet in party.Where(n => n.Entity.IsPet && n.Entity.PetOwner?.Creature == owner.Entity))
+                ShiftNode(pet, delta);
+        }
+
+        foreach (var player in players)
+            ShiftGroup(player, new Vector2(0f, PartyVerticalShift(ScreenBounds(player), view, players.Length)));
+
+        var ordered = players.OrderBy(p => ScreenBounds(p).Position.X).ToArray();
+        var placed = new List<Rect2>();
+        float gap = Math.Clamp(view.Size.X * .015f, 10f, 24f);
+        foreach (var player in ordered)
+        {
+            var box = ScreenBounds(player);
+            float dx = 0f;
+            foreach (var prior in placed)
+                dx = Math.Max(dx, PlayerSpacingShift(prior, box, gap));
+            ShiftGroup(player, new Vector2(dx, 0f));
+            placed.Add(ScreenBounds(player));
+        }
+    }
+
+    private static void AnchorOsty(NCreature[] party)
+    {
+        foreach (var pet in party.Where(n => n.Entity.Monster is Osty && n.Entity.PetOwner != null))
+        {
+            var owner = party.FirstOrDefault(n => n.Entity == pet.Entity.PetOwner!.Creature);
+            if (owner?.GetParent() is not CanvasItem ownerParent || pet.GetParent() is not CanvasItem petParent)
+                continue;
+            var ownerTransform = ownerParent.GetGlobalTransformWithCanvas();
+            var petTransform = petParent.GetGlobalTransformWithCanvas();
+            var target = ownerTransform * (owner.Position + NCreature.GetOstyOffsetFromPlayer(pet.Entity));
+            pet.Position = petTransform.AffineInverse() * target;
         }
     }
 
@@ -103,6 +157,23 @@ internal static class ClassicMidbossPartyLayoutPatch
         float preferred = center - bounds.GetCenter().X;
         return Math.Max(view.Position.X - bounds.Position.X, Math.Min(preferred, right - bounds.End.X));
     }
+
+    internal static float PartyVerticalShift(Rect2 playerBounds, Rect2 view, int players)
+    {
+        if (players < 2) return 0f;
+        float targetBottom = view.Position.Y + view.Size.Y * .75f;
+        return Math.Max(0f, targetBottom - playerBounds.End.Y);
+    }
+
+    internal static float PlayerSpacingShift(Rect2 placed, Rect2 next, float gap)
+    {
+        float overlapY = Math.Min(placed.End.Y, next.End.Y) - Math.Max(placed.Position.Y, next.Position.Y);
+        if (overlapY < Math.Min(placed.Size.Y, next.Size.Y) * .25f) return 0f;
+        return Math.Max(0f, placed.End.X + gap - next.Position.X);
+    }
+
+    internal static Vector2 OstyOffset(Vector2 native) =>
+        new(Math.Clamp(native.X - 110f, 210f, 310f), -10f);
 
     internal static void PlaceEnemy(NCreature node, Vector2 screenPosition, float scale)
     {
@@ -123,6 +194,17 @@ internal static class ClassicMidbossPartyLayoutPatch
             if (hovering) y -= 80f * scale;
             PlaceEnemy(node, rect.Position + new Vector2(view.X * horizontal, y), scale);
         });
+    }
+}
+
+[HarmonyPatch(typeof(NCreature), nameof(NCreature.GetOstyOffsetFromPlayer))]
+internal static class ClassicMidbossOstyOffsetPatch
+{
+    private static void Postfix(Creature osty, ref Vector2 __result)
+    {
+        if (osty.Monster is Osty &&
+            RunManager.Instance?.DebugOnlyGetState()?.CurrentRoom is CombatRoom { Encounter: ClassicMidbossEncounter })
+            __result = ClassicMidbossPartyLayoutPatch.OstyOffset(__result);
     }
 }
 

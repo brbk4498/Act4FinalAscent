@@ -2,6 +2,14 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.125
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Moved Osty closer to the Necrobinder in classic midboss fights. Spaced crowded co-op characters apart and lowered the higher row, keeping the game's usual character sizes.
+- Fixed a Time Eater co-op desync where a client could keep playing cards after Time Warp ended the turn on the host.
+- Time Eater's Time Warp icon now shows the team's current card count during the fight.
+
 ## 0.3.124
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).

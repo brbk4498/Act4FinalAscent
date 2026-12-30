@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 
@@ -1175,10 +1176,15 @@ internal static class ModeIntegrationChecks
         "Architect Shadow Thorns uses the intended normal and Brutal damage");
   var encoreCap=mod.GetType("Act4Placeholder.Act4BrutalEncorePower")!
    .GetMethod("CappedHpLoss",BindingFlags.Static|BindingFlags.NonPublic)!;
-  var timeLimit=mod.GetType("Act4Placeholder.Act4TimeEaterClockPower")!
+  var timePowerType=mod.GetType("Act4Placeholder.Act4TimeEaterClockPower")!;
+  var timeLimit=timePowerType
    .GetMethod("CardLimitForPlayers",BindingFlags.Static|BindingFlags.NonPublic)!;
   Check(new[]{1,2,3,4}.Select(n=>(int)timeLimit.Invoke(null,new object[]{n})!).SequenceEqual(new[]{12,18,23,28}),
    "Time Warp uses the intended team card limits for one to four players");
+  var timePower=(PowerModel)RuntimeHelpers.GetUninitializedObject(timePowerType);
+  timePowerType.GetField("_cards",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(timePower,7);
+  Check(timePower.StackType==PowerStackType.Counter && timePower.DisplayAmount==7,
+   "Time Warp shows the current team card count beside its power icon");
   Check((decimal)encoreCap.Invoke(null,new object[]{550m,550m,1000m})! == 495m &&
         (decimal)encoreCap.Invoke(null,new object[]{60m,550m,20m})! == 5m &&
         (decimal)encoreCap.Invoke(null,new object[]{55m,550m,20m})! == 0m,
@@ -1223,6 +1229,18 @@ internal static class ModeIntegrationChecks
   const BindingFlags flags=BindingFlags.Static|BindingFlags.NonPublic;
   var partyLayout=mod.GetType("Act4Placeholder.ClassicMidbossPartyLayoutPatch")!;
   var shift=partyLayout.GetMethod("PartyShift",flags)!.CreateDelegate<Func<Godot.Rect2,Godot.Rect2,bool,float>>();
+  var vertical=partyLayout.GetMethod("PartyVerticalShift",flags)!.CreateDelegate<Func<Godot.Rect2,Godot.Rect2,int,float>>();
+  var spacing=partyLayout.GetMethod("PlayerSpacingShift",flags)!.CreateDelegate<Func<Godot.Rect2,Godot.Rect2,float,float>>();
+  var ostyOffset=partyLayout.GetMethod("OstyOffset",flags)!.CreateDelegate<Func<Godot.Vector2,Godot.Vector2>>();
+  Check(ostyOffset(new Godot.Vector2(300,-75))==new Godot.Vector2(210,-10) &&
+   ostyOffset(new Godot.Vector2(500,-75))==new Godot.Vector2(310,-10),
+   "Osty stays near its owner even with a wide modded character hitbox");
+  var front=new Godot.Rect2(100,250,170,240);
+  var crowded=new Godot.Rect2(235,280,170,240);
+  float space=spacing(front,crowded,18);
+  Check(space==53 && spacing(front,new Godot.Rect2(crowded.Position+new Godot.Vector2(space,0),crowded.Size),18)==0 &&
+   spacing(front,new Godot.Rect2(235,20,170,160),18)==0,
+   "Overlapping co-op characters separate without moving a different height row");
   var fitBoss=layout.GetMethod("FitBoss",flags)!;
   foreach(var view in new[]{new Godot.Vector2(800,600),new Godot.Vector2(960,540),
    new Godot.Vector2(1280,720),new Godot.Vector2(1826,954),new Godot.Vector2(2560,1080)})
@@ -1245,17 +1263,26 @@ internal static class ModeIntegrationChecks
    foreach (int pets in new[]{0,1,count}.Distinct())
    {
     // The game staggers the party in two rows and positions pets within
-    // their owner's space. Apply only a horizontal offset to this formation.
+    // their owner's space. Keep that formation when checking viewport offsets.
     float native=referenceWidth/1920f*(count==1?1f:.82f);
     var floor=new Godot.Rect2(Godot.Vector2.Zero,view);
     var boxes=new List<Godot.Rect2>();
+    var playerBoxes=new List<Godot.Rect2>();
     for(int i=0;i<count;i++)
     {
      var feet=new Godot.Vector2(view.X*.25f,view.Y*.70f)+new Godot.Vector2((i%2)*420-(i/2)*120,-(i/2)*120)*native;
-     boxes.Add(new Godot.Rect2(feet-new Godot.Vector2(180,335)*native,new Godot.Vector2(360,335)*native));
+     var playerBox=new Godot.Rect2(feet-new Godot.Vector2(180,335)*native,new Godot.Vector2(360,335)*native);
+     boxes.Add(playerBox);
+     playerBoxes.Add(playerBox);
      if(i<pets)boxes.Add(new Godot.Rect2(feet+new Godot.Vector2(30,-240)*native,new Godot.Vector2(230,250)*native));
     }
     var bounds=boxes.Aggregate((a,b)=>a.Merge(b));
+    var playerBounds=playerBoxes.Aggregate((a,b)=>a.Merge(b));
+    float dy=vertical(playerBounds,new Godot.Rect2(Godot.Vector2.Zero,view),count);
+    var lowered=new Godot.Rect2(playerBounds.Position+new Godot.Vector2(0,dy),playerBounds.Size);
+    Check((count==1 ? dy==0 : lowered.End.Y>=view.Y*.75f-.01f) &&
+     Math.Abs(vertical(lowered,new Godot.Rect2(Godot.Vector2.Zero,view),count))<.01f,
+     $"Co-op party height is stable after viewport layout: {count} players, {pets} pets, {view.X}x{view.Y}");
     foreach(bool encore in new[]{false,true})
     {
      float dx=shift(bounds,floor,encore);

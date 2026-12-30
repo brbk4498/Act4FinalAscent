@@ -20,7 +20,7 @@ public sealed class Act4TimeWarpEndTurnAction : GameAction
     {
         var combat = CombatManager.Instance.DebugOnlyGetState();
         var power = combat?.Enemies.Select(enemy => enemy.GetPower<Act4TimeEaterClockPower>()).FirstOrDefault(value => value != null);
-        if (power != null) await power.ExecuteTurnEnd(this);
+        if (power != null) await power.ExecuteTurnEnd();
     }
     public override INetAction ToNetAction() => default(NetAct4TimeWarpEndTurnAction);
 }
