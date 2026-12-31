@@ -54,6 +54,21 @@ internal static class ClassicCreatureBoundsPatch
         if(ClassicCreatureLayout.Applies(__instance.Entity.Monster) && __instance.Visuals?.HasMeta("act4_classic_layout")==true)
             boundsContainer=__instance.Visuals;
     }
+
+    private static void Postfix(NCreature __instance)
+    {
+        if (ClassicCreatureLayout.Applies(__instance.Entity.Monster) &&
+            __instance.Visuals?.HasMeta("act4_classic_layout") == true)
+        {
+            ClassicMidbossPartyLayoutPatch.NormalizeCombatUiScale(__instance);
+            // NHealthBar defers its width update; center again after that update.
+            Callable.From(() =>
+            {
+                if (GodotObject.IsInstanceValid(__instance) && __instance.IsInsideTree())
+                    ClassicMidbossPartyLayoutPatch.NormalizeCombatUiScale(__instance);
+            }).CallDeferred();
+        }
+    }
 }
 
 [HarmonyPatch(typeof(NCombatRoom), nameof(NCombatRoom.PositionPlayersAndPets))]
@@ -181,7 +196,44 @@ internal static class ClassicMidbossPartyLayoutPatch
         var transform = parent.GetGlobalTransformWithCanvas();
         node.Position = transform.AffineInverse() * screenPosition;
         node.Scale = Vector2.One * (scale / transform.X.Length());
+        ClassicCreatureLayout.Refresh(node);
     }
+
+    // The boss node carries the sprite, hitbox, health bar and status icons.
+    // Arena scaling should enlarge the artwork, not its UI typography/icons.
+    internal static void NormalizeCombatUiScale(NCreature node)
+    {
+        float scale = node.Scale.X;
+        if (scale <= 0f) return;
+        var uiScale = Vector2.One / scale;
+        if (node.GetNodeOrNull<NCreatureStateDisplay>("%HealthBar") is { } stateDisplay)
+        {
+            stateDisplay.Scale = uiScale;
+            if (stateDisplay.GetNodeOrNull<NHealthBar>("%HealthBar")?.HpBarContainer is { } hpBar)
+            {
+                float targetCenter = node.Hitbox.GetGlobalRect().GetCenter().X;
+                float barCenter = hpBar.GetGlobalRect().GetCenter().X;
+                var offset = new Vector2(targetCenter - barCenter, 0f);
+                hpBar.GlobalPosition += offset;
+                if (stateDisplay.GetNodeOrNull<NPowerContainer>("%PowerContainer") is { } powers)
+                {
+                    Vector2 before = powers.Position;
+                    powers.GlobalPosition += offset;
+                    if (PowerOriginalPosition?.GetValue(powers) is Vector2 original)
+                        PowerOriginalPosition.SetValue(powers, (Vector2?)(original + powers.Position - before));
+                }
+                if (stateDisplay.GetNodeOrNull<Control>("%NameplateContainer") is { } nameplate)
+                    nameplate.GlobalPosition += offset;
+            }
+        }
+        if (node.IntentContainer is { } intents)
+        {
+            intents.PivotOffset = intents.Size * 0.5f;
+            intents.Scale = uiScale;
+        }
+    }
+
+    private static readonly FieldInfo? PowerOriginalPosition = AccessTools.Field(typeof(NPowerContainer), "_originalPosition");
 
     internal static void BindEnemy(NCreature node, float horizontal, bool hovering = false)
     {

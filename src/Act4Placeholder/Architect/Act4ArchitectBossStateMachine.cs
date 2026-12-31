@@ -788,6 +788,13 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 		// After shadows rise: Merchant NPC appears and heals/revives qualifying players.
 		bool merchantOffered = ShouldMerchantHeal();
 		await ShowMerchantHealSequenceAsync();
+		foreach (Player revivedPlayer in CombatState.Players)
+		{
+			if (revivedPlayer?.Creature?.IsAlive == true)
+			{
+				EnsureRevivedPlayerHooks(revivedPlayer, "phase-four-complete");
+			}
+		}
 		// Architect dismisses the intervention (only if the merchant actually appeared).
 		if (merchantOffered)
 		{

@@ -525,6 +525,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			// HealInternal reactivates the player's hooks on revival. SetCurrentHp
 			// restores HP but leaves relics and powers inactive for this combat.
 			await CreatureCmd.Heal(creature, (decimal)reviveFloorHp);
+			EnsureRevivedPlayerHooks(player, "phase-four");
 
 			// When a player dies, HandlePlayerDeath removes ALL their combat cards
 			// (hand, draw, discard, exhaust). Re-clone each deck card back into combat
@@ -554,6 +555,24 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 			{
 				LogArchitect($"RevivePlayersForPhaseFour:shuffle-draw-error ex={ex.Message}");
 			}
+		}
+	}
+
+	private void EnsureRevivedPlayerHooks(Player player, string source)
+	{
+		if (player.Creature == null || player.Creature.IsDead)
+		{
+			return;
+		}
+
+		if (!player.IsActiveForHooks)
+		{
+			player.ActivateHooks();
+			LogArchitect($"ReviveHooks:restored source={source} player={player.NetId} relics={player.Relics.Count}");
+		}
+		else
+		{
+			LogArchitect($"ReviveHooks:active source={source} player={player.NetId} relics={player.Relics.Count}");
 		}
 	}
 

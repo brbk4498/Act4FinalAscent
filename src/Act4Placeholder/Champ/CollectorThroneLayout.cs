@@ -88,6 +88,7 @@ internal sealed class CollectorThroneLayout
             Transform2D parentTransform = parent.GetGlobalTransformWithCanvas();
             node.Scale = Vector2.One * (anchorTransform.X.Length() / parentTransform.X.Length());
             node.Position = parentTransform.AffineInverse() * anchorTransform.Origin - seatContact * node.Scale;
+            ClassicCreatureLayout.Refresh(node);
         });
     }
 
@@ -114,6 +115,7 @@ internal sealed class CollectorThroneLayout
             float scale = Math.Min(1f, Math.Min(rect.Size.X / 1600f, rect.Size.Y / 900f));
             node.Scale = Vector2.One * (scale / transform.X.Length());
             node.Position = transform.AffineInverse() * (rect.Position + TorchPosition(rect.Size, arena, slot));
+            ClassicCreatureLayout.Refresh(node);
         });
     }
 

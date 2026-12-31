@@ -811,6 +811,7 @@ public sealed partial class Act4ArchitectBoss : MonsterModel
 					// A real heal reactivates the player's hooks after death, so
 					// relics and powers work again during the remaining fight.
 					await CreatureCmd.Heal(creature, (decimal)reviveHp);
+					EnsureRevivedPlayerHooks(player, "merchant");
 					revivedThisSequence.Add(creature);
 					var deckCards = player!.Deck.Cards.ToList();
 					if (deckCards.Count > 0)
