@@ -14,7 +14,6 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
@@ -45,8 +44,6 @@ internal static class EventModelSetEventStatePatch
 
 	private const string BrutalAct4OptionKey = "ACT4_PLACEHOLDER.ACT4_OPTION.BRUTAL";
 
-	private const string FirstArchitectDialogueOptionKeySuffix = ".dialogue.0";
-
 	private static void Prefix(EventModel __instance, ref IEnumerable<EventOption> eventOptions)
 	{
 		try
@@ -74,9 +71,9 @@ internal static class EventModelSetEventStatePatch
 			List<EventOption> val = ((obj != null) ? obj.ToList() : null) ?? new List<EventOption>();
 
 			Log.Info($"[Act4Placeholder]   Options count: {val.Count}", 2);
-			// EN: The Architect event goes through a few dialogue states before the real Act 4 fork.
-			//     This guard is intentionally picky so we only inject on the one-option
-			//     "ready to proceed" page, not every page that happens to reuse SetEventState.
+			// EN: The Architect's intermediate dialogue options use .dialogue.N keys.
+			//     Only the final option created by CreateProceedOption uses PROCEED.
+			//     Offering Act 4 on a dialogue page can show the difficulty fork twice.
 			// ZH: 建筑师事件会先经过几页对白，真正的第四幕分支不是一开始就出现。
 			//     所以这里故意写得很挑，只在那个单选项的“准备继续”页面才注入。
 
@@ -98,7 +95,7 @@ internal static class EventModelSetEventStatePatch
 
 			Log.Info($"[Act4Placeholder]   Option[0]: TextKey='{val2.TextKey}', IsProceed={isProceed}, IsLocked={isLocked}, isDialogueKey={flag}, isFirstDialogue={flag2}", 2);
 
-			if (!isLocked && !flag2 && (isProceed || isTextKeyProceed || flag))
+			if (!isLocked && isTextKeyProceed)
 			{
 				int normalOptionIndex = val.Count;
 				int brutalOptionIndex = val.Count + 1;
@@ -194,8 +191,10 @@ internal static class EventModelSetEventStatePatch
 		{
 			if (!FinishArchitectCopies(manager.EventSynchronizer.Events, selected))
 				throw new InvalidOperationException("The shared Architect choice has no event copies.");
-			if (selected?.Owner != null && LocalContext.IsMe(selected.Owner))
-				NEventRoom.Instance?.Layout?.ClearOptions();
+			// The shared-choice callback has no selected player copy. Clear the
+			// local buttons on that path too, or a completed Brutal choice can
+			// remain visible and look like a second difficulty screen.
+			NEventRoom.Instance?.Layout?.ClearOptions();
 			if (runState.Acts.Count <= 3)
 			{
 				try { await ShowProceedSpeechAsync(); }

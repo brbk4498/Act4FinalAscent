@@ -2,6 +2,13 @@
 
 Maintenance changes in the `compat-0.114-blitz` fork of [kphxgames/Act4FinalAscent](https://github.com/kphxgames/Act4FinalAscent). Slay the Spire 2 is developed by Mega Crit. Credit for the original Final Ascent mod and its custom Architect boss fight belongs to kphxgames and the original mod contributors. This is not a complete upstream release history.
 
+## 0.3.129
+
+Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
+
+- Show the Normal or Brutal choice only on the Architect's final Proceed page, so intermediate dialogue cannot display an early copy of the choice.
+- Clear the visible route buttons when a co-op choice completes, including when a teammate's dialogue page is out of step.
+
 ## 0.3.128
 
 Targets [Slay the Spire 2 Public Beta v0.115.0](https://store.steampowered.com/news/app/2868840/view/737064457493021249).
